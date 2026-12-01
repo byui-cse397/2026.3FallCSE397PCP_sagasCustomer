@@ -268,12 +268,12 @@ export function runScoringRules(name: string, scorer: Scorer): void {
         expect(after).toBeLessThanOrEqual(before + EPSILON);
       });
 
-      // Prompted by: the sponsor's email of 7 October. A disputed detail is never
-      // reported as settled, whatever its score.
-      it("reports a disputed detail as contested, and leaves the others alone", () => {
+      // Prompted by: the sponsor, 29 November. A detail's replies are the claims that
+      // point at exactly its words, and a dispute needs no label beyond being one.
+      it("lists a dispute on the detail it points at, and on no other", () => {
         const r = score(disputed().build());
-        expect(detailResult(r, "A", "1950").contested).toBe(true);
-        expect(detailResult(r, "A", "Mill Road").contested).toBe(false);
+        expect(detailResult(r, "A", "1950").claimIds).toContain("C");
+        expect(detailResult(r, "A", "Mill Road").claimIds).not.toContain("C");
       });
 
       it("never lowers a detail because someone extended it", () => {
@@ -309,23 +309,23 @@ export function runScoringRules(name: string, scorer: Scorer): void {
         expect(claimOf(score(g), "A").details).toHaveLength(2);
       });
 
-      // Prompted by: the sponsor, 3 November. Sometimes the whole claim is wrong,
-      // and a dispute can say so. It makes no new detail, and no detail inside the
-      // claim reads as settled while the claim it sits in is disputed in full.
-      it("reports every detail as contested when the whole claim is disputed", () => {
+      // Prompted by: the sponsor, 3 November and 29 November. Sometimes the whole
+      // claim is wrong, and a dispute can say so. It's about the whole claim, so it
+      // makes no new detail and isn't listed on the details other claims made.
+      it("keeps a dispute of the whole claim off every detail, and makes no new detail", () => {
         const g = base()
           .claim("W", { by: "p3", source: "r1", text: "None of that happened." })
           .dispute("W", "A", undefined, "I lived there and it never did")
           .build();
         const r = score(g);
         expect(claimOf(r, "A").details).toHaveLength(2);
-        expect(detailResult(r, "A", "1950").contested).toBe(true);
-        expect(detailResult(r, "A", "Mill Road").contested).toBe(true);
+        expect(detailResult(r, "A", "1950").claimIds).not.toContain("W");
+        expect(detailResult(r, "A", "Mill Road").claimIds).not.toContain("W");
       });
 
       // Prompted by: the sponsor, 3 November. "Sally bought a pink hat" disputed as
       // "Brandon bought a blue hat" is one claim pointing at two details.
-      it("contests each detail one dispute points at, and leaves the rest alone", () => {
+      it("lists one dispute on each detail it points at, and leaves the rest alone", () => {
         const hat = graph()
           .record("r1", { by: "p1" })
           .record("receipt", { by: "p3", kind: "document" })
@@ -349,9 +349,9 @@ export function runScoringRules(name: string, scorer: Scorer): void {
           )
           .build();
         const r = score(hat);
-        expect(detailResult(r, "A", "Sally").contested).toBe(true);
-        expect(detailResult(r, "A", "pink").contested).toBe(true);
-        expect(detailResult(r, "A", "bought").contested).toBe(false);
+        expect(detailResult(r, "A", "Sally").claimIds).toContain("D");
+        expect(detailResult(r, "A", "pink").claimIds).toContain("D");
+        expect(detailResult(r, "A", "bought").claimIds).not.toContain("D");
       });
 
       // Prompted by: the sponsor, 3 November. Words repeat, so a detail is where the
@@ -373,16 +373,35 @@ export function runScoringRules(name: string, scorer: Scorer): void {
         expect(details.map((d) => d.excerpt.start)).toEqual([33, 9]);
         const [second, first] = details;
         const results = claimOf(score(g), "A").details;
-        const contested = (id: string | undefined) =>
-          results.find((d) => d.detailId === id)?.contested;
-        expect(contested(second?.id)).toBe(true);
-        expect(contested(first?.id)).toBe(false);
+        const repliesOf = (id: string | undefined) =>
+          results.find((d) => d.detailId === id)?.claimIds ?? [];
+        expect(repliesOf(second?.id)).toContain("B");
+        expect(repliesOf(first?.id)).not.toContain("B");
       });
 
-      // Prompted by: "How do you tell whether a reply is about what it targets?" in
-      // docs/DESIGN-QUESTIONS.md. Open: a dispute of a longer excerpt contests the details
-      // inside it, and an extension of one doesn't count toward them today.
-      it.todo("decides whether context about a longer excerpt supports the details inside it");
+      // Prompted by: the sponsor, 29 November. Details can overlap, and each stands
+      // alone, so a reply to a longer excerpt isn't a reply to the details inside it,
+      // and its weight doesn't reach them.
+      it("leaves the details inside a longer excerpt alone when someone replies to it", () => {
+        const withReply = score(
+          base()
+            .record("photo", { by: "p2", kind: "image" })
+            .claim("E", {
+              by: "p2",
+              source: "r1",
+              text: "Here it is in a photo.",
+              evidence: ["photo"],
+            })
+            .extend("E", "A", "1950, Mill Road")
+            .build(),
+        );
+        const without = score(base().build());
+        expect(detailResult(withReply, "A", "1950").claimIds).not.toContain("E");
+        expect(detailScore(withReply, "A", "1950")).toBeCloseTo(detailScore(without, "A", "1950"));
+        expect(detailScore(withReply, "A", "Mill Road")).toBeCloseTo(
+          detailScore(without, "A", "Mill Road"),
+        );
+      });
 
       // Prompted by: "How do audio and video records hold their text?" in
       // docs/DESIGN-QUESTIONS.md. Open: whether what a claim points at in a record

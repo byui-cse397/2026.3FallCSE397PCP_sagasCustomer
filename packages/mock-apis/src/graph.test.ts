@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'vitest';
 
-import { scoringGraph, scoringResult } from '@sagas/fixtures/scoring';
+import { isExcerpt, sameExcerpt, scoringGraph, scoringResult } from '@sagas/fixtures/scoring';
 
 import { createGraphMock } from './graph';
 
@@ -33,12 +33,19 @@ describe('POST /score', () => {
     });
   }
 
-  it('marks a disputed detail as contested', async () => {
+  it('lists each dispute on the detail it points at', async () => {
     const graph = scoringGraph.parse(example('corner-shop-graph.json'));
     const result = scoringResult.parse(await (await post('/score', graph)).json());
-    const disputed = graph.claims.some((c) => c.relation === 'dispute');
-    const contested = result.claims.some((c) => c.details.some((d) => d.contested));
-    expect(contested).toBe(disputed);
+    const disputes = graph.claims.filter((c) => c.relation === 'dispute');
+    expect(disputes.length).toBeGreaterThan(0);
+    for (const c of disputes) {
+      const target = result.claims.find((x) => x.claimId === c.target.claimId);
+      for (const { at } of c.target.details) {
+        if (!isExcerpt(at)) continue;
+        const detail = target?.details.find((d) => sameExcerpt(d.excerpt, at));
+        expect(detail?.claimIds).toContain(c.id);
+      }
+    }
   });
 
   it('gives every claim and detail a score that is its terms added up', async () => {

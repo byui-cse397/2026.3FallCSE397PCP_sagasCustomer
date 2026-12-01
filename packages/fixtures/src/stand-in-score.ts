@@ -23,7 +23,7 @@ import type {
   Claim, ClaimDetail, ClaimScore, DetailScore, ScoreTerm,
   SourceRecord, SupportingRecord, TargetDetail, TimeWindow,
 } from '@sagas/contracts';
-import { contests, isExcerpt, sameExcerpt } from '@sagas/contracts';
+import { isExcerpt, pointsAt, sameExcerpt } from '@sagas/contracts';
 
 export interface StandInInputs {
   claim: Claim;
@@ -79,7 +79,7 @@ export function standInScore(i: StandInInputs): ClaimScore {
     const extensions = i.extensions.filter((e) =>
       (e.target.details as TargetDetail[]).some((x) => isExcerpt(x.at) && sameExcerpt(x.at, d.excerpt)),
     );
-    const disputes = i.disputes.filter((e) => contests(e, d.excerpt));
+    const disputes = i.disputes.filter((e) => pointsAt(e, d.excerpt));
     if (readable) {
       dTerms.push(t('content', 'extensions', 0.75 * extensions.length), t('content', 'disputes', -0.5 * disputes.length));
     }
@@ -87,7 +87,7 @@ export function standInScore(i: StandInInputs): ClaimScore {
     const score = dTerms.reduce((sum, x) => sum + x.value, 0);
     const claimIds = [...disputes, ...extensions].map((e) => e.id);
     return {
-      detailId: d.id, excerpt: d.excerpt, score, terms: dTerms, contested: disputes.length > 0, claimIds,
+      detailId: d.id, excerpt: d.excerpt, score, terms: dTerms, claimIds,
       evidenceRecordIds: [...new Set(claimIds.flatMap(i.evidenceOf))],
     };
   });

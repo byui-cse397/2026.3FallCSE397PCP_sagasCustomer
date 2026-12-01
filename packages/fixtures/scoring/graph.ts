@@ -183,12 +183,6 @@ export type ScoringGraph = z.infer<typeof scoringGraph>;
 export const repliesTo = (graph: ScoringGraph, claimId: string): ClaimNode[] =>
   graph.claims.filter((c) => c.target.claimId === claimId);
 
-/** Whether a reply points at exactly these words of the claim it targets. */
-export const pointsAt = (reply: ClaimNode, e: Excerpt): boolean =>
-  (reply.target.details as TargetDetail[]).some(
-    (d) => isExcerpt(d.at) && sameExcerpt(d.at, e),
-  );
-
 /**
  * A claim's details, worked out from what points at it. The same words in the same
  * place are one detail, and a claim nothing points at has none. A reply about the
@@ -217,7 +211,7 @@ export function detailsOf(graph: ScoringGraph, claimId: string): ClaimDetail[] {
 export const term = scoreTerm;
 export type Term = z.infer<typeof term>;
 export { detailScore, claimScore, detailId };
-export { contests, findExcerpt, isExcerpt, sameExcerpt, toOf } from "@sagas/contracts";
+export { findExcerpt, isExcerpt, pointsAt, sameExcerpt, toOf } from "@sagas/contracts";
 export type DetailScore = z.infer<typeof detailScore>;
 export type ClaimScore = z.infer<typeof claimScore>;
 

@@ -41,6 +41,90 @@ it. This is the most useful field in the entry.
 
 ---
 
+## 2026-11-29 — every layer's first release is required
+
+**Affects:** content layer
+
+**What:** in `docs/WORKING-TOGETHER.md` and story R1 in `apps/capture-api/BACKLOG.md`, the content
+layer's first release is now required, like the other two layers'. Refining it in the second release
+is the stretch goal, after your course work. In `docs/DESIGN-QUESTIONS.md`, the depth question says
+which part is already fixed (agreement isn't a claim in the graph, so it adds no weight there).
+
+**Why:** a release that's upstream, however unfinished, lets the other two layers read it and build
+against it, and that's worth more than a finished one that stays on a fork.
+
+**You need to:**
+- *content layer* — open your release pull request by the end of Wednesday 2 December, with your
+  app as it is. After that, your course work comes first.
+- *intelligence layer* — nothing.
+- *experience layer* — nothing.
+
+## v2.8.0 — 2026-11-29
+
+**Affects:** intelligence layer, experience layer
+
+**What:** `detailScore` no longer has `contested`. The contract's `contests` helper is gone.
+`pointsAt`, from `@sagas/contracts` and `@sagas/fixtures/scoring`, replaces it. Unlike `contests`,
+it doesn't check the relation, so keep the disputes first, as `apps/graph-api/src/walk.ts` now
+does. A dispute is now listed on a detail only when it points at exactly those words. A dispute of
+the whole claim, or of a longer excerpt, is no longer listed on the details inside it. That applies
+to `detailScore.claimIds`, to `detailStatus.disputes` in the fixture states, to the stand-in scorer
+and to the graph mock. A dispute of the whole claim is still in the claim's own `disputes`, and
+it's the one there that no detail lists. The scoring rules check `claimIds` in place of
+`contested`. A new rule, "leaves the details inside a longer excerpt alone when someone replies to
+it", replaces the placeholder that asked whether a reply to "opened in 1948" supports "1948". It
+doesn't, and the open question about it in `docs/DESIGN-QUESTIONS.md` is gone. No fixture has a
+dispute that the new rule moves, so the states only lose the `contested` lines.
+
+**Why:** a dispute already says a detail is disputed, so the flag added nothing. A detail stands
+alone: it's the words a claim pointed at, details can overlap, and a detail doesn't know what it
+overlaps. The old rule marked a detail disputed whenever a dispute covered the whole claim or a
+longer excerpt, even though that dispute didn't point at the detail.
+
+**You need to:**
+- *intelligence layer* — list a dispute in a detail's `claimIds` only when it points at exactly
+  that detail. A dispute of the whole claim or of a longer excerpt no longer goes there, and two
+  rules under "targets" check it. If your code imports `contests`, it's gone: use
+  `relation === "dispute" && pointsAt(...)`, as `walk.ts` now does. Give a detail weight only from
+  the replies that point at exactly it. You can drop `contested` from what your scorer returns.
+- *experience layer* — if your page shows a dispute of the whole claim, read it from the claim's
+  `disputes`, because it's no longer in `detailStatuses`. If anything reads
+  `detailScore.contested` (in `claimState.score.details`), read that detail's `disputes` instead.
+  The claim's `confidence` label hasn't changed.
+- *content layer* — nothing.
+
+## 2026-11-26 — corrections to the release steps
+
+**Affects:** all three layers
+
+**What:** "Sending a release" in `docs/GIT.md` now runs the checks in the code block, adds only
+`pnpm-lock.yaml` by hand, and has you list the staged files with `git diff --cached --stat
+upstream/main` before committing. It also covers a fork whose `main` only changes through a pull
+request, and says a release doesn't wait for a check-in to merge upstream. The `capture-api`
+README and the content layer's phase guide say that the content layer builds upload links against
+MinIO on its own machine, and the experience layer builds them against R2 on the live site. The
+`capture-web` README says what the site expects to need from that folder. In
+`docs/WORKING-TOGETHER.md`, the paragraph about switching between the mocks and the real APIs says
+who flips the switch, and the rule about Sundays says the releases don't wait for one. In
+`apps/web/README.md`, "Deploying it" has a line about sizing hosting for the traffic Sagas expects.
+`packages/mock-apis/README.md` says what nobody has checked yet. The release section now has the
+intelligence layer's first release carry its scorer however unfinished, and adds `apps/ui-api` and
+`apps/db-warmer` to the experience layer's list. The experience layer's statement of work and start
+guide say it builds the upload links on the live site.
+
+**Why:** the old steps ran `git add apps packages`, which would have staged any untracked file in
+those folders that `.gitignore` doesn't cover, such as a `.dev.vars` file with secrets in it. A
+fork whose `main` needs a pull request refuses the `git push origin main` step. The two upload
+passages read as if they disagreed.
+
+**You need to:**
+- *every layer* — use the new "Sending a release" steps for your release.
+- *content layer* — nothing else. Your upload work against MinIO is unchanged.
+- *intelligence layer* — put your scorer in `apps/graph-api` on your `main` for the first release,
+  as far as it's got.
+- *experience layer* — add `apps/ui-api` and `apps/db-warmer` to your release. The hosting line
+  matches what we agreed in your questions issue.
+
 ## 2026-11-22 — releases, mock APIs, and an open question about the graph
 
 **Affects:** all three layers

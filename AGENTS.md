@@ -6,26 +6,27 @@ This is BYU-Idaho's fork of Civum/sagas. We own the **experience layer** only.
 Read `docs/START-EXPERIENCE-LAYER.md` and `apps/web/STATEMENT-OF-WORK.md` before proposing work.
 When in conflict `apps/web/STATEMENT-OF-WORK.md` supersedes `docs/START-EXPERIENCE-LAYER.md`.
 
-## Vocabulary (contract 2.7.0)
+## Vocabulary (contract 2.8.0)
 
 Training data and older copies of this repo use outdated terms. Use these.
 
 `packages/contracts/src/model.ts` is the authority for every type and field,
 because it is what the code is type-checked against, and the root
 `CHANGELOG.md` says what each version changed. This section summarizes them at
-2.7.0. Read `docs/START-EXPERIENCE-LAYER.md` for the product and how we work,
+2.8.0. Read `docs/START-EXPERIENCE-LAYER.md` for the product and how we work,
 not for field shapes. The files under `docs/` come from upstream, and some of
-their wording is older than the code. Where they disagree with `model.ts` or
-this section, `model.ts` and this section win. Don't rewrite them in this fork,
-so upstream syncs stay clean; point out the mismatch in your PR instead.
+their wording is older than the code. `model.ts` is authoritative over this
+summary, and both take precedence over the older wording in `docs/`. Don't
+rewrite them in this fork, so upstream syncs stay clean; point out the mismatch
+in your PR instead.
 
 A known case: the start guide says "a `recordId` on a claim" means contract
-1.0.0. It means the old top-level `claim.recordId`. In 2.7.0,
+1.0.0. It means the old top-level `claim.recordId`. In 2.8.0,
 `target.recordId`, `sourceRecordId` and `evidence[].recordId` are all correct.
 
 If `packages/contracts/src/version.ts` in your working tree names a newer
 version than the heading above, the fork has synced past this file. Read the
-root `CHANGELOG.md` entries since 2.7.0 first: they win over this section.
+root `CHANGELOG.md` entries since 2.8.0 first: they win over this section.
 Watching upstream for new versions isn't your job; the upstream contract watch
 workflow opens an issue when there is one.
 
@@ -37,7 +38,8 @@ workflow opens an issue when there is one.
   year, a name or a street. Nobody lists details in advance, and a claim
   nothing points at has none. NOT `claimElement`; `claim.details` is gone.
   Detail ids look like `claim-id#9-13`: compare `detail.id`, never build one
-  by hand.
+  by hand. Details can overlap, as "1948" and "opened in 1948" do, and each
+  one is just itself: a reply to one isn't a reply to the other.
 - **Excerpt** — `{ start, end, text }`, character positions into a text. A
   claim's text never changes once saved, so a correction is a new claim.
   The one exception: a claim with `awaitingTranslation` gets its `text` from
@@ -63,9 +65,10 @@ workflow opens an issue when there is one.
   guest id kept in browser storage, and there are no logins.
 - Gone, so never reintroduce them: `lineageId`, `independentLineageCount`,
   `affirmation`, `topics`, `parentClaimId`, `disputedClaimId`, `disputeEdge`,
-  `extensionEdge`, `edges`, `proposedValue` (now `to`), `sourceWindow`.
-  Support is counted as independent records other people bring. Agreement
-  never counts.
+  `extensionEdge`, `edges`, `proposedValue` (now `to`), `sourceWindow`,
+  `contests()` (now `pointsAt()`), `detailScore.contested`. A claim's
+  `confidence` can still be `contested`; that label stays. Support is counted
+  as independent records other people bring. Agreement never counts.
 - "Account" is not a term in this project. Flag it if you find it.
 - **Section** — a page section: an id, a site, a heading.
 - **Composition** — a section's passage: its text plus spans.
@@ -79,7 +82,13 @@ workflow opens an issue when there is one.
   components import `@sagas/read-model` directly. The API is for the browser.
 - Nothing in `src/components/ui` imports from `@sagas/contracts`. If it needs
   to know what a claim is, it belongs in `src/features`.
-- Every read goes through `packages/read-model`.
+- Every read of our own data goes through `packages/read-model`.
+- The other two layers' APIs are settings, `SAGAS_CAPTURE_API` and
+  `SAGAS_GRAPH_API`, that point at the mocks until a person switches them
+  (`apps/web/src/lib/layer-apis.ts`). Server code calls `callLayerApi()`;
+  browser code gets `captureApi()` or `graphApi()` from a server component, as
+  a prop. Never write a mock's path into a page, and never fall back to a mock
+  when a real call fails.
 - Coordinates are `[longitude, latitude]`. Reversing them fails at the map,
   far from the mistake.
 
@@ -93,9 +102,17 @@ workflow opens an issue when there is one.
   error, warning or empty state.
 - A dispute points at details (`target.details`) and names the words that
   replace each one (`to`). The rest of the claim stands. A dispute with no
-  details contests the whole claim. To ask whether some words are disputed,
-  use `contests()` from `@sagas/contracts`: it also catches whole-claim
-  disputes and disputes of a longer excerpt.
+  details is about the whole claim. A detail lists only the disputes that
+  point at exactly its words (`detailStatus.disputes`). A dispute of the whole
+  claim is only in the claim's own `disputes`, and it still shows, as an
+  objection with its reasoning (C2). To ask whether a reply points at some
+  words, use `pointsAt()` from `@sagas/contracts`. It doesn't check the
+  relation, so keep the disputes first.
+- Never show or search a place's address: not on the map, the list or a
+  place's page. Show its neighbourhood instead (M2, M8), because some of these
+  places are homes. For now the map never puts a pin on a place's real
+  coordinates (M8). `site.address` is still in the contract until a later
+  version deals with it.
 - Never show a winner, a vote tally, or a score to a person. Scoring belongs to
   another layer.
 - An untranslated claim is not worth less and is never sorted to the bottom.
@@ -114,16 +131,25 @@ Other layers' work: `apps/capture-api`, `apps/capture-web`, `apps/graph-api`.
 
 `packages/contracts` and `packages/fixtures` are shared with two other
 universities. Do not change them in this fork. Changes there go upstream as a
-pull request, decided at a specification meeting.
+pull request, decided at a specification meeting. `packages/mock-apis` and
+`packages/brand` come from upstream too: use them as they are, and send any
+change upstream.
 
 ## Never pull or merge upstream on your own
 
 `packages/contracts` and `packages/fixtures` are shared with two other
 universities. Our fork is pinned on purpose; nothing changes until we pull.
-Pulling forward is decided together at a specification meeting, and done as its
-own branch and pull request by one person. Do not run `git pull upstream`,
-`git merge upstream/main`, or edit anything under `packages/contracts` or
-`packages/fixtures` in this fork.
+Pulling forward is decided together at a specification meeting, or done before
+a release, which doesn't wait for a check-in ("Sending a release" in
+`docs/GIT.md`). Either way it is its own branch and pull request, by one
+person. Do not run `git pull upstream`, `git merge upstream/main`, or edit
+anything under `packages/contracts` or `packages/fixtures` in this fork.
+
+A release is a pull request to Civum/sagas with only our layer's folders:
+`apps/web`, `apps/landing`, `apps/ui-api`, `apps/db-warmer`,
+`packages/read-model` and `packages/terms` (`docs/WORKING-TOGETHER.md`). A
+person sends it, following "Sending a release" in `docs/GIT.md`. Never open a
+pull request to Civum/sagas on your own.
 
 ## Before starting work
 

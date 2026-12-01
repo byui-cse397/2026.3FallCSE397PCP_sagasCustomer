@@ -29,7 +29,9 @@ and no details means all of it. An extension's details are `{ at }`, and a dispu
 "Brandon bought a blue hat" is one claim with one set of evidence. Each entry has `at`,
 the words or the window in the target, and `to`, the words in the dispute's own text
 that replace them. A dispute can also cover a whole claim, because sometimes all of it
-is wrong, and then every detail inside it reads as contested. The relation belongs to the claim, so a reply
+is wrong. Each detail stands alone. Details can overlap, and a reply to one isn't a reply to
+another, so a dispute of the whole claim isn't listed on the details other claims made, and a
+reply to "opened in 1948" adds nothing to the score of "1948" (both decided in 2.8.0). The relation belongs to the claim, so a reply
 that corrects one thing and adds to another is two claims.
 
 ## A claim's text doesn't change once it's saved

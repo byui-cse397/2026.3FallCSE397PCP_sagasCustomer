@@ -142,9 +142,10 @@ graph.
 - Its `similarity` compares two texts by the longest common subsequence of their words, divided by
   the length of the shorter one.
 - It walks the graph with `detailsOf`, `repliesTo` and `pointsAt`.
-- It returns a result for every claim and every detail in the contract's shape: whether a detail
-  is contested, the claims that point at it, and their evidence. The scores are placeholders for
-  now.
+- It returns a result for every claim and every detail in the contract's shape: the claims that
+  point at each detail, and their evidence. The scores are placeholders for now. Contract 2.8.0
+  removed `contested` from that shape, so you can delete the line in `Scorer-2.6.ts` that sets
+  it.
 - `Scorer.test.ts` runs every rule against it.
 
 Its next step is S2, which moves it into `apps/graph-api/src/scorer.ts`.
@@ -238,8 +239,9 @@ for far less than an independent branch.
 
 **Status:** Later
 
-**Goal.** The scorer never reports a disputed detail as settled, and disputes
-alone never sink a supported detail below one nobody supports.
+**Goal.** Disputes alone never sink a supported detail below one nobody supports. The
+scorer doesn't label a detail as disputed, because the disputes that point at it already
+say so (contract 2.8.0).
 
 **Done when** the rules under "disputes" pass.
 
@@ -382,6 +384,29 @@ error later.
 
 **Not in this story.** Scoring anything, or changing the example files. If a file turns out to be
 broken, tell me and I'll fix it upstream.
+
+### R1 · Your first release
+
+**Status:** Ready. The pull request is open by the end of Wednesday 2 December.
+
+**Goal.** Your scorer goes upstream, however unfinished, so the other two layers can read it and
+try it. Having it there matters more than having it done. `docs/WORKING-TOGETHER.md` ("Releases at
+the end of the semester") has the dates, and `docs/GIT.md` ("Sending a release") has the steps.
+
+**Done when:**
+- your scorer is in `apps/graph-api` on your fork's `main`. If it's on another branch, like
+  `Test-Scorer`, merge it into `main` first, because the release copies from there;
+- a pull request from `release-1` on your fork to `Civum/sagas` carries `apps/graph-api` as it is on
+  your `main`, plus `pnpm-lock.yaml`;
+- `apps/graph-api/ENDPOINTS.md` lists each route: the method and path, what it takes, what it
+  returns (the type's name in `packages/contracts/src/model.ts`, where there is one), and whether it
+  works yet. `POST /score` answering 501 is fine, as long as the file says so. Where a route differs
+  from `packages/mock-apis/README.md`, say so. You don't need to rename anything;
+- your app starts from the release branch, and its own tests pass. The scorer doesn't have to pass
+  every scoring rule.
+
+**Not in this story.** Finishing the scorer, or having it drive the live site, which is the stretch
+goal. Whatever is still missing goes in the second release, on Wednesday 9 December.
 
 ### H1 · A handoff note for your work
 

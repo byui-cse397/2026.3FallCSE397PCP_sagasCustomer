@@ -230,7 +230,6 @@
                 "value": -0.5
               }
             ],
-            "contested": true,
             "claimIds": [
               "cl-dsp-fd-office-year"
             ],
@@ -261,7 +260,6 @@
                 "value": 0
               }
             ],
-            "contested": false,
             "claimIds": [
               "cl-fd-office-notice"
             ],
@@ -1368,7 +1366,6 @@
                 "value": -0.5
               }
             ],
-            "contested": true,
             "claimIds": [
               "cl-dsp-fd-photo-year"
             ],
@@ -1545,7 +1542,6 @@
                 "value": -0.5
               }
             ],
-            "contested": true,
             "claimIds": [
               "cl-dsp-fd-prelot"
             ],

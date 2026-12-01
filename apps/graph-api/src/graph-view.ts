@@ -89,7 +89,7 @@ function claimCard(
   const details = (score?.details ?? [])
     .map(
       (d) =>
-        `<li>&ldquo;${esc(d.excerpt.text)}&rdquo; scores ${number(d.score)}${d.contested ? ", contested" : ""}<small>${d.terms
+        `<li>&ldquo;${esc(d.excerpt.text)}&rdquo; scores ${number(d.score)}<small>${d.terms
           .map((t) => `${esc(t.name)} ${number(t.value)}`)
           .join(", ")}</small></li>`,
     )

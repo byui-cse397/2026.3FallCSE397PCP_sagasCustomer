@@ -12,7 +12,7 @@
  */
 import type { Excerpt } from "@sagas/contracts";
 import type { ScoringGraph } from "@sagas/fixtures/scoring";
-import { contests, pointsAt, repliesTo } from "@sagas/fixtures/scoring";
+import { pointsAt, repliesTo } from "@sagas/fixtures/scoring";
 
 /** What reaches one detail of a claim. */
 export interface WhatReaches {
@@ -46,7 +46,7 @@ export function whatReaches(
       claimId: from.id,
       evidence: from.evidence.map((e) => e.recordId),
     };
-    if (contests(from, excerpt)) disputes.push(reply);
+    if (from.relation === "dispute" && pointsAt(from, excerpt)) disputes.push(reply);
     else if (from.relation === "extension" && pointsAt(from, excerpt))
       extensions.push(reply);
   }

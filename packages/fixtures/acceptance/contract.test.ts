@@ -13,7 +13,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { contests, graphState } from '@sagas/contracts';
+import { graphState, pointsAt } from '@sagas/contracts';
 import { ACCEPTANCE_CRITERIA, loadAllStates, loadSiteState } from './index';
 
 const states = loadAllStates();
@@ -65,7 +65,7 @@ describe('fixtures satisfy the contract', () => {
             const dispute = state.claims.find((x) => x.claim.id === d.claimId)?.claim;
             expect(dispute?.target.claimId).toBe(c.claim.id);
             expect(dispute?.relation).toBe('dispute');
-            expect(contests(dispute!, es.detail.excerpt)).toBe(true);
+            expect(pointsAt(dispute!, es.detail.excerpt)).toBe(true);
           }
         }
       }

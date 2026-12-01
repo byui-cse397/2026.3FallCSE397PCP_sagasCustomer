@@ -134,7 +134,8 @@ claim are untouched and still corroborated.
 Showing the whole claim as contested when only the date is in question throws away
 the thing that makes this useful, and it does something worse: it makes a person's
 account of their family look discredited. A dispute can cover a whole claim when
-somebody says so, and only then does every detail in it read as contested.
+somebody says so. That's a dispute of the claim as a whole, and it isn't listed on the
+details other people pointed at.
 
 ### Nothing gets adjudicated
 

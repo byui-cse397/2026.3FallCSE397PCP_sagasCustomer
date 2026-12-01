@@ -253,7 +253,6 @@
                 "value": -0.5
               }
             ],
-            "contested": true,
             "claimIds": [
               "cl-dsp-cs-year"
             ],
@@ -286,7 +285,6 @@
                 "value": 0
               }
             ],
-            "contested": false,
             "claimIds": [
               "cl-cs-uncle"
             ],

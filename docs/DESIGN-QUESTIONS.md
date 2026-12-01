@@ -728,9 +728,9 @@ Open:
   against extensions around the claim, or something else.
 - Whether support weakens with each link it passes through. That overlaps "How
   do you tell whether a reply is about what it targets?".
-- How it sits with the other terms. Agreement adds almost nothing and never
-  counts as support, so a claim can't gain weight from its place in the graph
-  just because many people agreed near it.
+- How it sits with the other terms. We've already fixed one part of this for
+  every scorer: agreement ("sounds right") adds almost nothing and never counts as
+  support, and it isn't a claim in the graph, so it can't add weight here either.
 
 ## Is the unit of work a task?
 
@@ -848,8 +848,6 @@ agrees, disagrees or adds something.
 - How a reply selects the excerpt of a claim it targets. A detail is an excerpt
   that another claim points at, so nobody lists details in advance. This part is about
   the screen a reply is written on, whichever layer builds it.
-- Whether "1948" and "opened in 1948" are one detail. For now the same words in the
-  same place are one detail, and anything else is two.
 - How references get added. A reference is a typed link inside a claim's own
   text: a date, a place, a person, a record. The contributor adds it, possibly
   prompted, or the system suggests it and the contributor confirms. This part
@@ -861,9 +859,6 @@ agrees, disagrees or adds something.
   chain is open.
 - How matching tells a denial from support. A claim in another thread saying "it was not
   1950" shares words with the detail "1950", and it shouldn't make that detail look stronger.
-- Whether context about a longer excerpt supports the details inside it. A dispute of "Sally
-  bought a pink hat" contests the detail "pink" inside it, while an extension of that sentence
-  doesn't count toward "pink" today.
 - Where talk that isn't about any detail goes. One option is a conversation
   layer around a record that carries no weight. That's the same open question
   as whether a conversation becomes a named object.

@@ -33,7 +33,6 @@ A few things are fixed for every scorer:
 - weight comes mostly from evidence and independent support. Agreement adds
   almost nothing and never counts as support, so one independent record
   tends to outweigh a crowd;
-- a disputed detail is never shown as settled;
 - a claim never scores lower for being translated, or for where its
   contributor lives;
 - nobody's contributions are used to train AI models.
@@ -296,8 +295,8 @@ when they write a claim, and they become the edges of the graph:
 - **A dispute is a claim with `relation: 'dispute'`,** and it always gives a reason and says
   what it asserts instead. It usually points at one detail, like the year, and it can
   point at several: "Sally bought a pink hat" disputed as "Brandon bought a blue hat"
-  points at "Sally" and at "pink". With no details it disputes the whole claim, its own text is what it says
-  instead, and that contests every detail inside it. Each entry in `target.details` has `at`, the words or the
+  points at "Sally" and at "pink". With no details it disputes the whole claim, and its own text is what it
+  says instead. It's about the claim as a whole, so it isn't listed on the claim's details. Each entry in `target.details` has `at`, the words or the
   window in the target, and `to`, the words in the dispute's own text that replace them.
 - **An extension is a claim with `relation: 'extension'`.** It adds to its target. It
   usually points at a detail, or at the whole claim when it's about all of it, and it

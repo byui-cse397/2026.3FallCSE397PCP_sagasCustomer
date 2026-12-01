@@ -12,7 +12,7 @@
  *
  * Claims you send live in memory and disappear when it restarts. That's on purpose.
  */
-import { contests, isExcerpt, sameExcerpt } from '@sagas/contracts';
+import { isExcerpt, pointsAt, sameExcerpt } from '@sagas/contracts';
 import type { ClaimScore, DetailScore, ScoreTerm, TargetDetail } from '@sagas/contracts';
 import { claimNode, detailsOf, repliesTo, scoringGraph } from '@sagas/fixtures/scoring';
 import type { ClaimNode, ScoringGraph, ScoringResult } from '@sagas/fixtures/scoring';
@@ -108,7 +108,7 @@ export function standInGraphScore(graph: ScoringGraph): ScoringResult {
           (x) => isExcerpt(x.at) && sameExcerpt(x.at, d.excerpt),
         ),
       );
-      const disputing = disputes.filter((e) => contests(e, d.excerpt));
+      const disputing = disputes.filter((e) => pointsAt(e, d.excerpt));
       const dTerms: ScoreTerm[] = [
         t('content', 'base', 1),
         t('content', 'extensions', 0.75 * extending.length),
@@ -120,7 +120,6 @@ export function standInGraphScore(graph: ScoringGraph): ScoringResult {
         excerpt: d.excerpt,
         score: sum(dTerms),
         terms: dTerms,
-        contested: disputing.length > 0,
         claimIds,
         evidenceRecordIds: [...new Set(claimIds.flatMap(evidenceOf))],
       };

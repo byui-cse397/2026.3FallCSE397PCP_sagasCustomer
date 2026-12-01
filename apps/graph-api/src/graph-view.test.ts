@@ -41,7 +41,6 @@ describe("renderGraph", () => {
               excerpt: { start: 13, end: 19, text: "<1950>" },
               score: 1.5,
               terms: [{ family: "content", name: "base", value: 1.5 }],
-              contested: true,
               claimIds: ["D"],
               evidenceRecordIds: [],
             },

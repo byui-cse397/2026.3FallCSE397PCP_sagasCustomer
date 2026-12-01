@@ -14,7 +14,7 @@ import type {
   MediaRef, Passover, PassoverKind, RecordChoices, Site, SourceRecord,
   SupportingRecord, TargetDetail, TranslationDispute,
 } from '@sagas/contracts';
-import { contests, detailId, findExcerpt, isExcerpt, sameExcerpt, toOf } from '@sagas/contracts';
+import { detailId, findExcerpt, isExcerpt, pointsAt, sameExcerpt, toOf } from '@sagas/contracts';
 import { classifyConfidence, standInScore } from './stand-in-score';
 
 /**
@@ -324,7 +324,7 @@ function buildClaimState(
 
   const detailStatuses: DetailStatus[] = details.map((detail) => {
     const detailDisputes = disputes
-      .filter((d) => contests(d, detail.excerpt))
+      .filter((d) => pointsAt(d, detail.excerpt))
       .map((d) => disputeOf(d, detail.excerpt));
     const byValue = new Map<string, string[]>();
     // The claim's own words are one of the competing readings.
