@@ -7,15 +7,35 @@ import type {
   GraphState,
   Section,
   SourceRecord,
-} from '@sagas/contracts';
-import { SiteHeader } from '../site/SiteHeader';
-import { PhraseClaims } from './PhraseClaims';
+} from "@sagas/contracts";
 
-function contributorName(contributor: Contributor | undefined, contributorId: string): string {
+import { SiteHeader } from "../site/SiteHeader";
+import { PhraseClaims } from "./PhraseClaims";
+
+function contributorName(
+  contributor: Contributor | undefined,
+  contributorId: string,
+): string {
   if (!contributor) return `contributor ${contributorId}`;
 
   const name = contributor.displayName;
-  return contributor.fictional && !name.endsWith('(invented)') ? `${name} (invented)` : name;
+  return contributor.fictional && !name.endsWith("(invented)")
+    ? `${name} (invented)`
+    : name;
+}
+
+function recordName(record: SourceRecord): string {
+  const mediaKinds = record.media.map((media) => media.kind).join(", ");
+  const candidates = [
+    record.note,
+    record.text,
+    record.link?.preview?.title,
+    mediaKinds,
+  ];
+  return (
+    candidates.find((candidate) => candidate?.trim())?.trim() ??
+    "Untitled record"
+  );
 }
 
 /** Renders one section and the disputed readings named by its composition. */
@@ -40,7 +60,9 @@ function NarrativeSection({
       claimAuthors.set(claim.contributor.id, claim.contributor);
 
       const relevantDetails = span.detailIds
-        ? claim.detailStatuses.filter((status) => span.detailIds?.includes(status.detail.id))
+        ? claim.detailStatuses.filter((status) =>
+            span.detailIds?.includes(status.detail.id),
+          )
         : claim.detailStatuses;
 
       for (const status of relevantDetails) {
@@ -59,15 +81,19 @@ function NarrativeSection({
           <PhraseClaims composition={composition} claims={claims} />
           {claimAuthors.size > 0 && (
             <p className="text-xs text-neutral-600">
-              Based on claims by{' '}
+              Based on claims by{" "}
               {[...claimAuthors.values()]
-                .map((contributor) => contributorName(contributor, contributor.id))
-                .join(', ')}
+                .map((contributor) =>
+                  contributorName(contributor, contributor.id),
+                )
+                .join(", ")}
             </p>
           )}
         </>
       ) : (
-        <p className="text-sm text-neutral-600">There is no passage for this section yet.</p>
+        <p className="text-sm text-neutral-600">
+          There is no passage for this section yet.
+        </p>
       )}
 
       {[...details.values()].map((status) => (
@@ -90,10 +116,13 @@ function NarrativeSection({
                   const contributor = contributors.get(id);
                   return contributorName(contributor, id);
                 })
-                .join(', ');
+                .join(", ");
 
               return (
-                <li key={reading.value} className="space-y-1 rounded bg-neutral-50 p-3">
+                <li
+                  key={reading.value}
+                  className="space-y-1 rounded bg-neutral-50 p-3"
+                >
                   <p className="font-medium">{reading.value}</p>
                   <p className="text-xs text-neutral-600">Given by {names}</p>
                   {reason && <p className="text-sm">{reason}</p>}
@@ -119,17 +148,20 @@ function RecordsSection({
   claims: ClaimState[];
   contributors: Map<string, Contributor>;
 }) {
-  const collectionsById = new Map(collections.map((collection) => [collection.id, collection]));
+  const collectionsById = new Map(
+    collections.map((collection) => [collection.id, collection]),
+  );
   const recordsById = new Map(records.map((record) => [record.id, record]));
   const recordRoles = new Map<string, Set<string>>();
   for (const { claim } of claims) {
-    const sourceRoles = recordRoles.get(claim.sourceRecordId) ?? new Set<string>();
-    sourceRoles.add('Source record');
+    const sourceRoles =
+      recordRoles.get(claim.sourceRecordId) ?? new Set<string>();
+    sourceRoles.add("Source record");
     recordRoles.set(claim.sourceRecordId, sourceRoles);
 
     for (const { recordId } of claim.evidence) {
       const evidenceRoles = recordRoles.get(recordId) ?? new Set<string>();
-      evidenceRoles.add('Evidence record');
+      evidenceRoles.add("Evidence record");
       recordRoles.set(recordId, evidenceRoles);
     }
   }
@@ -152,29 +184,40 @@ function RecordsSection({
                 className="space-y-1 rounded border border-neutral-200 p-3"
               >
                 <p className="text-sm font-medium">
-                  {record.media.map((media) => media.kind).join(', ') || 'Written record'}
+                  {record.media.map((media) => media.kind).join(", ") ||
+                    "Written record"}
                 </p>
                 <p className="text-xs text-neutral-600">
-                  {[...(recordRoles.get(record.id) ?? ['Nothing claimed yet'])].join(' · ')}
+                  {[
+                    ...(recordRoles.get(record.id) ?? ["Nothing claimed yet"]),
+                  ].join(" · ")}
                 </p>
                 {description && <p className="text-sm">{description}</p>}
                 <p className="text-xs text-neutral-600">
-                  Brought by {contributorName(contributor, record.contributorId)}
+                  Brought by{" "}
+                  {contributorName(contributor, record.contributorId)}
                 </p>
-                {record.collectionId && collectionsById.has(record.collectionId) && (
-                  <p className="text-xs">
-                    Collection:{' '}
-                    <a className="underline" href={`#collection-${record.collectionId}`}>
-                      {collectionsById.get(record.collectionId)?.note ?? 'View this collection'}
-                    </a>
-                  </p>
-                )}
+                {record.collectionId &&
+                  collectionsById.has(record.collectionId) && (
+                    <p className="text-xs">
+                      Collection:{" "}
+                      <a
+                        className="underline"
+                        href={`#collection-${record.collectionId}`}
+                      >
+                        {collectionsById.get(record.collectionId)?.note ??
+                          "View this collection"}
+                      </a>
+                    </p>
+                  )}
               </li>
             );
           })}
         </ul>
       ) : (
-        <p className="text-sm text-neutral-600">No records have been shared yet.</p>
+        <p className="text-sm text-neutral-600">
+          No records have been shared yet.
+        </p>
       )}
       {collections.length > 0 && (
         <section aria-labelledby="site-collections" className="space-y-3">
@@ -183,7 +226,12 @@ function RecordsSection({
           </h3>
           {collections.map((collection) => {
             const contributor = contributors.get(collection.contributorId);
-            const profile = contributorName(contributor, collection.contributorId);
+            const visibleMembers = collection.recordIds.flatMap((recordId) => {
+              const member = recordsById.get(recordId);
+              return member ? [{ member, recordId }] : [];
+            });
+            const hasMembersNotShown =
+              visibleMembers.length < collection.recordIds.length;
 
             return (
               <article
@@ -191,26 +239,26 @@ function RecordsSection({
                 key={collection.id}
                 className="space-y-2 rounded border border-neutral-200 p-3"
               >
-                <h4 className="font-medium">{collection.note ?? 'Untitled collection'}</h4>
-                <p className="text-xs text-neutral-600">Brought by {profile}</p>
+                <h4 className="font-medium">
+                  {collection.note ?? "Untitled collection"}
+                </h4>
+                <p className="text-xs text-neutral-600">
+                  Brought by{" "}
+                  {contributorName(contributor, collection.contributorId)}
+                </p>
                 <ul className="list-inside list-disc space-y-1">
-                  {collection.recordIds.map((recordId) => {
-                    const member = recordsById.get(recordId);
-                    return (
-                      <li key={recordId}>
-                        {member ? (
-                          <a className="underline" href={`#record-${recordId}`}>
-                            {member.note ??
-                              member.text ??
-                              (member.media.map((media) => media.kind).join(', ') ||
-                                `Record ${recordId}`)}
-                          </a>
-                        ) : (
-                          <span>A collection member is not shown on this page.</span>
-                        )}
-                      </li>
-                    );
-                  })}
+                  {visibleMembers.map(({ member, recordId }) => (
+                    <li key={recordId}>
+                      <a className="underline" href={`#record-${recordId}`}>
+                        {recordName(member)}
+                      </a>
+                    </li>
+                  ))}
+                  {hasMembersNotShown && (
+                    <li>
+                      The rest of this collection is not shown on this page.
+                    </li>
+                  )}
                 </ul>
               </article>
             );
@@ -228,7 +276,10 @@ export function ArticleView({ state }: { state: GraphState }) {
     state.contributors.map((contributor) => [contributor.id, contributor]),
   );
   const compositions = new Map(
-    state.compositions.map((composition) => [composition.sectionId, composition]),
+    state.compositions.map((composition) => [
+      composition.sectionId,
+      composition,
+    ]),
   );
 
   return (
@@ -262,8 +313,8 @@ export function ArticleView({ state }: { state: GraphState }) {
           </h2>
           <p className="text-sm text-neutral-700">
             {state.claims.length === 0
-              ? 'No claims have been shared about this site yet. Its records are listed above.'
-              : 'No narrative sections have been composed for this site yet. Its records are listed above.'}
+              ? "No claims have been shared about this site yet. Its records are listed above."
+              : "No narrative sections have been composed for this site yet. Its records are listed above."}
           </p>
         </section>
       )}

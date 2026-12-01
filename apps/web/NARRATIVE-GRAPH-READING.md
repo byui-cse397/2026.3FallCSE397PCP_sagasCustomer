@@ -1,6 +1,6 @@
 # How a narrative page reads the claim graph
 
-**N5 design note — draft for sponsor review**
+**N5 design note — sponsor review recorded in [Questions for the sponsor #11](https://github.com/byui-cse397/2026.3FallCSE397PCP_sagasCustomer/issues/11)**
 
 The passage is the readable account of a place. The graph is how a reader
 checks what supports that account, follows additions, and sees where people
@@ -88,5 +88,5 @@ evidence records, collections, and contributor profiles. It proposes no shared
 contract change. If implementation later needs a destination the contract
 cannot express, raise that as a question before changing the shared model.
 
-**Review status:** sponsor review and any resulting questions-issue follow-up
-are still needed before N5 is complete.
+**Review status:** Stanton's review is recorded in [Questions for the sponsor
+#11](https://github.com/byui-cse397/2026.3FallCSE397PCP_sagasCustomer/issues/11).
