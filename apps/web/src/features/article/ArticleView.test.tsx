@@ -87,6 +87,28 @@ describe("ArticleView", () => {
     }
   });
 
+  it("uses reader-facing labels when a collection note is blank", () => {
+    const state = loadSiteState("freight-depot", "t1");
+    const page = renderToStaticMarkup(
+      <ArticleView
+        state={{
+          ...state,
+          collections: state.collections.map((collection) => ({
+            ...collection,
+            note: "",
+          })),
+        }}
+      />,
+    );
+
+    expect(page).toContain(
+      'href="#collection-col-fd-luis">View this collection</a>',
+    );
+    expect(page).toContain('<h4 class="font-medium">Untitled collection</h4>');
+    expect(page).not.toContain('href="#collection-col-fd-luis"></a>');
+    expect(page).not.toContain('<h4 class="font-medium"></h4>');
+  });
+
   it("uses a link preview title when a collection record has no note or text", () => {
     const state = loadSiteState("freight-depot", "t3");
     const linkRecord = state.records.find((record) => record.link?.preview);

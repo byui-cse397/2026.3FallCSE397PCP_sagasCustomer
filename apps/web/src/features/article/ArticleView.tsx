@@ -38,6 +38,11 @@ function recordName(record: SourceRecord): string {
   );
 }
 
+function textOrFallback(value: string | undefined, fallback: string): string {
+  const trimmed = value?.trim();
+  return trimmed !== undefined && trimmed.length > 0 ? trimmed : fallback;
+}
+
 /** Renders one section and the disputed readings named by its composition. */
 function NarrativeSection({
   section,
@@ -205,8 +210,10 @@ function RecordsSection({
                         className="underline"
                         href={`#collection-${record.collectionId}`}
                       >
-                        {collectionsById.get(record.collectionId)?.note ??
-                          "View this collection"}
+                        {textOrFallback(
+                          collectionsById.get(record.collectionId)?.note,
+                          "View this collection",
+                        )}
                       </a>
                     </p>
                   )}
@@ -240,7 +247,7 @@ function RecordsSection({
                 className="space-y-2 rounded border border-neutral-200 p-3"
               >
                 <h4 className="font-medium">
-                  {collection.note ?? "Untitled collection"}
+                  {textOrFallback(collection.note, "Untitled collection")}
                 </h4>
                 <p className="text-xs text-neutral-600">
                   Brought by{" "}
