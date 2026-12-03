@@ -5,7 +5,7 @@
 | Document control | Value                                                                                                               |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------- |
 | Course / team    | CSE 397; BYU–Idaho Experience team                                                                                  |
-| Version          | 0.3 — draft for team review                                                                                         |
+| Version          | 0.4 — draft for team review                                                                                         |
 | Prepared         | 2026-12-02                                                                                                          |
 | Design baseline  | Fork `main` at `c0cbc4e` (1 December 2026), contract 2.8.0, Next.js 16                                              |
 | Standard         | IEEE 1016-2009, Software Design Descriptions (design viewpoints; adapted, see §1.2)                                 |
@@ -87,14 +87,14 @@ here:
 ## 3. Context view
 
 Sagas has three layers built by three university teams. The sponsor owns the
-shared model, the fixtures, and every hosted account. This layer reads the
+shared model, the fixtures, and every hosted service. This layer reads the
 shared model, hosts the site that brings the layers together, and calls the
 other two layers' APIs.
 
 ```mermaid
 flowchart LR
   reader([Reader's browser])
-  subgraph cf[Cloudflare account, sponsor's]
+  subgraph cf[Cloudflare, sponsor's]
     landing[sagas-landing Worker<br/>sagasproject.org]
     app[Full app Worker<br/>test.sagasproject.org, planned P7]
     warmer[sagas-db-warmer Worker<br/>cron every 6 h]
@@ -122,7 +122,7 @@ Boundaries that shape the design:
 - The shared model is the sponsor's. A change to it is an upstream pull request
   decided at a specification meeting; this layer never edits
   `packages/contracts` or `packages/fixtures` (SRS EXP-CON-06).
-- All accounts are the sponsor's; the team deploys with a token limited to
+- All hosted services are the sponsor's; the team deploys with a token limited to
   Workers (SRS EXP-CON-05, EXP-CON-09).
 - Until the sponsor merges another layer's release, the site calls that
   layer's mock (SRS EXP-INT-01).
@@ -376,7 +376,7 @@ Resources:
   the Direct connection host with SSL mode Require, caching off.
 - **Secrets:** `CLOUDFLARE_API_TOKEN` (Workers only; expires at the end of the
   semester) and `SUPABASE_DATABASE_URL` as repository secrets. The warmer has
-  no secret: it uses the Hyperdrive binding. The account ID in the Wrangler
+  no secret: it uses the Hyperdrive binding. The Cloudflare `account_id` in the Wrangler
   files is not a secret.
 
 ## 12. Design decisions
@@ -387,7 +387,7 @@ Resources:
 | The full app opens on the map and its list                             | Proposed, 3 Nov; team review pending                                                                                       | [0002](./decisions/0002-full-app-home.md)                       |
 | Move to Next.js 16 before publishing the app                           | Approved by the sponsor (6 and 8 Nov); merged #62                                                                          | [0003](./decisions/0003-move-to-nextjs-16.md)                   |
 | Mapbox Search Box for address search                                   | The record says "sponsor decision pending"; the sponsor answered on #67 (20 Nov): free tier, own tokens, no stored results | [0004](./decisions/0004-address-search.md)                      |
-| Landing page on Cloudflare Workers Free, sponsor's account             | Approved 9 Oct (the proposal's header still says draft)                                                                    | [P2 proposal](./proposals/P2-hosting-and-domain-proposal.md)    |
+| Landing page on Cloudflare Workers Free, owned by the sponsor          | Approved 9 Oct (the proposal's header still says draft)                                                                    | [P2 proposal](./proposals/P2-hosting-and-domain-proposal.md)    |
 | Full app on Cloudflare Workers; Render as fallback                     | Approved 8 Nov                                                                                                             | [P4 proposal](./proposals/P4-full-app-hosting-proposal.md); #11 |
 | Reach Postgres through Hyperdrive, not directly                        | Forced by Supabase's CA (14 and 21 Nov)                                                                                    | #34; #11, 20 Nov                                                |
 | Read model as JSON snapshots per fixture state, loaded at start        | Delivered in Da1; events versus snapshots still to be written up                                                           | #20; #26                                                        |
@@ -447,3 +447,4 @@ it is built at the baseline.
 | 0.1     | 2026-12-02 | First design description, at `c0cbc4e`                                                             | Pending  |
 | 0.2     | 2026-12-02 | After document review: D-02 (place data reaching the browser); `coordinates` field named correctly | Pending  |
 | 0.3     | 2026-12-02 | D-02 names the per-site route and record locations                                                 | Pending  |
+| 0.4     | 2026-12-02 | Vocabulary: "account" replaced with the service or ownership meant (Michael's review, #88)         | Pending  |

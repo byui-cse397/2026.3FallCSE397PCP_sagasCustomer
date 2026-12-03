@@ -5,7 +5,7 @@
 | Document control | Value                                                                                                                       |
 | ---------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | Course / team    | CSE 397; BYU–Idaho Experience team                                                                                          |
-| Version          | 0.4 — draft for team review                                                                                                 |
+| Version          | 0.5 — draft for team review                                                                                                 |
 | Prepared         | 2026-12-02                                                                                                                  |
 | Test baseline    | Fork `main` at `c0cbc4e` (1 December 2026), contract 2.8.0                                                                  |
 | Standard         | ISO/IEC/IEEE 29119-3:2021, test documentation (test plan, test design, test cases; adapted, see §1.2)                       |
@@ -123,7 +123,7 @@ next run logs `warmed`.
 | ----------- | --------------------------------------------------------------------------------------------------------------------------------------- |
 | Local       | Node 22, pnpm 9, Docker; `pnpm --filter @sagas/ui-api db:up` and `db:seed`; `pnpm dev:web`; Mapbox token optional (see [SIP](./SIP.md)) |
 | CI          | GitHub Actions `ubuntu-latest`, `ci.yml`                                                                                                |
-| Cloudflare  | The sponsor's account: `sagas-landing`, `sagas-db-warmer`; the preview at `test.sagasproject.org` from P7                               |
+| Cloudflare  | The sponsor's Cloudflare: `sagas-landing`, `sagas-db-warmer`; the preview at `test.sagasproject.org` from P7                            |
 
 Browsers and phone sizes that define acceptance are not decided (SRS G09).
 Until they are, run manual cases in a current desktop browser and on one phone.
@@ -756,3 +756,4 @@ the fixing pull request when it closes.
 | 0.2     | 2026-12-02 | After document review: CI results kept apart from acceptance; a disposition for all 95 requirements (§7); TC-UI-04, TC-MAP-08, TC-MAP-09; D-02                                                                                                                                         | Pending  |
 | 0.3     | 2026-12-02 | After confirmation review: TC-MAP-09 checks each response before searching it, covers `/api/sites/[slug]` and record locations, and looks for fields rather than street names; a Blocked result; EXP-MAP-02 partly verified; TC-PLT-09 records CI and the route walkthrough separately | Pending  |
 | 0.4     | 2026-12-02 | TC-MAP-09 needs a Mapbox token at build time and marks the map step Blocked without it; TC-PLT-10 checks routes the preview serves before M4                                                                                                                                           | Pending  |
+| 0.5     | 2026-12-02 | Vocabulary: "account" replaced with the service or ownership meant (Michael's review, #88)                                                                                                                                                                                             | Pending  |

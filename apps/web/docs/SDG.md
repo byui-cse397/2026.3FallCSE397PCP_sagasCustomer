@@ -5,7 +5,7 @@
 | Document control | Value                                                                                                               |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------- |
 | Course / team    | CSE 397; BYU–Idaho Experience team                                                                                  |
-| Version          | 0.2 — draft for team review                                                                                         |
+| Version          | 0.3 — draft for team review                                                                                         |
 | Prepared         | 2026-12-02                                                                                                          |
 | Baseline         | Fork `main` at `c0cbc4e` (1 December 2026), contract 2.8.0                                                          |
 | Standard         | No dedicated IEEE standard; organized as task-based information for developers, after ISO/IEC/IEEE 26514:2022       |
@@ -94,8 +94,11 @@ one-page record in `apps/web/docs/decisions/`, numbered in order. A proposal
 with costs goes in `apps/web/docs/proposals/` and says whether it was approved
 and where.
 
-**Accounts and money.** The sponsor signs up for and pays for everything.
-Nobody on the team creates an account or enters a payment method for Sagas.
+**Services and money.** The sponsor signs up for and pays for every shared
+project service. Nobody on the team signs up for a shared service, buys
+anything, or enters a payment method for Sagas. The one exception the sponsor
+approved: each developer gets a free Mapbox token of their own (`SETUP.md`,
+"Getting a Mapbox token"; #67, 20 Nov), and the preview uses one of them.
 
 ## 4. Before every commit
 
@@ -234,7 +237,7 @@ preview deploys from P7's workflow; the public site deploys from upstream
   request, a chat or a log.
 - Mapbox tokens are your own public `pk.` token in your `.env`, never
   committed. Never use an `sk.` token.
-- AI tools: each person runs their own, signed in to their own account. A
+- AI tools: each person runs their own, under their own login. A
   person reviews, decides on and validates all AI output before it is
   committed, and records the help in their AI Interaction Log. Never commit an
   AI key, or add one to the repository's secrets.
@@ -262,7 +265,8 @@ preview deploys from P7's workflow; the public site deploys from upstream
 
 ## 14. Change record
 
-| Version | Date       | Change                                 | Approval |
-| ------- | ---------- | -------------------------------------- | -------- |
-| 0.1     | 2026-12-02 | First developer guide                  | Pending  |
-| 0.2     | 2026-12-02 | Rule on place data sent to the browser | Pending  |
+| Version | Date       | Change                                                                                                                                                                 | Approval |
+| ------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| 0.1     | 2026-12-02 | First developer guide                                                                                                                                                  | Pending  |
+| 0.2     | 2026-12-02 | Rule on place data sent to the browser                                                                                                                                 | Pending  |
+| 0.3     | 2026-12-02 | Vocabulary: "account" replaced with the service or ownership meant (Michael's review, #88); the sign-up rule covers shared project services, with the Mapbox exception | Pending  |

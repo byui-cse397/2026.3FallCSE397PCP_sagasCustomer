@@ -5,7 +5,7 @@
 | Document control | Value                                                                                        |
 | ---------------- | -------------------------------------------------------------------------------------------- |
 | Course / team    | CSE 397; BYU–Idaho Experience team                                                           |
-| Version          | 0.2 — draft for team review                                                                  |
+| Version          | 0.3 — draft for team review                                                                  |
 | Prepared         | 2026-12-02                                                                                   |
 | Describes        | The landing page as live at `sagasproject.org`, and the reading app at fork `main` `c0cbc4e` |
 | Standard         | ISO/IEC/IEEE 26514:2022, information for users (adapted)                                     |
@@ -49,7 +49,7 @@ technical.
   reading site will open at `test.sagasproject.org` as a preview. Until then,
   the team shows it at its specification meetings.
 - **What you need.** A web browser on a computer, tablet or phone.
-- **No sign-in.** There are no accounts or passwords.
+- **No login.** There are no logins or passwords: you open the site and read.
 - **The examples are invented.** Sagas is an early project and the site is not
   open yet. Every person, story and record you see on the reading site today is
   made up for testing. A notice at the top of the page says so: "Development
@@ -189,7 +189,9 @@ These are planned and not available yet:
 - A page for every place, opened from its pin or its list entry.
 - Each place shown inside its neighbourhood, instead of at an exact spot.
 - An "explore" mode that walks through a place's claims one at a time, where
-  you can say whether a claim sounds right to you.
+  you can say whether a claim sounds right to you. At first your answers last
+  only for your visit. Saving them between visits comes later, linked to a
+  guest profile kept in your browser, still with no login.
 - The screens for sharing a memory or a record.
 
 ## 10. Getting help
@@ -198,7 +200,8 @@ Write to <info@civum.io> with questions or thoughts, as the landing page says.
 
 ## 11. Change record
 
-| Version | Date       | Change                                                                          | Approval |
-| ------- | ---------- | ------------------------------------------------------------------------------- | -------- |
-| 0.1     | 2026-12-02 | First user guide: landing page and the reading app at `c0cbc4e`                 | Pending  |
-| 0.2     | 2026-12-02 | After document review: the map walkthrough says what pins can and cannot do yet | Pending  |
+| Version | Date       | Change                                                                                                                                   | Approval |
+| ------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| 0.1     | 2026-12-02 | First user guide: landing page and the reading app at `c0cbc4e`                                                                          | Pending  |
+| 0.2     | 2026-12-02 | After document review: the map walkthrough says what pins can and cannot do yet                                                          | Pending  |
+| 0.3     | 2026-12-02 | Vocabulary: "account" replaced with the service or ownership meant (Michael's review, #88); explore answers last for the visit until Da8 | Pending  |

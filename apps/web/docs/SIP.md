@@ -5,7 +5,7 @@
 | Document control | Value                                                                                                          |
 | ---------------- | -------------------------------------------------------------------------------------------------------------- |
 | Course / team    | CSE 397; BYU–Idaho Experience team                                                                             |
-| Version          | 0.1 — draft for team review                                                                                    |
+| Version          | 0.2 — draft for team review                                                                                    |
 | Prepared         | 2026-12-02                                                                                                     |
 | Baseline         | Fork `main` at `c0cbc4e` (1 December 2026)                                                                     |
 | Standard         | MIL-STD-498 Software Installation Plan (DI-IPSC-81428), adapted; IEEE has no installation-plan standard        |
@@ -28,7 +28,7 @@
 ## 1. Scope
 
 How to install and run each part of the experience layer: on a developer's
-machine, in GitHub Actions, and on the sponsor's Cloudflare account. Each
+machine, in GitHub Actions, and on the sponsor's Cloudflare. Each
 section says what is already installed, how to install or redeploy it, how to
 check it, and how to roll it back. Where a part's own README has the full
 steps, this plan summarizes them and links there, so there is one place to
@@ -36,19 +36,20 @@ keep up to date.
 
 ## 2. Installation overview
 
-| Part              | Where it is installed                                              | Who can install it                                     | State (2 Dec)     |
-| ----------------- | ------------------------------------------------------------------ | ------------------------------------------------------ | ----------------- |
-| Development setup | Each developer's machine                                           | Anyone                                                 | —                 |
-| CI                | GitHub Actions in the fork                                         | Automatic on every pull request and merge              | Running           |
-| Landing page      | Worker `sagas-landing`, `sagasproject.org`                         | The pipeline, after every merge                        | Live since 19 Oct |
-| Hosted database   | Supabase project `sagas-project`                                   | The sponsor (owner); developers can read and load data | Running           |
-| Hyperdrive        | Configuration `sagas-supabase` on the sponsor's Cloudflare account | Workers or Hyperdrive admins on the account            | Running           |
-| Database warmer   | Worker `sagas-db-warmer`                                           | The pipeline, run by hand                              | Running           |
-| Full app preview  | `test.sagasproject.org`                                            | A P7 pipeline                                          | Planned, 7 Dec    |
-| Full app, public  | `app.sagasproject.org`                                             | Upstream's pipeline (P12)                              | Week of 14 Dec    |
+| Part              | Where it is installed                                      | Who can install it                                     | State (2 Dec)     |
+| ----------------- | ---------------------------------------------------------- | ------------------------------------------------------ | ----------------- |
+| Development setup | Each developer's machine                                   | Anyone                                                 | —                 |
+| CI                | GitHub Actions in the fork                                 | Automatic on every pull request and merge              | Running           |
+| Landing page      | Worker `sagas-landing`, `sagasproject.org`                 | The pipeline, after every merge                        | Live since 19 Oct |
+| Hosted database   | Supabase project `sagas-project`                           | The sponsor (owner); developers can read and load data | Running           |
+| Hyperdrive        | Configuration `sagas-supabase` on the sponsor's Cloudflare | People the sponsor made Workers or Hyperdrive admins   | Running           |
+| Database warmer   | Worker `sagas-db-warmer`                                   | The pipeline, run by hand                              | Running           |
+| Full app preview  | `test.sagasproject.org`                                    | A P7 pipeline                                          | Planned, 7 Dec    |
+| Full app, public  | `app.sagasproject.org`                                     | Upstream's pipeline (P12)                              | Week of 14 Dec    |
 
-**Who to contact.** The sponsor owns every account and does every sign-up and
-purchase; ask in [issue #11](https://github.com/byui-cse397/2026.3FallCSE397PCP_sagasCustomer/issues/11).
+**Who to contact.** The sponsor owns every shared project service and does
+every sign-up and purchase for them; the one exception is each developer's own
+free Mapbox token (§3.2). Ask in [issue #11](https://github.com/byui-cse397/2026.3FallCSE397PCP_sagasCustomer/issues/11).
 Within the team, the Platform workstream (Ema this semester) owns pipelines and
 hosting.
 
@@ -198,7 +199,7 @@ Full steps: [`apps/db-warmer/README.md`](../../db-warmer/README.md).
 What P7 must install, from the backlog and the sponsor's answers:
 
 1. A workflow that builds `apps/web` with OpenNext and deploys it as its own
-   Worker on the sponsor's account, from merges to `main`, with the Hyperdrive
+   Worker on the sponsor's Cloudflare, from merges to `main`, with the Hyperdrive
    binding `HYPERDRIVE` → `sagas-supabase`.
 2. The Mapbox token as a GitHub Actions setting given to the build as
    `NEXT_PUBLIC_MAPBOX_TOKEN`: a team member's public token with no secret
@@ -228,7 +229,7 @@ from upstream and how to roll back.
 | -------------------------------------------- | ---------------------------------------------------------------------------------------- |
 | `CLOUDFLARE_API_TOKEN` in the fork           | Expires. The fork can no longer deploy; dashboard actions still work for the sponsor     |
 | Team members' Cloudflare and Supabase access | The sponsor removes it                                                                   |
-| `sagas-landing`, `sagas-db-warmer`           | Keep running on the sponsor's account; they do not depend on the fork                    |
+| `sagas-landing`, `sagas-db-warmer`           | Keep running on the sponsor's Cloudflare; they do not depend on the fork                 |
 | Deploys                                      | From upstream only (P12)                                                                 |
 | A new team                                   | Forks again, follows §3 and §4, and asks the sponsor for a new token and database access |
 
@@ -236,7 +237,7 @@ from upstream and how to roll back.
 
 | Item                     | Name or value                                                                                        | Where it is recorded                  |
 | ------------------------ | ---------------------------------------------------------------------------------------------------- | ------------------------------------- |
-| Cloudflare account ID    | `5e302dc6f0aa3537025b0e20b28ca23f` (not a secret)                                                    | `wrangler.jsonc` files                |
+| Cloudflare `account_id`  | `5e302dc6f0aa3537025b0e20b28ca23f` (not a secret)                                                    | `wrangler.jsonc` files                |
 | Landing Worker           | `sagas-landing`                                                                                      | `apps/landing/wrangler.jsonc`         |
 | Warmer Worker            | `sagas-db-warmer`                                                                                    | `apps/db-warmer/wrangler.jsonc`       |
 | Test Worker (deleted)    | `sagas-app-test`                                                                                     | `apps/web/wrangler.test-worker.jsonc` |
@@ -248,6 +249,7 @@ from upstream and how to roll back.
 
 ## 11. Change record
 
-| Version | Date       | Change                  | Approval |
-| ------- | ---------- | ----------------------- | -------- |
-| 0.1     | 2026-12-02 | First installation plan | Pending  |
+| Version | Date       | Change                                                                                                              | Approval |
+| ------- | ---------- | ------------------------------------------------------------------------------------------------------------------- | -------- |
+| 0.1     | 2026-12-02 | First installation plan                                                                                             | Pending  |
+| 0.2     | 2026-12-02 | Vocabulary: "account" replaced with the service or ownership meant (Michael's review, #88); Mapbox exception stated | Pending  |
