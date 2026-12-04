@@ -2,7 +2,7 @@
 
 **Status:** Sponsor approved the brand direction and shared token adoption in
 [#75](https://github.com/byui-cse397/2026.3FallCSE397PCP_sagasCustomer/issues/75).
-The map uses the shared web Tailwind preset for Ink, Paper, and Red, with
+The map uses the web app's Tailwind tokens for Ink, Paper, and Red, with
 serif headings and sans-serif controls and list text.
 
 **Story:** De13 — Colour and type from the brand
@@ -11,9 +11,11 @@ serif headings and sans-serif controls and list text.
 
 `packages/brand/README.md` is the source of truth for the sponsor's Sagas
 identity, including the palette, contrast ratios, type guidance, and asset
-names. The
-landing page, reading site, and contributing app use these assets rather than
-copying logo files or color values into individual apps.
+names. The reading-site release copies `apps/web` onto upstream without the
+fork's Tailwind tooling changes. `apps/web/tailwind.config.ts` therefore
+defines the four brand colors and the web theme locally. The contrast test
+imports those same runtime colors. Keep them aligned with the shared brand
+specification and use the shared assets directly.
 
 The brand idea is an editor's palette: black ink, white paper, and a red pencil.
 The red dots in the mark echo the dotted phrase treatment used when a reader can
@@ -75,8 +77,8 @@ is added until its license is checked.
 
 ## Acceptance checks
 
-- Both apps import the same token source rather than maintaining separate brand
-  values.
+- Both apps follow the shared brand specification. The reading site's runtime
+  palette and contrast test use one definition in its release-shipped config.
 - Logo and favicon assets come from `packages/brand/`.
 - Normal text and interactive states meet WCAG 2.1 AA contrast.
 - When the tokens land, extend the existing landing contrast tests to cover the
@@ -103,7 +105,13 @@ public slugs and identifiers omit the street numbers. Public records and
 collection labels withhold literal matches of the site's stored street address,
 as in M4. Claims and compositions retain the contributor's words and excerpt
 offsets. Confirm the policy for historically identifying content with Canon and
-Stanton before using real material.
+Stanton before using real material. The current site names, “1114 Hays Street”
+and “1116 Hays Street,” appear in headings, list entries, marker labels and
+archive name search even when structured street addresses are withheld.
+Issues #67 and #75 cover search policy and branding. Publication of the two
+exact names awaits Stanton's explicit decision. If he prefers a non-address
+display name, ask him to approve the first suitable alias or a replacement
+while keeping stable identifiers and links.
 
 The read model uses original longitude and latitude only to find a unique
 neighbourhood association. A shared edge or overlap with multiple matches
@@ -123,15 +131,30 @@ remains on the basemap. M4 restores the map camera and archive filters.
 After geographic search, navigation restores the camera from before the first
 result. The geographic query, result pin and result-derived camera stay transient.
 
-At the initial fit, two downtown pins can overlap even at desktop width. Their
-public coordinates stay fixed and both places remain reachable in the list and
-by keyboard. For De11 review, discuss grouping overlapping pins at low zoom
+At the initial fit, the Downtown Boise pin for Gaskell's Lunch Counter
+overlapped the North End pin for 1116 Hays Street in desktop Chrome and
+390-pixel phone emulation. Their public coordinates stay fixed, and both
+places have individual links in the list and on the map. For De11 review,
+discuss grouping overlapping pins at low zoom
 with a keyboard-operable disclosure, or opening the corresponding list results.
 Either approach needs to preserve the six-place list and show individual pins
 at their existing display coordinates when zoomed in.
 
+Michael's De11 review is pending for the initial Downtown overlap, boundary
+fill, outlines, credit and explanatory copy. His De13 review is also pending
+for the Engraved illustrations, integrity patterns, palette, typography,
+contrast and visible focus.
+
 The shared capture mock still returns exact structured coordinates and uses
 the contract's fixture names. Resolving that exposure requires the shared
-mock and contract owners. De11 presentation and the policy for address-named
-archival material beyond these fixtures still need Michael and Stanton's
-review.
+mock and contract owners.
+
+## Deferred P7 performance work
+
+The PR #90 review estimated that Boise boundaries add about 170 KB to the
+homepage. P7 can evaluate serving the static geometry separately with cache
+headers or loading it when the map starts. The review also noted that
+`/sites/[slug]` and `/api/sites` recompute display positions per request.
+P7 can evaluate caching the full placement set by fixture snapshot and
+boundary version before applying request-specific filters. Both are
+nonblocking follow-ups.

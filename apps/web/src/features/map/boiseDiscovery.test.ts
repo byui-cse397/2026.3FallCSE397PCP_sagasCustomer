@@ -202,7 +202,7 @@ describe("neighbourhood discovery", () => {
     expect(entries).toEqual(inputs.map(({ id, slug, name, aka }) => ({ id, slug, name, aka })));
   });
 
-  it("searches approved fixture names and aliases without matching the city", () => {
+  it("searches published fixture names and aliases without matching the city", () => {
     const { entries } = boiseDiscovery(loadWorld("t3").map(({ site }) => site));
     const rows = entries.map((site) => ({
       site,

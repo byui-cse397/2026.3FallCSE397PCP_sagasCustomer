@@ -1,4 +1,4 @@
-import { brandColors } from '@sagas/tailwind-config/web';
+import { brandColors } from '../../../tailwind.config';
 import { expect, it } from 'vitest';
 
 function luminance(color: string) {
