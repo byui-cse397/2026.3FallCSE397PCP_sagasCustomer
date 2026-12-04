@@ -27,23 +27,21 @@ Official Mapbox sources, reviewed 19 November 2026:
 ## Costs and session rules
 
 The [Search Box API reference](https://docs.mapbox.com/api/search/search-box/#session-billing)
-lists 180 seconds for a `/suggest` without a following `/retrieve`. The
-[Mapbox pricing page](https://www.mapbox.com/pricing#search) lists 2 minutes
-of inactivity and includes up to 50 `/suggest` calls and one `/retrieve`
-in a billable session.
+ends a session after one matching `/retrieve`, 180 seconds without a
+`/retrieve`, or 50 successive `/suggest` calls.
 
 The app uses the shorter inactivity limit of 120 seconds, measured from
 the latest `/suggest`. A selection after the 50th `/suggest` still uses the
 same token for `/retrieve`. A 51st `/suggest` starts a new session.
 Concurrent sessions use distinct tokens.
 
-The current pricing page lists introductory preview pricing of 500 free
-sessions per month, then $3.00 per 1,000 sessions through 100,000 sessions,
-and standard pricing of 2,500 free sessions per month, then $11.50 per 1,000
-through 100,000 sessions. The sponsor approved free-tier use in #67.
+The [Mapbox pricing page](https://www.mapbox.com/pricing#search), checked on
+3 December 2026, lists 500 free sessions per month at the introductory
+pay-as-you-go rate, then $3.00 per 1,000 sessions through 100,000 sessions.
+The sponsor approved free-tier use in #67.
 
-Search Box API `/category` and `/reverse` are per request rather than per
-session. They are not used by the current address-search implementation.
+Search Box API `/category`, `/reverse`, and `/forward` are billed per request.
+The current implementation uses the interactive session endpoints.
 
 ## Retention and storage
 
@@ -77,3 +75,7 @@ The archive name filter remains independent. Each teammate uses their own
 token. Stanton will supply his token when the feature moves upstream.
 Provider responses and the camera they produce are excluded from saved
 return-to-map state. Approved in [#67](https://github.com/byui-cse397/2026.3FallCSE397PCP_sagasCustomer/issues/67).
+
+The suggest request sends the same Boise bounding box used by the map. The app
+checks retrieved coordinates against that box before showing the result. After
+geographic search, Back to map uses the camera from before the first result.

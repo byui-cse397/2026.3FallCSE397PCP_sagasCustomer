@@ -1,34 +1,65 @@
-import { loadWorld } from '@sagas/fixtures/acceptance';
-import { boiseDiscovery } from '@sagas/read-model/boise';
+import { siteHref } from '@/features/map/siteDiscovery';
+import { bandFor } from '@/features/site/IntegrityBadge';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 
+import { boiseDiscovery } from '@sagas/read-model/boise';
+import { internalSiteSlug } from '@sagas/read-model/discovery';
+import { loadWorld } from '@sagas/fixtures/acceptance';
+
+import RootLayout from '../../layout';
 import SitePage from './page';
 
+const { notFound } = vi.hoisted(() => ({
+  notFound: vi.fn(() => { throw new Error('Not found'); }),
+}));
+vi.mock('next/navigation', () => ({ notFound }));
+
 vi.mock('@sagas/read-model', async () => {
-  const { loadWorld, loadSiteState } = await import('@sagas/fixtures/acceptance');
+  const { loadSiteState, loadWorld } =
+    await import('@sagas/fixtures/acceptance');
   return {
-    listSites: () => loadWorld('t3').map(({ site }) => site),
     getSiteState: loadSiteState,
+    listSites: () => loadWorld('t3').map(({ site }) => site),
   };
 });
 
-describe('site narrative navigation', () => {
-  const sites = loadWorld('t3').map(({ site }) => site);
-  const { entries } = boiseDiscovery(sites);
+describe('site route', () => {
+  const world = loadWorld('t3');
+  const { entries } = boiseDiscovery(world.map(({ site }) => site));
+  it.each(entries)(
+    'opens the narrative for $slug directly',
+    async (site) => {
+      const fixture = world.find(({ site: raw }) => raw.slug === internalSiteSlug(site.slug));
+      if (!fixture) throw new Error('Missing fixture');
+      const { integrity } = fixture;
+      const url = siteHref(site);
+      const slug = decodeURIComponent(url.slice('/sites/'.length));
+      const html = renderToStaticMarkup(
+        <RootLayout>
+          {await SitePage({ params: Promise.resolve({ slug }) })}
+        </RootLayout>,
+      );
+      const heading = renderToStaticMarkup(<h1>{site.name}</h1>);
+      expect(html).toContain(heading);
+      expect(html).toContain('Back to map');
+      expect(html.match(/<footer\b/g)).toHaveLength(1);
+      expect(html.match(/href="\/terms"/g)).toHaveLength(1);
+      expect(html).toContain(bandFor(integrity.overall).label);
+      expect(html).toContain('href="/#places"');
+      expect(html).toContain(`<p>${site.neighbourhood?.name}</p>`);
+      expect(html).not.toMatch(/"capturedLocation"|"coordinates"|coordinatePrecision/);
+      if (fixture.site.address) {
+        const withoutApprovedNames = html.replaceAll(/111[46] Hays Street/g, '');
+        expect(withoutApprovedNames).not.toContain(fixture.site.address);
+      }
+    },
+  );
 
-  it.each(entries)('opens the $slug narrative with a neighbourhood and a return link', async (site) => {
-    const html = renderToStaticMarkup(await SitePage({
-      params: Promise.resolve({ slug: site.slug }),
-    }));
-    expect(html.replaceAll('&#x27;', "'")).toContain(`<h1>${site.name}</h1>`);
-    expect(html).toContain(`<p>${site.neighbourhood?.name}</p>`);
-    expect(html).toContain('href="/#places"');
-    expect(html).not.toMatch(/"capturedLocation"|"coordinates"|coordinatePrecision/);
-  });
-
-  it('returns 404 for an unknown place', async () => {
-    await expect(SitePage({ params: Promise.resolve({ slug: 'unknown-place' }) }))
-      .rejects.toThrow('NEXT_HTTP_ERROR_FALLBACK;404');
+  it('uses Next not-found handling for unknown sites', async () => {
+    await expect(
+      SitePage({ params: Promise.resolve({ slug: 'unknown-site' }) }),
+    ).rejects.toThrow('Not found');
+    expect(notFound).toHaveBeenCalledOnce();
   });
 });

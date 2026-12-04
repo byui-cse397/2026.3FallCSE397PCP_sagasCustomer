@@ -62,8 +62,13 @@
   box-shadow: 0 0 0 1px theme('colors.brand.paper');
 }
 
-.icon:focus-visible {
+.icon[aria-current='true'] {
   z-index: 1;
+  box-shadow: 0 0 0 2px theme('colors.brand.paper'), 0 0 0 4px theme('colors.brand.ink');
+}
+
+.icon:focus-visible {
+  z-index: 2;
   outline: 2px solid theme('colors.brand.ink');
   outline-offset: 2px;
   box-shadow: 0 0 0 2px theme('colors.brand.paper');

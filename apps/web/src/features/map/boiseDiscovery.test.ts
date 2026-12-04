@@ -202,7 +202,7 @@ describe("neighbourhood discovery", () => {
     expect(entries).toEqual(inputs.map(({ id, slug, name, aka }) => ({ id, slug, name, aka })));
   });
 
-  it("searches safe fixture aliases without disclosing address-named sites", () => {
+  it("searches approved fixture names and aliases without matching the city", () => {
     const { entries } = boiseDiscovery(loadWorld("t3").map(({ site }) => site));
     const rows = entries.map((site) => ({
       site,
@@ -210,8 +210,8 @@ describe("neighbourhood discovery", () => {
       integrityInvitation: "",
     }));
     expect(filterSites("VasiLE'S", rows).map(({ site }) => site.slug)).toEqual(["shoe-repair"]);
-    expect(filterSites("1114 Hays", rows)).toEqual([]);
-    expect(filterSites("1116", rows)).toEqual([]);
+    expect(filterSites("1114 Hays", rows).map(({ site }) => site.slug)).toEqual(["shoe-repair"]);
+    expect(filterSites("1116", rows).map(({ site }) => site.slug)).toEqual(["bakery"]);
     expect(filterSites("Boise, Idaho", rows)).toEqual([]);
   });
 

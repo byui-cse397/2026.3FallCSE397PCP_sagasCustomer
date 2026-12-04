@@ -98,9 +98,12 @@ Contract 2.8.0 has no structured place type. The corner shop and Gaskell's
 lunch counter use the storefront, and the freight depot uses the depot
 illustration. These explicit fixture mappings describe their narrative
 subjects. Other fixture sites and new sites use the neutral place symbol.
-Two address-named fixtures use their existing aliases as public names, with
-public slugs and identifiers that omit the street numbers. Attributed claim
-and record text retains its wording.
+The two Hays fixtures retain their PR #89 archive names and aliases. Their
+public slugs and identifiers omit the street numbers. Public records and
+collection labels withhold literal matches of the site's stored street address,
+as in M4. Claims and compositions retain the contributor's words and excerpt
+offsets. Confirm the policy for historically identifying content with Canon and
+Stanton before using real material.
 
 The read model uses original longitude and latitude only to find a unique
 neighbourhood association. A shared edge or overlap with multiple matches
@@ -116,8 +119,16 @@ minimum separation or exact placement for geographically small areas.
 The map and list credit the City of Boise's Neighborhood Associations layer
 and link to CC BY 4.0, the open data portal's default license. See
 `packages/fixtures/geo/README.md` for the source snapshot. Mapbox attribution
-remains on the basemap. The archive's saved return area keeps only the viewport
-before a geographic search, so provider search results stay transient.
+remains on the basemap. M4 restores the map camera and archive filters.
+After geographic search, navigation restores the camera from before the first
+result. The geographic query, result pin and result-derived camera stay transient.
+
+At the initial fit, two downtown pins can overlap even at desktop width. Their
+public coordinates stay fixed and both places remain reachable in the list and
+by keyboard. For De11 review, discuss grouping overlapping pins at low zoom
+with a keyboard-operable disclosure, or opening the corresponding list results.
+Either approach needs to preserve the six-place list and show individual pins
+at their existing display coordinates when zoomed in.
 
 The shared capture mock still returns exact structured coordinates and uses
 the contract's fixture names. Resolving that exposure requires the shared

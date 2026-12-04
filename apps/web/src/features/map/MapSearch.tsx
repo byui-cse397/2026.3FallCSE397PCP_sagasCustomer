@@ -127,6 +127,7 @@ export function MapSearch({
           access_token: token,
           session_token: sessionToken,
           limit: '5',
+          bbox: bounds.flat().join(','),
         });
         const response = await fetch(
           `https://api.mapbox.com/search/searchbox/v1/suggest?${params}`,
@@ -160,7 +161,7 @@ export function MapSearch({
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [ensureSession, expireSession, query, token]);
+  }, [bounds, ensureSession, expireSession, query, token]);
 
   async function select(suggestion: Suggestion) {
     const sessionState = session.current;
@@ -261,7 +262,7 @@ export function MapSearch({
               <button
                 type="button"
                 onClick={() => void select(suggestion)}
-                className="block w-full px-3 py-2 text-left text-sm hover:bg-brand-ink/10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-ink"
+                className="block min-h-11 w-full px-3 py-2 text-left text-sm hover:bg-brand-ink/10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-ink"
               >
                 <span className="font-medium">{suggestion.name}</span>
                 <span className="block text-xs text-brand-ink">

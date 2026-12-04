@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
 import { getSiteState, listSites } from '@sagas/read-model';
@@ -6,6 +5,7 @@ import { boiseDiscovery } from '@sagas/read-model/boise';
 import { internalSiteSlug, publicNarrativeState } from '@sagas/read-model/discovery';
 
 import { ArticleView } from '@/features/article/ArticleView';
+import { BackToMap } from '@/features/map/BackToMap';
 
 export default async function SitePage({
   params,
@@ -17,16 +17,17 @@ export default async function SitePage({
   const site = entries.find((entry) => entry.slug === slug);
   if (!site) notFound();
 
+  const state = getSiteState(internalSiteSlug(site.slug), 't3');
+
   return (
-    <div className="mx-auto max-w-3xl space-y-6 px-6 py-10">
-      <Link
-        href="/#places"
-        className="inline-flex min-h-11 items-center bg-brand-paper text-brand-red underline focus-visible:outline-brand-ink"
-      >
-        Back to places
-      </Link>
+    <div className="mx-auto max-w-3xl space-y-10 px-6 py-10">
+      <BackToMap />
+      <p className="rounded border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+        Development data. Every contributor and claim below is invented. Do not
+        show it to anyone as though it were testimony.
+      </p>
       <ArticleView
-        state={publicNarrativeState(getSiteState(internalSiteSlug(site.slug), 't3'))}
+        state={publicNarrativeState(state)}
         neighbourhood={site.neighbourhood?.name}
       />
     </div>

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { GraphState } from "@sagas/contracts";
 import type { DiscoverySite } from "@sagas/read-model/discovery";
-import { publicSiteIdentity } from "@sagas/read-model/discovery";
+import { publicSiteIdentity, withoutSiteAddress } from "@sagas/read-model/discovery";
 import { loadWorld } from "@sagas/fixtures/acceptance";
 
 import { GET as detail } from "./[slug]/route";
@@ -53,9 +53,15 @@ describe("public site responses", () => {
         expect(body.records).toHaveLength(state.records.length);
         const serialized = JSON.stringify(body);
         expect(serialized).not.toMatch(/"capturedLocation"|"address"|"coordinates"/);
+        const descriptions = JSON.stringify([
+          ...body.records.map(({ note, text }) => ({ note, text })),
+          ...body.collections.map(({ note }) => note),
+        ]);
+        expect(withoutSiteAddress(descriptions, state.site.address)).toBe(descriptions);
         expect(body.claims.map(({ claim }) => claim)).toEqual(
           state.claims.map(({ claim }) => ({ ...claim, siteId: id })),
         );
+        expect(body.compositions).toEqual(state.compositions);
         expect(body.claims.map(({ sourceRecord }) => sourceRecord.id)).toEqual(
           state.claims.map(({ sourceRecord }) => sourceRecord.id),
         );
@@ -63,11 +69,16 @@ describe("public site responses", () => {
     }
   });
 
-  it("does not publish address-bearing fixture names or slugs", async () => {
+  it("publishes approved archive names with neutral slugs and identifiers", async () => {
     const json = await list().text();
-    expect(json).not.toMatch(/1114|1116|coordinatePrecision|"address"|"coordinates"/);
-    expect(json).toContain("The shoe repair");
-    expect(json).toContain("The bakery");
+    expect(json).not.toMatch(/coordinatePrecision|"address"|"coordinates"/);
+    const { sites } = JSON.parse(json) as { sites: DiscoverySite[] };
+    expect(sites.find(({ slug }) => slug === "shoe-repair")).toMatchObject({
+      name: "1114 Hays Street", id: "site-shoe-repair",
+    });
+    expect(sites.find(({ slug }) => slug === "bakery")).toMatchObject({
+      name: "1116 Hays Street", id: "site-bakery",
+    });
     const response = await detail(
       new Request("https://example.test/api/sites/hays-1114"),
       { params: Promise.resolve({ slug: "hays-1114" }) },

@@ -1,13 +1,15 @@
 "use client";
 
-import { useCallback, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 
-import type { BoundaryCollection, Bounds } from "@sagas/read-model/discovery";
+import type { BoundaryCollection, Bounds } from '@sagas/read-model/discovery';
 
-import type { SiteListEntry, Viewport } from "./siteDiscovery";
-import { MapCanvas } from "./MapCanvas";
-import { MapUnavailable } from "./MapUnavailable";
-import { filterSites, rememberMapArea } from "./siteDiscovery";
+import type { MapCamera } from './discoveryHistory';
+import type { SiteListEntry, Viewport } from './siteDiscovery';
+import { restoreMapVisit, saveDiscoveryVisit } from './discoveryHistory';
+import { MapCanvas } from './MapCanvas';
+import { MapUnavailable } from './MapUnavailable';
+import { filterSites, matchesSiteName, siteHref } from './siteDiscovery';
 
 export function MapDiscovery({
   sites,
@@ -25,16 +27,44 @@ export function MapDiscovery({
   const [areaFilterEnabled, setAreaFilterEnabled] = useState(true);
   const [unavailable, setUnavailable] = useState(false);
   const locationNote = useId();
-  const geographicSearchUsed = useRef(false);
-  const returnViewport = useRef<Viewport>(undefined);
-  const updateViewport = useCallback((area: Viewport | undefined) => {
-    setViewport(area);
-    if (!geographicSearchUsed.current) returnViewport.current = area;
-  }, []);
+  const [visit, setVisit] = useState<ReturnType<typeof restoreMapVisit>>();
+  const [selectedSlug, setSelectedSlug] = useState<string>();
+  const [ready, setReady] = useState(false);
+  const discoveryRef = useRef<HTMLDivElement>(null);
+  const camera = useRef<MapCamera | undefined>(undefined);
+  const restoreFocus = useRef(false);
+
+  useEffect(() => {
+    const saved = restoreMapVisit();
+    if (saved && sites.some(({ site }) => site.slug === saved.slug)) {
+      const safeQuery = sites.some(({ site }) =>
+        matchesSiteName(saved.query, site),
+      )
+        ? saved.query
+        : '';
+      setVisit(saved);
+      setSelectedSlug(saved.slug);
+      setQuery(safeQuery);
+      setAreaFilterEnabled(saved.areaFilterEnabled);
+      camera.current = saved.camera;
+      restoreFocus.current = true;
+    }
+    setReady(true);
+  }, [sites]);
+
   const markUnavailable = useCallback(() => {
     setUnavailable(true);
     setViewport(undefined);
+    camera.current = undefined;
   }, []);
+
+  const updateViewport = useCallback(
+    (area: Viewport, nextCamera: MapCamera) => {
+      setViewport(area);
+      camera.current = nextCamera;
+    },
+    [],
+  );
 
   const showMap = Boolean(token && !unavailable);
   const activeViewport = showMap && areaFilterEnabled ? viewport : undefined;
@@ -54,6 +84,58 @@ export function MapDiscovery({
       )
     </p>
   );
+  const activateSite =
+    useRef<(slug: string, source: 'pin' | 'list') => void>(null);
+  useEffect(() => {
+    activateSite.current = (slug, source) => {
+      setSelectedSlug(slug);
+      saveDiscoveryVisit(
+        {
+          version: 1,
+          slug,
+          source,
+          query: sites.some(({ site }) => matchesSiteName(query, site))
+            ? query
+            : '',
+          areaFilterEnabled,
+          camera: showMap ? camera.current : undefined,
+        },
+        siteHref({ slug }),
+      );
+    };
+  }, [areaFilterEnabled, query, showMap, sites]);
+
+  const onPinActivate = useCallback((slug: string) => {
+    activateSite.current?.(slug, 'pin');
+  }, []);
+
+  useEffect(() => {
+    if (
+      !restoreFocus.current ||
+      !visit ||
+      (showMap && visit.camera && !viewport)
+    )
+      return;
+    // Wait until MapCanvas has finished mounting its native marker links.
+    const frame = requestAnimationFrame(() => {
+      restoreFocus.current = false;
+      const links = [
+        ...(discoveryRef.current?.querySelectorAll<HTMLAnchorElement>(
+          'a[data-site-slug]:not([hidden])',
+        ) ?? []),
+      ].filter((link) => link.dataset.siteSlug === visit.slug);
+      const link =
+        links.find((entry) => entry.dataset.siteSource === visit.source) ??
+        links[0];
+      (
+        link ??
+        discoveryRef.current?.querySelector<HTMLInputElement>(
+          'input[data-archive-search]',
+        )
+      )?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [visit, showMap, viewport]);
 
   if (sites.length === 0) {
     return (
@@ -62,17 +144,8 @@ export function MapDiscovery({
   }
 
   return (
-    <div
-      className="space-y-4 rounded border border-brand-ink/25 bg-brand-paper p-3 font-sans text-brand-ink sm:p-4"
-      onClickCapture={(event) => {
-        const link = event.target instanceof Element && event.target.closest('a');
-        if (link instanceof HTMLAnchorElement && link.pathname.startsWith('/sites/') &&
-            !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
-          rememberMapArea(returnViewport.current);
-        }
-      }}
-    >
-      {showMap && token && (
+    <div ref={discoveryRef} className="space-y-4 rounded border border-brand-ink/25 bg-brand-paper p-3 font-sans text-brand-ink sm:p-4">
+      {ready && showMap && token && (
         <MapCanvas
           sites={sites}
           bounds={bounds}
@@ -81,11 +154,11 @@ export function MapDiscovery({
           token={token}
           locationNote={locationNote}
           boundaryCredit={boundaryCredit}
+          initialCamera={visit?.camera}
+          selectedSlug={selectedSlug}
+          onSiteActivate={onPinActivate}
           onViewportChange={updateViewport}
           onUnavailable={markUnavailable}
-          onSearchSelected={() => {
-            geographicSearchUsed.current = true;
-          }}
         />
       )}
       {unavailable && <p role="status" className="text-sm">The map is unavailable. Browse places in the list below.</p>}
@@ -99,6 +172,8 @@ export function MapDiscovery({
         onQueryChange={setQuery}
         areaActive={Boolean(activeViewport)}
         mapAvailable={showMap}
+        selectedSlug={selectedSlug}
+        onSiteActivate={(slug) => activateSite.current?.(slug, 'list')}
         onShowAllPlaces={() => setAreaFilterEnabled(false)}
         onFilterToMapArea={
           !areaFilterEnabled && viewport

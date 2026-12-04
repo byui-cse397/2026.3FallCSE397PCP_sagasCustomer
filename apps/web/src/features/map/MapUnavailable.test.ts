@@ -4,7 +4,7 @@ import type { SiteListEntry } from './siteDiscovery';
 import { filterSites } from './siteDiscovery';
 import { integrityTreatments, siteIconClass } from './SiteIcon';
 
-const sites: SiteListEntry[] = [
+const sites = [
   {
     site: {
       id: '1',
@@ -13,6 +13,8 @@ const sites: SiteListEntry[] = [
       aka: ['the fronton', 'old market'],
       displayCoordinates: [-122.4194, 37.7749],
       neighbourhood: { id: 'a', name: 'San Francisco' },
+      address: '101 Market Street',
+      city: 'San Francisco',
     },
     integrityLabel: 'Thin record',
     integrityInvitation:
@@ -26,11 +28,15 @@ const sites: SiteListEntry[] = [
       aka: ['the quay'],
       displayCoordinates: [-122.4313, 37.8038],
       neighbourhood: { id: 'b', name: 'Oakland' },
+      address: '18 Water Lane',
+      city: 'Oakland',
     },
     integrityLabel: 'Well documented',
     integrityInvitation: 'Corroborated across contributors and source types.',
   },
-];
+] satisfies (Omit<SiteListEntry, 'site'> & {
+  site: SiteListEntry['site'] & { address: string; city: string };
+})[];
 
 describe('integrity icon treatments', () => {
   it('maps every band to a distinct border treatment and symbol', () => {
@@ -95,16 +101,14 @@ describe('filterSites', () => {
     expect(filterSites('', sites)).toHaveLength(2);
   });
 
-  it('matches by site name and aka without regard to letter case', () => {
+  it('matches aliases and primary names but does not search street or city', () => {
     expect(filterSites('fronton', sites).map(({ site }) => site.slug)).toEqual([
       'corner-shop',
     ]);
-    expect(
-      filterSites('water lane', sites).map(({ site }) => site.slug),
-    ).toEqual([]);
-    expect(
-      filterSites('san francisco', sites).map(({ site }) => site.slug),
-    ).toEqual([]);
+    expect(filterSites('RIVER works', sites)).toEqual([sites[1]]);
+    expect(filterSites('18 water lane', sites)).toEqual([]);
+    expect(filterSites('oakland', sites)).toEqual([]);
+    expect(filterSites('san francisco', sites)).toEqual([]);
   });
 });
 

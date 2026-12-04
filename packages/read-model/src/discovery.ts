@@ -35,15 +35,14 @@ export interface DiscoverySite {
   displayCoordinates?: Position | null;
 }
 
-// The fixtures use street addresses as the two site names and as slug material.
-// Use their established aliases for public discovery and neutral URL identifiers.
+// Keep the approved archive names and use neutral public URL identifiers.
 const publicSiteOverrides = new Map([
-  ["hays-1114", { name: "The shoe repair", slug: "shoe-repair", id: "site-shoe-repair" }],
-  ["hays-1116", { name: "The bakery", slug: "bakery", id: "site-bakery" }],
+  ["hays-1114", { slug: "shoe-repair", id: "site-shoe-repair" }],
+  ["hays-1116", { slug: "bakery", id: "site-bakery" }],
 ]);
 
 export function publicSiteIdentity({ id, slug, name }: Pick<Site, "id" | "slug" | "name">) {
-  return publicSiteOverrides.get(slug) ?? { id, slug, name };
+  return { id, slug, name, ...publicSiteOverrides.get(slug) };
 }
 
 export function internalSiteSlug(slug: string) {
@@ -287,12 +286,31 @@ export function discoverSites(
   return { entries, issues };
 }
 
+function addressPattern(address: string) {
+  const literal = address.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const street = literal.replace(/ St(?:reet)?$/i, ' St(?:reet)?');
+  return new RegExp(`(?<![\\p{L}\\p{N}_])${street}(?![\\p{L}\\p{N}_])`, 'giu');
+}
+
+export function withoutSiteAddress(text: string, address: string) {
+  return address.trim()
+    ? text.replace(addressPattern(address), "[address withheld]")
+    : text;
+}
+
 export function publicNarrativeState(state: GraphState) {
   const site = publicSiteIdentity(state.site);
+  const address = state.site.address;
+  const pattern = address.trim() ? addressPattern(address) : undefined;
   const publicId = (id: string) => id === state.site.id ? site.id : id;
   function publicSourceRecord(record: SourceRecord) {
     const publicRecord = { ...record, siteId: publicId(record.siteId) };
     delete publicRecord.capturedLocation;
+    if (publicRecord.note) publicRecord.note = withoutSiteAddress(publicRecord.note, address);
+    if (pattern && publicRecord.text) {
+      // Record text can be the source of character-indexed excerpts.
+      publicRecord.text = publicRecord.text.replace(pattern, (match) => "\u2588".repeat(match.length));
+    }
     return publicRecord;
   }
   const records = state.records.map(publicSourceRecord);
@@ -302,5 +320,10 @@ export function publicNarrativeState(state: GraphState) {
     sourceRecord: publicSourceRecord(claimState.sourceRecord),
   }));
   const sections = state.sections.map((section) => ({ ...section, siteId: publicId(section.siteId) }));
-  return { ...state, site: { name: site.name }, records, claims, sections };
+  const collections = state.collections.map((collection) =>
+    collection.note
+      ? { ...collection, note: withoutSiteAddress(collection.note, address) }
+      : collection,
+  );
+  return { ...state, site: { name: site.name }, records, claims, sections, collections };
 }

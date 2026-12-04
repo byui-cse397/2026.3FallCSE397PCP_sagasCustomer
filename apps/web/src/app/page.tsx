@@ -29,6 +29,10 @@
  * alongside the map and when no Mapbox token is configured.
  */
 
+import Image from 'next/image';
+import type { StaticImageData } from 'next/image';
+import wordmark from '../../../../packages/brand/wordmark.svg';
+
 import { publicNarrativeState } from '@sagas/read-model/discovery';
 import { DEFAULT_SITE, getSiteState, listSites } from '@sagas/read-model';
 import { ArticleView } from '@/features/article/ArticleView';
@@ -42,15 +46,15 @@ export default function Page() {
   const neighbourhood = sites.find(({ site }) => site.id === state.site.id)?.site.neighbourhood?.name;
 
   return (
-    <div className="mx-auto max-w-3xl space-y-10 px-6 py-10 font-sans text-neutral-900">
+    <div className="mx-auto max-w-3xl space-y-10 px-6 py-10">
       <p className="rounded border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900">
         Development data. Every contributor and claim below is invented. Do not
         show it to anyone as though it were testimony.
       </p>
 
       <header className="space-y-1">
-        <h1 className="text-xl font-semibold">Sagas</h1>
-        <p className="text-sm text-neutral-600">
+        <h1><Image src={wordmark as StaticImageData | string} alt="Sagas" width={112} height={40} unoptimized /></h1>
+        <p className="text-sm">
           What people remember about places, kept attributed and kept in
           disagreement.
         </p>

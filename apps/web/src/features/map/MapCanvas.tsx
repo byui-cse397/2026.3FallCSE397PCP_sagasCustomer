@@ -9,12 +9,24 @@ import "mapbox-gl/dist/mapbox-gl.css";
 import { useEffect, useRef } from "react";
 import type { ReactNode } from "react";
 
+import type { MapCamera } from "./discoveryHistory";
+import { isSameTabActivation } from "./discoveryHistory";
 import type { MapSearchResult } from "./MapSearch";
 import type { SiteListEntry, Viewport } from "./siteDiscovery";
 import { MapSearch } from "./MapSearch";
-import { takeMapArea, siteHref, usableCoordinates } from "./siteDiscovery";
+import { siteHref, usableCoordinates } from "./siteDiscovery";
 import { integrityTreatments, siteIconClass, siteIllustration } from "./SiteIcon";
 import styles from "./SiteIcon.module.css";
+
+function readCamera(map: mapboxgl.Map): MapCamera {
+  const { lng, lat } = map.getCenter().wrap();
+  return {
+    center: [lng, lat],
+    zoom: map.getZoom(),
+    bearing: map.getBearing(),
+    pitch: map.getPitch(),
+  };
+}
 
 interface MapCanvasProps {
   sites: SiteListEntry[];
@@ -24,9 +36,11 @@ interface MapCanvasProps {
   token: string;
   locationNote: string;
   boundaryCredit: ReactNode;
-  onViewportChange: (viewport: Viewport | undefined) => void;
+  initialCamera?: MapCamera;
+  selectedSlug?: string;
+  onSiteActivate: (slug: string) => void;
+  onViewportChange: (viewport: Viewport, camera: MapCamera) => void;
   onUnavailable: () => void;
-  onSearchSelected: () => void;
 }
 
 export function MapCanvas({
@@ -37,22 +51,21 @@ export function MapCanvas({
   token,
   locationNote,
   boundaryCredit,
+  initialCamera,
+  selectedSlug,
+  onSiteActivate,
   onViewportChange,
   onUnavailable,
-  onSearchSelected,
 }: MapCanvasProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<mapboxgl.Map>(null);
   const searchMarkerRef = useRef<mapboxgl.Marker>(null);
+  const cameraBeforeSearch = useRef<MapCamera>(null);
   const markersRef = useRef(new Map<string, mapboxgl.Marker>());
-  const returnArea = useRef<{ bounds: Bounds | undefined }>(null);
 
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
-    onViewportChange(undefined);
-    returnArea.current ??= { bounds: takeMapArea(bounds) };
-    const restored = returnArea.current.bounds;
     const ink = getComputedStyle(container).getPropertyValue("--map-ink").trim();
 
     const pinBounds = new mapboxgl.LngLatBounds();
@@ -67,12 +80,12 @@ export function MapCanvas({
         accessToken: token,
         container,
         style: "mapbox://styles/mapbox/light-v11",
-        bounds: restored ?? (pinBounds.isEmpty() ? bounds : pinBounds),
+        ...(initialCamera ?? {
+          bounds: pinBounds.isEmpty() ? bounds : pinBounds,
+          fitBoundsOptions: { padding: 48, maxZoom: 14 },
+        }),
         maxBounds: bounds,
         minZoom: 8,
-        fitBoundsOptions: { padding: restored ? 0 : 48, maxZoom: restored ? 22 : 14 },
-        dragRotate: false,
-        pitchWithRotate: false,
         cooperativeGestures: true,
       });
     } catch {
@@ -81,24 +94,30 @@ export function MapCanvas({
     }
     mapRef.current = map;
 
-    // The constructor fits all sites. Only subsequent moves should filter the list.
-    function publishViewport() {
+    function reportViewport() {
       const visible = map.getBounds();
       if (visible) {
-        onViewportChange({
-          west: visible.getWest(),
-          east: visible.getEast(),
-          south: visible.getSouth(),
-          north: visible.getNorth(),
-        });
+        onViewportChange(
+          {
+            west: visible.getWest(),
+            east: visible.getEast(),
+            south: visible.getSouth(),
+            north: visible.getNorth(),
+          },
+          cameraBeforeSearch.current ?? readCamera(map),
+        );
       }
     }
-    map.on("moveend", publishViewport);
 
     let loaded = false;
-    map.once("load", () => {
+    // The initial fit leaves the full list visible. A saved camera restores
+    // the area using the map's bounds once its container and style are ready.
+    map.on('moveend', () => {
+      if (loaded || !initialCamera) reportViewport();
+    });
+    map.once('load', () => {
       loaded = true;
-      if (restored) publishViewport();
+      if (initialCamera) reportViewport();
     });
     map.on("style.load", () => {
       if (map.getSource("neighbourhoods")) return;
@@ -128,6 +147,15 @@ export function MapCanvas({
     map.on("error", () => {
       if (!loaded && !map.isStyleLoaded()) onUnavailable();
     });
+    function clearRestoredSearch(event: PageTransitionEvent) {
+      const camera = cameraBeforeSearch.current;
+      if (!event.persisted || !camera) return;
+      searchMarkerRef.current?.remove();
+      searchMarkerRef.current = null;
+      cameraBeforeSearch.current = null;
+      map.jumpTo(camera);
+    }
+    window.addEventListener("pageshow", clearRestoredSearch);
 
     const markers = markersRef.current;
     for (const { site, integrityLabel } of sites) {
@@ -136,12 +164,20 @@ export function MapCanvas({
 
       const element = document.createElement("a");
       element.href = siteHref(site);
-      element.setAttribute("role", "link");
       element.setAttribute("aria-describedby", locationNote);
-      element.title = `${site.name}: ${integrityLabel}`;
+      element.rel = 'noopener';
+      element.dataset.siteSlug = site.slug;
+      element.dataset.siteSource = 'pin';
+      element.addEventListener('click', (event) => {
+        if (isSameTabActivation(event)) onSiteActivate(site.slug);
+      });
+      const description = [site.name, site.neighbourhood?.name, integrityLabel]
+        .filter(Boolean)
+        .join(", ");
+      element.title = description;
       element.setAttribute(
         "aria-label",
-        `View ${site.name}, ${integrityLabel}`,
+        `View ${description}`,
       );
       element.className = siteIconClass(integrityLabel);
       element.dataset.illustration = siteIllustration(site.slug);
@@ -151,31 +187,53 @@ export function MapCanvas({
       const marker = new mapboxgl.Marker({ element, anchor: "bottom" })
         .setLngLat(coordinates)
         .addTo(map);
+      // Mapbox assigns an image role to custom markers without a role.
+      element.removeAttribute('role');
       markers.set(site.id, marker);
     }
 
     return () => {
+      window.removeEventListener("pageshow", clearRestoredSearch);
       searchMarkerRef.current?.remove();
       searchMarkerRef.current = null;
+      cameraBeforeSearch.current = null;
       mapRef.current = null;
       for (const marker of markers.values()) marker.remove();
       markers.clear();
       map.remove();
       container.replaceChildren();
     };
-  }, [sites, bounds, boundaries, token, locationNote, onViewportChange, onUnavailable]);
+  }, [
+    sites,
+    bounds,
+    boundaries,
+    locationNote,
+    token,
+    initialCamera,
+    onSiteActivate,
+    onViewportChange,
+    onUnavailable,
+  ]);
 
   useEffect(() => {
     const visibleIds = new Set(visibleSites.map(({ site }) => site.id));
     for (const [id, marker] of markersRef.current) {
-      marker.getElement().hidden = !visibleIds.has(id);
+      const element = marker.getElement();
+      element.hidden = !visibleIds.has(id);
+      if (element.dataset.siteSlug === selectedSlug) {
+        element.setAttribute('aria-current', 'true');
+      } else {
+        element.removeAttribute('aria-current');
+      }
     }
-  }, [sites, token, visibleSites]);
+  }, [sites, token, initialCamera, selectedSlug, visibleSites]);
 
   function showSearchResult({ label, coordinates }: MapSearchResult) {
     const map = mapRef.current;
     if (!map) return;
 
+    // Search Box is temporary. Keep the last camera that did not use a result.
+    cameraBeforeSearch.current ??= readCamera(map);
     searchMarkerRef.current?.remove();
     const element = document.createElement("span");
     element.className = styles.searchMarker ?? "";
@@ -185,13 +243,12 @@ export function MapCanvas({
       .setLngLat(coordinates)
       .addTo(map);
     searchMarkerRef.current = marker;
-    onSearchSelected();
     map.jumpTo({ center: coordinates, zoom: 15 });
   }
 
   return (
     <div className="space-y-2">
-      <MapSearch token={token} bounds={bounds} onSelect={showSearchResult} />
+      <MapSearch key={token} token={token} bounds={bounds} onSelect={showSearchResult} />
       <figure className="overflow-hidden rounded border border-brand-ink bg-brand-paper">
         <div
           ref={containerRef}
