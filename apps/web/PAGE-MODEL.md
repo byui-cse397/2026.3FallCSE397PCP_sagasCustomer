@@ -17,7 +17,8 @@ passages come from contract 2.1.0.
 
 The numbers match the pins in the wireframe.
 
-1. **The place.** `site.name`, `site.aka`, `site.address`. How well documented
+1. **The place.** Public discovery name, alternate names, and neighbourhood.
+   The neighbourhood comes from the server-side discovery read model. How well documented
    the place is, said in words, never as a number. The real signal is
    `integrity`, and the wireframe uses a simple stand-in. A thin page reads as
    early. It never reads as failing.

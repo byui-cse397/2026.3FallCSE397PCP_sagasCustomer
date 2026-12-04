@@ -1,11 +1,4 @@
-import type { Site } from '@sagas/contracts';
-
-type DiscoverySite = Pick<Site, 'id' | 'slug' | 'name'> & {
-  aka?: Site['aka'] | null;
-  address?: Site['address'] | null;
-  city?: Site['city'] | null;
-  coordinates?: Site['coordinates'] | null;
-};
+import type { DiscoverySite } from '@sagas/read-model/discovery';
 
 export interface SiteListEntry {
   site: DiscoverySite;
@@ -20,14 +13,14 @@ export interface Viewport {
   north: number;
 }
 
-export function siteHref(site: DiscoverySite) {
-  return `/sites/${site.slug}`;
+export function siteHref(site: Pick<DiscoverySite, 'slug'>) {
+  return `/sites/${encodeURIComponent(site.slug)}`;
 }
 
 export function usableCoordinates(
   site: DiscoverySite,
-): Site['coordinates'] | undefined {
-  const coordinates = site.coordinates;
+): [number, number] | undefined {
+  const coordinates = site.displayCoordinates;
   if (!coordinates) return;
   const [longitude, latitude] = coordinates;
   if (
@@ -42,7 +35,7 @@ export function usableCoordinates(
 }
 
 function inViewport(
-  [longitude, latitude]: Site['coordinates'],
+  [longitude, latitude]: [number, number],
   viewport: Viewport,
 ) {
   const { west, east, south, north } = viewport;
@@ -58,20 +51,20 @@ function inViewport(
 const normalize = (text: string) =>
   text.trim().replace(/\s+/g, ' ').toLowerCase();
 
+export function matchesSiteName(query: string, site: DiscoverySite) {
+  const needle = normalize(query);
+  return [site.name, ...(site.aka ?? [])].some((name) =>
+    normalize(name).includes(needle),
+  );
+}
+
 export function filterSites(
   query: string,
   sites: SiteListEntry[],
   viewport?: Viewport,
 ) {
-  const needle = normalize(query);
   return sites.filter(({ site }) => {
-    const address = [site.address, site.city].filter(Boolean).join(' ');
-    const searchable = [site.name, address, ...(site.aka ?? [])];
-    if (
-      needle &&
-      !searchable.some((field) => normalize(field).includes(needle))
-    )
-      return false;
+    if (!matchesSiteName(query, site)) return false;
 
     // Keep these results discoverable. The list labels them separately when a viewport is active.
     const coordinates = usableCoordinates(site);

@@ -15,6 +15,15 @@ conflict on a later pull.
 
 - What works now, in a sentence a visitor would understand. (#pull request number, who)
 ```
+## 2026-12-03
+
+- Choosing a pin or a place in the list opens that place's page, and Back to map returns to the same spot. (#89, Sam)
+- M6 draws Boise neighbourhood boundaries on the map and credits the City of Boise. (#90, Sam)
+- M7 fits the map to the archive pins and keeps navigation within the Boise area. (#90, Sam)
+- B2 suggests locations within Boise and returns from a narrative to the map position before the geographic search. (#90, Sam)
+- M8 places pins within their neighbourhoods and shows neighbourhood names in the list and narrative. (#90, Sam)
+- M3 and De13 give the map and list matching engraved icons, readable record labels and the Sagas palette. (#90, Sam)
+
 ## 2026-12-1
 
 - N4–N5: Records link to their collections, and the narrative graph reading is documented. (#80, Canon)

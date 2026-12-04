@@ -558,10 +558,9 @@ time.
 
 **Not in this story.** Any real record.
 
-### M4 · A pin opens its site
+### M4 · A pin opens its site (Sam)
 
-**Workstream:** Map and discovery. **Status:** Ready, and next (12 November): today every pin and
-every place in the list opens a page that doesn't exist yet.
+**Workstream:** Map and discovery. **Status:** Done (#89).
 
 **Goal.** M1, from sprint one, is the map story to start with. It works with
 your own free Mapbox token, as `SETUP.md` describes, and without one. After

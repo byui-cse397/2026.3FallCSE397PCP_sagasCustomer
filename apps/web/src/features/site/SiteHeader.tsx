@@ -1,13 +1,21 @@
-import type { GraphState } from '@sagas/contracts';
-import { IntegrityBadge } from './IntegrityBadge';
+import type { IntegrityScore } from "@sagas/contracts";
 
-/** Name, address, and how well documented the place is. */
-export function SiteHeader({ state }: { state: GraphState }) {
+import { IntegrityBadge } from "./IntegrityBadge";
+
+export function SiteHeader({
+  name,
+  integrity,
+  neighbourhood,
+}: {
+  name: string;
+  integrity: IntegrityScore;
+  neighbourhood?: string;
+}) {
   return (
     <header>
-      <h1>{state.site.name}</h1>
-      <p>{state.site.address}</p>
-      <IntegrityBadge integrity={state.integrity} />
+      <h1>{name}</h1>
+      <p>{neighbourhood ?? "Neighbourhood unavailable"}</p>
+      <IntegrityBadge integrity={integrity} />
     </header>
   );
 }
