@@ -7,7 +7,11 @@
 //   node snapshot.mjs read <base URL> <output file>
 //     Reads /api/sites, then /api/sites/<slug>?state=<t0..t3> for every place,
 //     and writes each path's HTTP status and body, with object keys sorted so
-//     key order never counts as a difference.
+//     key order never counts as a difference. Two copies broken the same way
+//     must never count as a match, so the read fails unless every response is
+//     HTTP 200. Every fixture place has all four moments (24 states, 6 x 4),
+//     and the place route answers 404 for any error, so a 404 can't be told
+//     apart from a broken state.
 //
 //   node snapshot.mjs compare <expected file> <deployed file>
 //     Prints "same 0 <n>" or "differ <k> <n> <first paths>", and exits 0 either way,
@@ -56,8 +60,14 @@ if (command === 'read') {
       snapshot[path] = await read(base, path);
     }
   }
+  const refused = Object.entries(snapshot).filter(([, { status }]) => status !== 200);
+  if (refused.length > 0) {
+    const list = refused.map(([path, { status }]) => `${path} (HTTP ${status})`).join(', ');
+    console.error(`::error::${base}: ${refused.length} read-model responses weren't usable: ${list}.`);
+    process.exit(1);
+  }
   writeFileSync(out, JSON.stringify(snapshot));
-  console.log(`Read ${Object.keys(snapshot).length} responses (${list.body.sites.length} places) from ${base}.`);
+  console.log(`Read ${Object.keys(snapshot).length} responses (${list.body.sites.length} places) from ${base}, all HTTP 200.`);
 } else if (command === 'compare') {
   const [expectedFile, deployedFile] = args;
   const expected = JSON.parse(readFileSync(expectedFile, 'utf8'));

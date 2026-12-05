@@ -275,8 +275,9 @@ Each run is in the Actions tab, under "Deploy app (preview)".
    the questions issue to attach `test.sagasproject.org` (P6).
 6. **P7's acceptance check, after he attaches it.** Run the workflow by hand
    once more. Its summary's `test.sagasproject.org` line must say the address
-   answers with the preview (HTTP 200, `noindex`). Open the address in a
-   browser too, then post the run on #92 and #35, which close with it.
+   answers with the same preview: HTTP 200, `noindex`, and all read-model
+   responses matching this commit's fixtures. Open the address in a browser
+   too, then post the run on #92 and #35, which close with it.
 
 ### Checking a deploy
 
@@ -290,9 +291,11 @@ Each run is in the Actions tab, under "Deploy app (preview)".
      place at t0 to t3) must equal what the same build served from this
      commit's fixtures, run locally in the step "What this commit's fixtures
      serve". If they differ, the run fails: reload the hosted database (step 1
-     above), then run the workflow by hand;
-   - **the address:** whether `test.sagasproject.org` answers with the preview.
-     Until the sponsor attaches it, that line is a note, not a failure.
+     above), then run the workflow by hand. Matching errors never pass: every
+     one of those responses must be HTTP 200 in both copies;
+   - **the address:** whether `test.sagasproject.org` answers with the same
+     preview, compared the same way. Until the sponsor attaches it, that line
+     is a note, not a failure.
 
    If the step "Is this still the newest commit on main?" printed a notice, a
    newer merge published instead.

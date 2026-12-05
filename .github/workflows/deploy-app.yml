@@ -329,18 +329,24 @@ jobs:
               echo "::error::The hosted database doesn't hold this commit's fixtures. Reload it (apps/web/README.md, \"Switching it on\", step 1), then run this workflow by hand."
             fi
           else
-            data_line="couldn't be read from the deployed Worker (FAILED)"
+            data_line="the deployed Worker's read-model responses weren't usable, see the error above (FAILED)"
             failed=1
           fi
 
+          # The same preview means the same data as this commit's fixtures,
+          # as well as the home page with noindex.
           domain=https://test.sagasproject.org
           if dcode=$(curl -s -o /dev/null --max-time 20 -w '%{http_code}' "$domain/"); then
             drobots=$(curl -s -D - -o /dev/null --max-time 20 "$domain/" | tr -d '\r' | grep -i '^x-robots-tag:' | cut -d' ' -f2- || true)
-            if [ "$dcode" = "200" ] && [ "$drobots" = "noindex" ]; then
-              domain_line="answers with the preview: HTTP 200, \`noindex\` (ok)"
+            dverdict=unread
+            if node "$snapshot" read "$domain" "$RUNNER_TEMP/domain.json"; then
+              read -r dverdict _ dtotal _ < <(node "$snapshot" compare "$RUNNER_TEMP/expected.json" "$RUNNER_TEMP/domain.json")
+            fi
+            if [ "$dcode" = "200" ] && [ "$drobots" = "noindex" ] && [ "$dverdict" = "same" ]; then
+              domain_line="answers with the same preview: HTTP 200, \`noindex\`, all $dtotal read-model responses match (ok)"
             else
-              domain_line="answers, but not as the preview: HTTP $dcode, \`X-Robots-Tag\` ${drobots:-none}. Check P6 in the dashboard"
-              echo "::warning::$domain answers HTTP $dcode without the preview's noindex header. Check how the address is attached (P6)."
+              domain_line="answers, but not as this preview: HTTP $dcode, \`X-Robots-Tag\` ${drobots:-none}, data ${dverdict}. Check P6 in the dashboard"
+              echo "::warning::$domain answers, but not as this preview (HTTP $dcode, X-Robots-Tag ${drobots:-none}, data $dverdict). Check how the address is attached (P6)."
             fi
           else
             domain_line="doesn't answer yet. Once this run is green, tag the sponsor in #11 to attach it (P6), then run this workflow by hand again"
