@@ -271,8 +271,12 @@ Each run is in the Actions tab, under "Deploy app (preview)".
    (same page, Variables tab; write access is enough).
 4. **Publish.** Actions → "Deploy app (preview)" → Run workflow, on `main`. From
    then on every merge publishes.
-5. **The address.** Once it answers on `workers.dev`, tag the sponsor in the
-   questions issue to attach `test.sagasproject.org` (P6).
+5. **The address.** Once the run is green on `workers.dev`, tag the sponsor in
+   the questions issue to attach `test.sagasproject.org` (P6).
+6. **P7's acceptance check, after he attaches it.** Run the workflow by hand
+   once more. Its summary's `test.sagasproject.org` line must say the address
+   answers with the preview (HTTP 200, `noindex`). Open the address in a
+   browser too, then post the run on #92 and #35, which close with it.
 
 ### Checking a deploy
 
@@ -280,8 +284,18 @@ Each run is in the Actions tab, under "Deploy app (preview)".
    address, the commit, the Cloudflare version and a table of requests:
    `/`, `/terms`, `/api/sites` (which reads the hosted database through
    Hyperdrive), `/dev`, and the P4 test Worker's check, which must answer `404`.
-   It also checks for `X-Robots-Tag: noindex`. If the step "Is this still the
-   newest commit on main?" printed a notice, a newer merge published instead.
+   It also checks:
+   - `X-Robots-Tag: noindex` on `/`;
+   - **the hosted data:** every read-model response (`/api/sites`, and each
+     place at t0 to t3) must equal what the same build served from this
+     commit's fixtures, run locally in the step "What this commit's fixtures
+     serve". If they differ, the run fails: reload the hosted database (step 1
+     above), then run the workflow by hand;
+   - **the address:** whether `test.sagasproject.org` answers with the preview.
+     Until the sponsor attaches it, that line is a note, not a failure.
+
+   If the step "Is this still the newest commit on main?" printed a notice, a
+   newer merge published instead.
 2. **A browser.** The map shows its pins, a place opens from the map, and Back
    to map returns to the same spot. `/dev` shows the article against t0 to t3.
 3. **A phone.** The layout fits, and the text is readable without zooming.
@@ -295,7 +309,9 @@ commit's fixtures. `/sites/…`, `/dev`, `/api/sites` and `/api/sites/…` read
 the hosted database when they're requested. `/terms` is built ahead of time
 from `@sagas/terms` and reads no database, and `/api/mock/…` answers from the
 shared mocks. After reloading the hosted database, run the workflow by hand,
-so `/` and the rest come from the same fixtures.
+so `/` and the rest come from the same fixtures. Each run compares the hosted
+data with the commit's fixtures (see "Checking a deploy"), so a skipped or
+stale reload shows up as a failed run, not as a quietly different preview.
 
 ### Rolling back
 

@@ -26,7 +26,10 @@
 # database, seeded with this commit's fixtures. It ends with the job. At runtime the Worker reads the hosted database through the
 # sponsor's Hyperdrive configuration (apps/web/wrangler.preview.jsonc), which
 # holds the connection string. So this workflow doesn't map
-# SUPABASE_DATABASE_URL, and the Worker has no secret.
+# SUPABASE_DATABASE_URL, and the Worker has no secret. Since only a person
+# loads the hosted database, each run also checks that it holds this commit's
+# fixtures: it runs the built Worker locally against the build's database,
+# then compares its read-model responses with the deployed Worker's.
 #
 # SECRETS (by name; their values never go in a file, a log or a chat)
 #   CLOUDFLARE_API_TOKEN       deploys, as for the landing page and the warmer.
@@ -201,6 +204,37 @@ jobs:
           NEXT_PUBLIC_MAPBOX_TOKEN: ${{ secrets.NEXT_PUBLIC_MAPBOX_TOKEN }}
         run: pnpm exec opennextjs-cloudflare build --config "$CONFIG"
 
+      # The built Worker, run here in workerd against the build's database, so
+      # it serves exactly this commit's fixtures. Its read-model responses are
+      # what the deployed Worker must serve from the hosted database; "Check the
+      # preview" compares the two. In a dry run this is the only time the built
+      # Worker answers a request. Nothing here reaches Cloudflare.
+      - name: What this commit's fixtures serve
+        if: steps.fresh.outputs.newest == 'true'
+        working-directory: apps/web
+        env:
+          CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE: ${{ env.CI_DATABASE_URL }}
+        run: |
+          set -euo pipefail
+          nohup pnpm exec wrangler dev --config "$CONFIG" --ip 127.0.0.1 --port 8799 \
+            > "$RUNNER_TEMP/wrangler-dev.log" 2>&1 &
+          echo $! > "$RUNNER_TEMP/wrangler-dev.pid"
+          for _ in $(seq 1 45); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8799/api/sites) || code=000
+            [ "$code" = "200" ] && break
+            sleep 2
+          done
+          if [ "$code" != "200" ]; then
+            echo "::error::The built Worker didn't answer locally (last status $code)."
+            tail -20 "$RUNNER_TEMP/wrangler-dev.log"
+            exit 1
+          fi
+          node "$GITHUB_WORKSPACE/.github/deploy-app/snapshot.mjs" read http://127.0.0.1:8799 "$RUNNER_TEMP/expected.json"
+
+      - name: Stop the local Worker
+        if: always()
+        run: kill "$(cat "$RUNNER_TEMP/wrangler-dev.pid" 2>/dev/null)" 2>/dev/null || true
+
       # Deploys are off: check the configuration and the bundle without
       # contacting Cloudflare. Needs no token. Before deploying, OpenNext reads
       # the configuration's variables through Wrangler's local emulation, which
@@ -233,8 +267,14 @@ jobs:
 
       # Requests the deployed Worker answers, from the outside. /api/sites reads
       # the hosted database through Hyperdrive, so a 200 there means the
-      # database route works. Prints addresses, status codes and the version,
-      # nothing from the database.
+      # database route works. Then:
+      # - the hosted data: every read-model response must equal what the same
+      #   build served from this commit's fixtures. If not, the hosted database
+      #   holds other data (an older load, most likely), so the run fails.
+      # - the address: test.sagasproject.org, which the sponsor attaches after
+      #   the first deploy (P6). Until it answers, that's a note, not a failure.
+      # Prints addresses, status codes, counts and the version, nothing from
+      # the database.
       - name: Check the preview
         if: steps.deploy.outcome == 'success'
         env:
@@ -278,6 +318,34 @@ jobs:
           robots=$(curl -s -D - -o /dev/null "$url/" | tr -d '\r' | grep -i '^x-robots-tag:' | cut -d' ' -f2- || true)
           if [ "$robots" = "noindex" ]; then robots_mark="ok"; else robots_mark="FAILED"; failed=1; fi
 
+          snapshot="$GITHUB_WORKSPACE/.github/deploy-app/snapshot.mjs"
+          if node "$snapshot" read "$url" "$RUNNER_TEMP/deployed.json"; then
+            read -r verdict differ total first < <(node "$snapshot" compare "$RUNNER_TEMP/expected.json" "$RUNNER_TEMP/deployed.json")
+            if [ "$verdict" = "same" ]; then
+              data_line="all $total read-model responses match this commit's fixtures (ok)"
+            else
+              data_line="$differ of $total read-model responses differ from this commit's fixtures, starting with \`$first\` (FAILED)"
+              failed=1
+              echo "::error::The hosted database doesn't hold this commit's fixtures. Reload it (apps/web/README.md, \"Switching it on\", step 1), then run this workflow by hand."
+            fi
+          else
+            data_line="couldn't be read from the deployed Worker (FAILED)"
+            failed=1
+          fi
+
+          domain=https://test.sagasproject.org
+          if dcode=$(curl -s -o /dev/null --max-time 20 -w '%{http_code}' "$domain/"); then
+            drobots=$(curl -s -D - -o /dev/null --max-time 20 "$domain/" | tr -d '\r' | grep -i '^x-robots-tag:' | cut -d' ' -f2- || true)
+            if [ "$dcode" = "200" ] && [ "$drobots" = "noindex" ]; then
+              domain_line="answers with the preview: HTTP 200, \`noindex\` (ok)"
+            else
+              domain_line="answers, but not as the preview: HTTP $dcode, \`X-Robots-Tag\` ${drobots:-none}. Check P6 in the dashboard"
+              echo "::warning::$domain answers HTTP $dcode without the preview's noindex header. Check how the address is attached (P6)."
+            fi
+          else
+            domain_line="doesn't answer yet. Once this run is green, tag the sponsor in #11 to attach it (P6), then run this workflow by hand again"
+          fi
+
           {
             echo "### Preview deployed"
             echo
@@ -285,6 +353,8 @@ jobs:
             echo "- Commit: \`${SHA:0:7}\`"
             echo "- Cloudflare version: \`$version\` (Workers & Pages → $WORKER_NAME → Deployments)"
             echo "- \`X-Robots-Tag\` on \`/\`: \`${robots:-none}\` ($robots_mark)"
+            echo "- Hosted data: $data_line"
+            echo "- \`$domain\`: $domain_line"
             echo
             echo "| Path | Expected | Got | | What it shows |"
             echo "| --- | --- | --- | --- | --- |"
@@ -293,6 +363,6 @@ jobs:
           cat "$GITHUB_STEP_SUMMARY"
 
           if [ "$failed" = "1" ]; then
-            echo "::error::The preview is deployed, but a check failed (see the summary). If it's broken, roll back: apps/web/README.md, \"Rolling back\"."
+            echo "::error::The preview is deployed, but a check failed (see the summary and the errors above). If the site itself is broken, roll back: apps/web/README.md, \"Rolling back\"."
             exit 1
           fi
