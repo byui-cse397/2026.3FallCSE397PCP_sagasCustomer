@@ -336,7 +336,7 @@ site, deploys from upstream (P12). The landing page stays at `sagasproject.org`.
 domain, so once the app runs from your fork on its `workers.dev` address, tag the sponsor in the
 questions issue and he attaches the subdomain to your Worker.
 
-### P7 · Publish the full app, and decide on staging
+### P7 · Publish the full app, and decide on staging (Ema)
 
 **Workstream:** Platform. **Status:** Later. Needs the sponsor's agreement on
 P4.
