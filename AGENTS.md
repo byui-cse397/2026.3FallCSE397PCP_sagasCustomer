@@ -176,15 +176,19 @@ pull request to Civum/sagas on your own.
   whatever `DATABASE_URL` is set. Never save the hosted (Supabase) connection
   string in a `.env` file or export it in a shell. Loading the hosted database
   is a deliberate step a person takes; an agent never does it on its own.
-- The app only ever reads `DATABASE_URL` (`packages/read-model`). For the
-  hosted connection string, the deployment source is the GitHub repository
-  secret `SUPABASE_DATABASE_URL`; deployment installs it as the Worker secret
-  `DATABASE_URL`. The separate name requires an explicit mapping. CI jobs using
-  throwaway databases must not map the hosted secret. The P4 test Worker's
-  workflow (`.github/workflows/p4-test-worker.yml`) does the mapping. With a
-  Hyperdrive binding, the Worker's entry (`apps/web/src/cloudflare/worker.ts`)
-  gives the app Hyperdrive's string as `DATABASE_URL` instead, and the secret
-  is used only to check the direct route.
+- The app only ever reads `DATABASE_URL` (`packages/read-model`). On
+  Cloudflare, the Worker's entry (`apps/web/src/cloudflare/worker.ts`) gives
+  the app Hyperdrive's string as `DATABASE_URL`. The hosted connection string
+  itself lives in the sponsor's Hyperdrive configuration, so the preview's
+  Worker (P7, `.github/workflows/deploy-app.yml`) has no database secret, and
+  its workflow builds against a throwaway database. How the preview deploys
+  and rolls back: "Deploying the preview" in `apps/web/README.md`.
+- The GitHub repository secret `SUPABASE_DATABASE_URL` also holds the hosted
+  connection string. Only the P4 test Worker's workflow
+  (`.github/workflows/p4-test-worker.yml`) maps it, as the Worker secret
+  `DATABASE_URL`, to check the direct route. The separate name requires an
+  explicit mapping. CI jobs and deploys using throwaway databases must not map
+  the hosted secret.
 - The database warmer (`apps/db-warmer`, P8) reads the hosted database on a
   schedule, through the same Hyperdrive configuration. It has no secret of its
   own and doesn't use `SUPABASE_DATABASE_URL`. Keep it read-only: its one

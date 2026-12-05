@@ -1,0 +1,298 @@
+# Publishes the preview (P7): the full app (apps/web) as the Worker
+# sagas-app-preview, on the sponsor's account, with fixture data only. It
+# answers on its workers.dev address, and on test.sagasproject.org once the
+# sponsor attaches it (P6). Search engines are told to skip it.
+#
+# WHEN IT RUNS
+# After CI passes on main, for every merge, like the landing page: merges
+# publish the app. Also by hand (Actions → "Deploy app (preview)" → Run
+# workflow, on main), to publish main again without a merge, for example the
+# first time, or after the hosted database is reloaded.
+#
+# OFF UNTIL SWITCHED ON
+# While the repository variable APP_DEPLOY_ENABLED is not 'true', each run
+# builds the app and runs Wrangler's dry run, which checks the configuration
+# and the bundle without contacting Cloudflare. Setting it to 'true' switches
+# to the real deploy.
+#
+# ONLY THE NEWEST COMMIT PUBLISHES
+# Re-running an old CI run would start this workflow for an old commit. The job
+# checks that the commit is still the tip of main and stops if it isn't, so an
+# older revision can never replace a newer one. To go back, see "Rolling back"
+# in apps/web/README.md.
+#
+# THE DATABASE
+# `next build` renders the home page from Postgres, so the build gets its own
+# database, seeded with this commit's fixtures. It ends with the job. At runtime the Worker reads the hosted database through the
+# sponsor's Hyperdrive configuration (apps/web/wrangler.preview.jsonc), which
+# holds the connection string. So this workflow doesn't map
+# SUPABASE_DATABASE_URL, and the Worker has no secret.
+#
+# SECRETS (by name; their values never go in a file, a log or a chat)
+#   CLOUDFLARE_API_TOKEN       deploys, as for the landing page and the warmer.
+#   NEXT_PUBLIC_MAPBOX_TOKEN   the map's public token, given to the build. It
+#                              ends up in the page anyone can load, so it is a
+#                              public token with no secret scopes. The
+#                              preview's has no URL restrictions: see "The map
+#                              token" in apps/web/README.md.
+#
+# NOTE: workflow_run only fires from the copy of this file on the default
+# branch, so it does nothing on a feature branch.
+
+name: Deploy app (preview)
+
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deploy at a time; a newer merge waits instead of cutting a deploy short.
+# queue: max keeps every waiting run, first in, first out, as in
+# deploy-landing.yml, so a re-run of an old CI run can't cancel the newest
+# commit's waiting deploy.
+concurrency:
+  group: deploy-app
+  cancel-in-progress: false
+  queue: max
+
+env:
+  TURBO_TELEMETRY_DISABLED: 1
+  WRANGLER_SEND_METRICS: false
+  CONFIG: wrangler.preview.jsonc
+  WORKER_NAME: sagas-app-preview
+  # The sponsor's account, as in the Wrangler file. Not a secret.
+  CLOUDFLARE_ACCOUNT_ID: 5e302dc6f0aa3537025b0e20b28ca23f
+  # The build's database, which exists only for this job.
+  CI_DATABASE_URL: postgresql://sagas:sagas@127.0.0.1:5435/sagas_read
+
+jobs:
+  deploy:
+    # Only in our fork. From CI: only merges to main, never pull requests, only
+    # commits from this repository, only when CI passed. By hand: only main.
+    if: >-
+      github.repository == 'byui-cse397/2026.3FallCSE397PCP_sagasCustomer' &&
+      (
+        (github.event_name == 'workflow_run' &&
+         github.event.workflow_run.event == 'push' &&
+         github.event.workflow_run.head_repository.full_name == github.repository &&
+         github.event.workflow_run.conclusion == 'success') ||
+        (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+      )
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    # The switch, compared once. Every step that depends on it reads DEPLOY,
+    # so they can never disagree. (GitHub compares strings without regard to
+    # case, so a variable set to TRUE counts as true here too.)
+    env:
+      DEPLOY: ${{ vars.APP_DEPLOY_ENABLED == 'true' }}
+
+    services:
+      postgres:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_USER: sagas
+          POSTGRES_PASSWORD: sagas
+          POSTGRES_DB: sagas_read
+        ports:
+          - 5435:5432
+        options: >-
+          --health-cmd "pg_isready -U sagas -d sagas_read"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+
+    steps:
+      # A re-run of an old CI run lands here with an old commit. Publish only
+      # if this commit is still the tip of main; otherwise a newer merge has
+      # its own run, and this one stops without touching the preview.
+      - name: Is this still the newest commit on main?
+        id: fresh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          tip=$(gh api "repos/${GITHUB_REPOSITORY}/commits/main" --jq .sha)
+          echo "sha=$HEAD_SHA" >> "$GITHUB_OUTPUT"
+          if [ "$tip" = "$HEAD_SHA" ]; then
+            echo "newest=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "newest=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::$HEAD_SHA is no longer the tip of main ($tip). Skipping; the newer commit publishes."
+          fi
+
+      - name: Check out the commit
+        if: steps.fresh.outputs.newest == 'true'
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.fresh.outputs.sha }}
+          persist-credentials: false
+
+      # Same Node, pnpm and install steps that ci.yml uses.
+      - if: steps.fresh.outputs.newest == 'true'
+        uses: ./tooling/github/setup
+
+      # What the token may touch, and what the preview serves, are decided in
+      # the Wrangler file. This stops a pull request from quietly changing them.
+      - name: Does the configuration still describe the preview?
+        if: steps.fresh.outputs.newest == 'true'
+        working-directory: apps/web
+        run: |
+          # shellcheck disable=SC2016 # the single quotes hold JavaScript
+          node --input-type=module -e '
+            const { unstable_readConfig } = await import("wrangler");
+            const c = unstable_readConfig({ config: process.env.CONFIG });
+            const problems = [];
+            if (c.name !== process.env.WORKER_NAME) problems.push(`it names "${c.name}", not "${process.env.WORKER_NAME}"`);
+            if (c.account_id !== process.env.CLOUDFLARE_ACCOUNT_ID) problems.push("its account ID is not the sponsor account");
+            if (c.route !== undefined || (c.routes ?? []).length > 0) problems.push("it has routes; the sponsor attaches the domain in the dashboard (P6)");
+            if (c.workers_dev !== true) problems.push("workers_dev is off, so the preview would have no address until P6");
+            const id = (c.hyperdrive ?? []).find((h) => h.binding === "HYPERDRIVE")?.id ?? "";
+            if (!/^[0-9a-f]{32}$/.test(id)) problems.push("it has no Hyperdrive ID, so the app could not reach the database");
+            const vars = c.vars ?? {};
+            if (vars.SAGAS_SEARCH_ENGINES === "index") problems.push("it lets search engines index the preview");
+            if (vars.SAGAS_CONNECTION_CHECK === "on") problems.push("it turns on the connection check, which only the P4 test Worker has");
+            if (problems.length > 0) {
+              for (const p of problems) console.error(`::error::apps/web/${process.env.CONFIG}: ${p}.`);
+              process.exit(1);
+            }
+            console.log(`${c.name}: workers.dev only, Hyperdrive ${id}, /dev ${vars.SAGAS_DEV_SANDBOX ?? "(unset: off)"}, search engines skip.`);
+          '
+
+      # The map needs the token at build time: Next.js writes NEXT_PUBLIC_
+      # values into the page, where anyone can read them. So it must be a
+      # public token (Mapbox's start with "pk."), never a secret one ("sk.")
+      # or a temporary one ("tk.", which expires within an hour); any other
+      # value stops the run before the build, dry run or not. Without a token
+      # the map area shows the list of places instead, which works but isn't
+      # the preview P7 promises, so a real deploy stops too.
+      - name: Is the Mapbox token a public one?
+        if: steps.fresh.outputs.newest == 'true'
+        env:
+          NEXT_PUBLIC_MAPBOX_TOKEN: ${{ secrets.NEXT_PUBLIC_MAPBOX_TOKEN }}
+        run: |
+          if [ -z "$NEXT_PUBLIC_MAPBOX_TOKEN" ]; then
+            if [ "$DEPLOY" = "true" ]; then
+              echo "::error::The repository secret NEXT_PUBLIC_MAPBOX_TOKEN is empty or missing, so the preview would have no map. Add it (apps/web/README.md, \"Switching it on\") and run this workflow again."
+              exit 1
+            fi
+            echo "::notice::NEXT_PUBLIC_MAPBOX_TOKEN isn't set. The dry run goes ahead; a real deploy would stop here."
+          elif [[ "$NEXT_PUBLIC_MAPBOX_TOKEN" != pk.* ]]; then
+            echo "::error::NEXT_PUBLIC_MAPBOX_TOKEN isn't a public Mapbox token (they start with \"pk.\"). Next.js would write it into the page. Replace it with a public token, and if it was a secret token, rotate it in Mapbox."
+            exit 1
+          else
+            echo "The Mapbox token is a public one."
+          fi
+
+      - name: Seed the build's database with the fixtures
+        if: steps.fresh.outputs.newest == 'true'
+        env:
+          DATABASE_URL: ${{ env.CI_DATABASE_URL }}
+        run: pnpm --filter @sagas/ui-api db:seed
+
+      - name: Build for Cloudflare (OpenNext)
+        if: steps.fresh.outputs.newest == 'true'
+        working-directory: apps/web
+        env:
+          DATABASE_URL: ${{ env.CI_DATABASE_URL }}
+          NEXT_PUBLIC_MAPBOX_TOKEN: ${{ secrets.NEXT_PUBLIC_MAPBOX_TOKEN }}
+        run: pnpm exec opennextjs-cloudflare build --config "$CONFIG"
+
+      # Deploys are off: check the configuration and the bundle without
+      # contacting Cloudflare. Needs no token. Before deploying, OpenNext reads
+      # the configuration's variables through Wrangler's local emulation, which
+      # refuses a Hyperdrive binding without a local database to stand in for
+      # it; the build's database is that stand-in, in both steps. It is never
+      # deployed.
+      - name: Dry run (deploys are switched off)
+        if: steps.fresh.outputs.newest == 'true' && env.DEPLOY != 'true'
+        working-directory: apps/web
+        env:
+          CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE: ${{ env.CI_DATABASE_URL }}
+        run: pnpm exec opennextjs-cloudflare deploy --config "$CONFIG" --dry-run
+
+      - name: Deploy sagas-app-preview
+        id: deploy
+        if: steps.fresh.outputs.newest == 'true' && env.DEPLOY == 'true'
+        working-directory: apps/web
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE: ${{ env.CI_DATABASE_URL }}
+          WRANGLER_OUTPUT_FILE_PATH: ${{ runner.temp }}/wrangler-deploy.ndjson
+        run: pnpm exec opennextjs-cloudflare deploy --config "$CONFIG"
+
+      - name: If the deploy was refused
+        if: failure() && steps.deploy.outcome == 'failure'
+        run: |
+          echo "::error::The deploy failed. An authentication error (code 10000) means the token"\
+            "can't create or update sagas-app-preview, or can't bind the Hyperdrive configuration."\
+            "Ask the sponsor in #11. The preview that was live before, if any, is still live."
+
+      # Requests the deployed Worker answers, from the outside. /api/sites reads
+      # the hosted database through Hyperdrive, so a 200 there means the
+      # database route works. Prints addresses, status codes and the version,
+      # nothing from the database.
+      - name: Check the preview
+        if: steps.deploy.outcome == 'success'
+        env:
+          OUTPUT: ${{ runner.temp }}/wrangler-deploy.ndjson
+          SHA: ${{ steps.fresh.outputs.sha }}
+        run: |
+          set -euo pipefail
+          # shellcheck disable=SC2016 # the single quotes hold JavaScript
+          read -r url version < <(node -e '
+            const lines = require("node:fs").readFileSync(process.env.OUTPUT, "utf8").trim().split("\n").map(JSON.parse);
+            const d = lines.filter((l) => l.type === "deploy").at(-1) ?? {};
+            const url = (d.targets ?? []).find((t) => t.endsWith(".workers.dev")) ?? "";
+            process.stdout.write(`${url} ${d.version_id ?? "unknown"}\n`);
+          ')
+          if [ -z "$url" ]; then
+            echo "::error::Wrangler reported no workers.dev address for the deploy."
+            exit 1
+          fi
+
+          # A Worker's first deploy can take a few seconds to answer.
+          for _ in $(seq 1 12); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "$url/") || code=000
+            [ "$code" = "200" ] && break
+            sleep 5
+          done
+
+          failed=0
+          rows=""
+          check() { # path, expected status, what it shows
+            local got
+            got=$(curl -s -o /dev/null -w '%{http_code}' "$url$1") || got=000
+            if [ "$got" = "$2" ]; then mark="ok"; else mark="FAILED"; failed=1; fi
+            rows="$rows| \`$1\` | $2 | $got | $mark | $3 |"$'\n'
+          }
+          check / 200 "the home page"
+          check /terms 200 "the contributor terms"
+          check /api/sites 200 "every place, read from the hosted database"
+          check /dev 200 "the sandbox, which the preview serves"
+          check /api/test-worker/connection 404 "the P4 test Worker's check stays off"
+
+          robots=$(curl -s -D - -o /dev/null "$url/" | tr -d '\r' | grep -i '^x-robots-tag:' | cut -d' ' -f2- || true)
+          if [ "$robots" = "noindex" ]; then robots_mark="ok"; else robots_mark="FAILED"; failed=1; fi
+
+          {
+            echo "### Preview deployed"
+            echo
+            echo "- Address: $url"
+            echo "- Commit: \`${SHA:0:7}\`"
+            echo "- Cloudflare version: \`$version\` (Workers & Pages → $WORKER_NAME → Deployments)"
+            echo "- \`X-Robots-Tag\` on \`/\`: \`${robots:-none}\` ($robots_mark)"
+            echo
+            echo "| Path | Expected | Got | | What it shows |"
+            echo "| --- | --- | --- | --- | --- |"
+            printf '%s' "$rows"
+          } >> "$GITHUB_STEP_SUMMARY"
+          cat "$GITHUB_STEP_SUMMARY"
+
+          if [ "$failed" = "1" ]; then
+            echo "::error::The preview is deployed, but a check failed (see the summary). If it's broken, roll back: apps/web/README.md, \"Rolling back\"."
+            exit 1
+          fi
