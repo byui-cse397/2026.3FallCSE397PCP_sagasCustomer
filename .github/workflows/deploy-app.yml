@@ -272,7 +272,9 @@ jobs:
       #   build served from this commit's fixtures. If not, the hosted database
       #   holds other data (an older load, most likely), so the run fails.
       # - the address: test.sagasproject.org, which the sponsor attaches after
-      #   the first deploy (P6). Until it answers, that's a note, not a failure.
+      #   the first deploy (P6). While it doesn't answer at all, that's a note.
+      #   Once it answers, anything but this same preview fails the run (P7's
+      #   acceptance): the wrong Worker, the wrong data, or no noindex.
       # Prints addresses, status codes, counts and the version, nothing from
       # the database.
       - name: Check the preview
@@ -345,8 +347,9 @@ jobs:
             if [ "$dcode" = "200" ] && [ "$drobots" = "noindex" ] && [ "$dverdict" = "same" ]; then
               domain_line="answers with the same preview: HTTP 200, \`noindex\`, all $dtotal read-model responses match (ok)"
             else
-              domain_line="answers, but not as this preview: HTTP $dcode, \`X-Robots-Tag\` ${drobots:-none}, data ${dverdict}. Check P6 in the dashboard"
-              echo "::warning::$domain answers, but not as this preview (HTTP $dcode, X-Robots-Tag ${drobots:-none}, data $dverdict). Check how the address is attached (P6)."
+              domain_line="answers, but not as this preview: HTTP $dcode, \`X-Robots-Tag\` ${drobots:-none}, data ${dverdict} (FAILED)"
+              failed=1
+              echo "::error::$domain answers, but not as this preview (HTTP $dcode, X-Robots-Tag ${drobots:-none}, data $dverdict). Check which Worker the address is attached to (P6); if it is this one, see the hosted-data line."
             fi
           else
             domain_line="doesn't answer yet. Once this run is green, tag the sponsor in #11 to attach it (P6), then run this workflow by hand again"

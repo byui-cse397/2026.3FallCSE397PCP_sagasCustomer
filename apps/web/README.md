@@ -294,8 +294,11 @@ Each run is in the Actions tab, under "Deploy app (preview)".
      above), then run the workflow by hand. Matching errors never pass: every
      one of those responses must be HTTP 200 in both copies;
    - **the address:** whether `test.sagasproject.org` answers with the same
-     preview, compared the same way. Until the sponsor attaches it, that line
-     is a note, not a failure.
+     preview, compared the same way. While it doesn't answer at all (before
+     the sponsor attaches it), that line is only a note. Once it answers,
+     anything else fails the run: the wrong Worker, the wrong data, or no
+     `noindex`. If it fails before he has attached it, ask him in #11 what the
+     address points at.
 
    If the step "Is this still the newest commit on main?" printed a notice, a
    newer merge published instead.
