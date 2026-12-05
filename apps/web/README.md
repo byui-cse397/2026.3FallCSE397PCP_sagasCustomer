@@ -339,11 +339,12 @@ stale reload shows up as a failed run, not as a quietly different preview.
 
 Nothing, on the sponsor's Free plans, sized for a handful of visitors (sponsor,
 #11, 25 November). The account's Free allowances are 100,000 Worker requests
-and 100,000 Hyperdrive queries a day, and 10 ms of CPU per request. The P4
-test (#34) measured `/dev` at about 14 ms of CPU per request and the other
-routes at 4 to 7 ms; none was cut off. If requests start failing for CPU, the
-options on #34 are prebuilding more pages, OpenNext's cache, or Workers Paid,
-which is the sponsor's decision.
+and 100,000 Hyperdrive queries a day, and 10 ms of CPU per request. On 25
+November the P4 test (#34) measured `/dev` at about 14 ms of CPU per request
+and the other routes at 4 to 7 ms; none was cut off. #34 has the latest
+measurements, including OpenNext's cache interception before and after. If
+requests start failing for CPU, the other options on #34 are prebuilding more
+pages or Workers Paid, which is the sponsor's decision.
 
 ## Things you might add
 
