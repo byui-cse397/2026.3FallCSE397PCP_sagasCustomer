@@ -13,11 +13,16 @@ import {
   fixturesStatus,
   fromTail,
   fromWorkersLog,
+  httpProblem,
   isComplete,
   matchRun,
   percentile,
+  placeProblem,
   queryWorkersLogs,
+  RESOURCE_LIMIT,
   renderReport,
+  sitePageProblem,
+  sitesListProblem,
   splitJsonObjects,
   summariseRoute,
   termsPageProblem,
@@ -222,6 +227,64 @@ describe('summariseRoute and decide', () => {
     assert.equal(isComplete({ matches: new Map() }, []), false);
   });
 
+  /**
+   * /dev requests, some cut off with Error 1102. `outcomes[i]` is request i's
+   * logged outcome, or null for a request with no record.
+   */
+  function cutOffRoute(outcomes, cutOff = (i) => i >= 95) {
+    const reqs = requests(outcomes.length, '/dev?site=freight-depot&state=t0', '/dev').map((r, i) => ({
+      ...r,
+      problem: cutOff(i) ? RESOURCE_LIMIT : null,
+    }));
+    const events = reqs
+      .map((r, i) => (outcomes[i] ? logEvent({ ray: r.rayId, path: r.path, at: r.at + 50, outcome: outcomes[i] }) : null))
+      .filter(Boolean);
+    const match = matchRun({ ...run(reqs), invocations: events.map(fromWorkersLog) });
+    const cutOffs = reqs.filter((r) => r.problem).length;
+    return {
+      ...routeWith(reqs, match),
+      key: '/dev',
+      expected: reqs.length - cutOffs,
+      problems: cutOffs ? { [RESOURCE_LIMIT]: cutOffs } : {},
+    };
+  }
+  const hundred = (last5) => Array.from({ length: 100 }, (_, i) => (i >= 95 ? last5 : 'ok'));
+
+  it('decides on requests Cloudflare cut off, even with no CPU records, without naming a cause', () => {
+    const rule = decide({ ...connected, routes: [cutOffRoute(Array(100).fill(null))], cpuComplete: false });
+    assert.match(rule, /^\*\*Cut off: cause not confirmed\.\*\*.*cut off 5 requests with Error 1102 on `\/dev`/s);
+    assert.match(rule, /0 `exceededCpu`, 0 `exceededMemory`, 5 with no confirmed cause/);
+    assert.match(rule, /`exceededMemory` means reducing the route's memory use/);
+  });
+
+  it('is Rule 5 for cut-offs only when every one matched an exceededCpu invocation', () => {
+    const rule = decide({ ...connected, routes: [cutOffRoute(hundred('exceededCpu'))], cpuComplete: true });
+    assert.match(rule, /^\*\*Rule 5\.\*\*.*5 `exceededCpu`, 0 `exceededMemory`, 0 with no confirmed cause/s);
+  });
+
+  it("keeps a cut-off's cause when other requests on the route have no record, and doesn't offer Paid for memory", () => {
+    // Three requests: the first answered and has no record; the other two were cut off, both logged as exceededMemory.
+    const route = cutOffRoute([null, 'exceededMemory', 'exceededMemory'], (i) => i > 0);
+    assert.equal(route.cpu.complete, false);
+    const rule = decide({ ...connected, routes: [route], cpuComplete: false });
+    assert.match(rule, /^\*\*Cut off: memory\.\*\*.*0 `exceededCpu`, 2 `exceededMemory`, 0 with no confirmed cause/s);
+    assert.match(rule, /Workers Paid doesn't fix it/);
+  });
+
+  it('reports mixed causes as they are, with complete records', () => {
+    const route = cutOffRoute(['ok', 'exceededCpu', 'exceededMemory'], (i) => i > 0);
+    assert.equal(route.cpu.complete, true);
+    const rule = decide({ ...connected, routes: [route], cpuComplete: true });
+    assert.match(rule, /^\*\*Cut off: causes mixed or not all confirmed\.\*\*.*1 `exceededCpu`, 1 `exceededMemory`, 0 with no confirmed cause/s);
+  });
+
+  it('is still Rule 3 when a cut-off comes with a wrong answer', () => {
+    const reqs = requests(100, '/dev?site=freight-depot&state=t0', '/dev');
+    const match = matchRun({ ...run(reqs), invocations: eventsFor(reqs).map(fromWorkersLog) });
+    const route = { ...routeWith(reqs, match), expected: 94, problems: { [RESOURCE_LIMIT]: 5, 'not t0': 1 } };
+    assert.match(decide({ ...connected, routes: [route], cpuComplete: true }), /Rule 3/);
+  });
+
   it('puts the connection and the fixtures before any CPU verdict', () => {
     assert.match(decide({ connection: 'pending', fixtures: 'empty', routes: [], cpuComplete: false }), /Rule 2/);
     assert.match(decide({ connection: 'fails', fixtures: 'empty', routes: [], cpuComplete: false }), /Rule 1/);
@@ -335,6 +398,62 @@ describe('collectCpu', () => {
     assert.equal(result.complete, true);
     assert.equal(result.source, 'wrangler tail');
     assert.match(result.notes.join(' '), /3 of 10/);
+  });
+
+  /** A `wrangler tail` event for one request. */
+  const tailEvent = (r, outcome) => ({
+    scriptName: SCRIPT,
+    eventTimestamp: r.at + 50,
+    cpuTime: 3,
+    wallTime: 20,
+    outcome,
+    event: { request: { url: `${BASE}${r.path}`, headers: { 'cf-ray': `${r.rayId}-SEA` } } },
+  });
+  /** Three /dev requests; the last one was cut off with Error 1102. */
+  const cutOffRun = () =>
+    requests(3, '/dev?site=freight-depot&state=t0', '/dev').map((r, i) => ({ ...r, problem: i === 2 ? RESOURCE_LIMIT : null }));
+
+  it("keeps a cut-off's cause from the tail when Workers Logs is the source chosen for CPU", async () => {
+    const reqs = cutOffRun();
+    const result = await collectCpu({
+      run: run(reqs),
+      // Workers Logs covers the two answered requests; only the tail has the cut-off, as exceededMemory.
+      readLogs: async () => ({ invocations: eventsFor(reqs.slice(0, 2)).map(fromWorkersLog) }),
+      readTail: () => ({ invocations: [tailEvent(reqs[2], 'exceededMemory')].map(fromTail) }),
+      polls: 1,
+      wait: noWait,
+    });
+    assert.equal(result.source, 'Workers Logs');
+    const cpu = summariseRoute(reqs, result.match.matches, result.causeMatches);
+    assert.deepEqual(cpu.cutOffs, { cpu: 0, memory: 1, unconfirmed: 0 });
+    const route = { key: '/dev', requests: 3, expected: 2, problems: { [RESOURCE_LIMIT]: 1 }, cpu };
+    assert.match(decide({ connection: 'passes', fixtures: 'loaded', routes: [route], cpuComplete: false }), /^\*\*Cut off: memory\.\*\*/);
+  });
+
+  it("leaves a cut-off's cause unconfirmed when the sources disagree", async () => {
+    const reqs = cutOffRun();
+    const logged = eventsFor(reqs.slice(0, 2)).concat(logEvent({ ray: reqs[2].rayId, path: reqs[2].path, at: reqs[2].at + 50, outcome: 'exceededCpu' }));
+    const result = await collectCpu({
+      run: run(reqs),
+      // Workers Logs has the cut-off as exceededCpu; the tail has the same request as exceededMemory.
+      readLogs: async () => ({ invocations: logged.slice(1).map(fromWorkersLog) }),
+      readTail: () => ({ invocations: [tailEvent(reqs[2], 'exceededMemory')].map(fromTail) }),
+      polls: 1,
+      wait: noWait,
+    });
+    assert.deepEqual(summariseRoute(reqs, result.match.matches, result.causeMatches).cutOffs, { cpu: 0, memory: 0, unconfirmed: 1 });
+  });
+
+  it('ignores a source with no outcome for a cut-off, and an outcome of unknown', async () => {
+    const reqs = cutOffRun();
+    const result = await collectCpu({
+      run: run(reqs),
+      readLogs: async () => ({ invocations: [logEvent({ ray: reqs[2].rayId, path: reqs[2].path, at: reqs[2].at + 50, outcome: 'exceededCpu' })].map(fromWorkersLog) }),
+      readTail: () => ({ invocations: [tailEvent(reqs[2], undefined)].map(fromTail) }),
+      polls: 1,
+      wait: noWait,
+    });
+    assert.deepEqual(summariseRoute(reqs, result.match.matches, result.causeMatches).cutOffs, { cpu: 1, memory: 0, unconfirmed: 0 });
   });
 
   it('calls zero requests incomplete, not complete', async () => {
@@ -607,5 +726,105 @@ describe('termsPageProblem', () => {
     assert.match(termsPageProblem(page(article(swapped)), markdown), /out of order/);
     const older = markdown.replace(/^Version `[^`]+`/m, 'Version `provisional-0.1`');
     assert.match(termsPageProblem(page(article(older)), markdown), /not version/);
+  });
+});
+
+describe('httpProblem', () => {
+  const cloudflarePage =
+    '<html><head><title>Worker exceeded resource limits</title><script>window._cf_chl = 1;</script></head><body>' +
+    '<h1><span class="cf-error-type">Error</span> <span class="cf-error-code">1102</span></h1>' +
+    '<h2 class="cf-subheadline">Worker exceeded resource limits</h2><p>Ray ID: a6551102eb85fd25</p></body></html>';
+
+  it("names a request Cloudflare cut off (Error 1102), in each of Cloudflare's forms", () => {
+    assert.equal(httpProblem(503, 'error code: 1102'), RESOURCE_LIMIT);
+    assert.equal(httpProblem(503, 'error code: 1102\n'), RESOURCE_LIMIT);
+    assert.equal(httpProblem(503, cloudflarePage), RESOURCE_LIMIT);
+    assert.equal(httpProblem(503, '<span class="cf-error-code">1102</span>'), RESOURCE_LIMIT);
+    assert.equal(httpProblem(503, '<h2 class="cf-subheadline">Worker  exceeded <!-- -->resource limits</h2>'), RESOURCE_LIMIT);
+  });
+
+  it('keeps every other answer as its status, the code or the words outside rendered markup included', () => {
+    assert.equal(httpProblem(503, 'Service Unavailable'), 'HTTP 503');
+    assert.equal(httpProblem(503, null), 'HTTP 503');
+    assert.equal(httpProblem(500, 'error code: 1102'), 'HTTP 500');
+    assert.equal(httpProblem(500, cloudflarePage), 'HTTP 500');
+    assert.equal(httpProblem(503, 'Service unavailable. Support reference: 1102'), 'HTTP 503');
+    assert.equal(httpProblem(503, 'Ray ID: a6551102eb85fd25'), 'HTTP 503');
+    assert.equal(httpProblem(503, 'error code: 1102 (see support reference 7)'), 'HTTP 503');
+    const maintenance = (extra) => `<html><body><h1>Down for maintenance</h1>${extra}</body></html>`;
+    assert.equal(httpProblem(503, maintenance('<script>log("Worker exceeded resource limits")</script>')), 'HTTP 503');
+    assert.equal(httpProblem(503, maintenance('<!-- <h2>Worker exceeded resource limits</h2> -->')), 'HTTP 503');
+    assert.equal(httpProblem(503, maintenance('<!-- <span class="cf-error-code">1102</span> -->')), 'HTTP 503');
+    assert.equal(httpProblem(503, maintenance('<template><h2>Worker exceeded resource limits</h2></template>')), 'HTTP 503');
+    assert.equal(httpProblem(503, maintenance('<p>Worker exceeded resource limits</p>')), 'HTTP 503');
+    assert.equal(httpProblem(503, maintenance('<section hidden><h2>Worker exceeded resource limits</h2></section>')), 'HTTP 503');
+    assert.equal(httpProblem(503, maintenance('<div hidden=""><div><span class="cf-error-code">1102</span></div></div>')), 'HTTP 503');
+  });
+});
+
+describe('the place routes since M6–M8', () => {
+  const fixture = JSON.parse(readFileSync(new URL('../../packages/fixtures/states/freight-depot.t3.json', import.meta.url), 'utf8'));
+  const names = ['1114 Hays Street', '1116 Hays Street', "Gaskell's Lunch Counter", 'The Freight Depot', 'The Hoefer bench', 'The corner shop'];
+  const expected = {
+    slug: 'freight-depot',
+    claimIds: fixture.claims.map((claimState) => claimState.claim.id).sort(),
+    recordIds: fixture.records.map((record) => record.id).sort(),
+  };
+  /** What GET /api/sites/freight-depot answers: the public state plus its discovery entry. */
+  const answer = () => ({
+    ...fixture,
+    site: { id: 'site-freight-depot', slug: 'freight-depot', name: 'The Freight Depot' },
+    records: fixture.records.map((record) => ({ ...record, text: record.text?.replace(/\d+/g, '█') })),
+  });
+
+  it('passes the list by names, whatever the public slugs and order', () => {
+    const sites = [...names].reverse().map((name, i) => ({ id: `site-${i}`, slug: `public-${i}`, name }));
+    assert.equal(sitesListProblem({ sites }, names), null);
+  });
+
+  it('fails a list with a place missing or added, or no list', () => {
+    const sites = names.map((name) => ({ name }));
+    assert.match(sitesListProblem({ sites: sites.slice(1) }, names), /^places /);
+    assert.match(sitesListProblem({ sites: [...sites, { name: 'Somewhere else' }] }, names), /Somewhere else/);
+    assert.equal(sitesListProblem({ error: 'Site not found.' }, names), 'no list of places');
+  });
+
+  it('passes the place with masked text and a field the hosted rows still have', () => {
+    const stale = answer();
+    stale.claims[0] = { ...stale.claims[0], contested: true };
+    assert.equal(placeProblem(stale, expected), null);
+  });
+
+  it('fails another place, a missing claim or a missing record', () => {
+    assert.equal(placeProblem({ ...answer(), site: { slug: 'corner-shop' } }, expected), 'not freight-depot');
+    assert.equal(placeProblem({ ...answer(), claims: answer().claims.slice(1) }, expected), 'claims differ from the fixture');
+    assert.equal(placeProblem({ ...answer(), records: answer().records.slice(1) }, expected), 'records differ from the fixture');
+    assert.equal(placeProblem({ error: 'Site not found.' }, expected), 'not freight-depot');
+  });
+
+  it("passes a place's page by its <h1>, apostrophes and React separators included", () => {
+    const payload = `<script>self.__next_f.push([1,${JSON.stringify("<h1>Gaskell's Lunch Counter</h1>")}])</script>`;
+    assert.equal(sitePageProblem(`<header><h1>Gaskell&#x27;s <!-- -->Lunch Counter</h1></header>${payload}`, "Gaskell's Lunch Counter"), null);
+    assert.equal(sitePageProblem(`<h1 class="title">The Freight Depot</h1>`, 'The Freight Depot'), null);
+    const notHidden = '<div class="hidden" aria-hidden="true" data-hidden><input hidden><h1>The Freight Depot</h1></div>';
+    assert.equal(sitePageProblem(notHidden, 'The Freight Depot'), null);
+  });
+
+  it('fails a page whose heading is something else, even with the name in a link or the script payload', () => {
+    const payload = `<script>self.__next_f.push([1,${JSON.stringify('<h1>The Freight Depot</h1>')}])</script>`;
+    const notFound = `<h1>Page not found</h1><nav><a href="/sites/freight-depot">The Freight Depot</a></nav>${payload}`;
+    assert.equal(sitePageProblem(notFound, 'The Freight Depot'), 'headed "Page not found", not The Freight Depot');
+    assert.equal(sitePageProblem(`<p>The Freight Depot</p>${payload}`, 'The Freight Depot'), 'no page heading');
+    assert.match(sitePageProblem('<h1>The Freight Depot, and more</h1>', 'The Freight Depot'), /^headed/);
+    assert.equal(
+      sitePageProblem('<h1>Page not found</h1><!-- <h1>The Freight Depot</h1> -->', 'The Freight Depot'),
+      'headed "Page not found", not The Freight Depot',
+    );
+    assert.equal(sitePageProblem('<template><h1>The Freight Depot</h1></template>', 'The Freight Depot'), 'no page heading');
+    assert.equal(
+      sitePageProblem('<h1>Page not found</h1><div hidden><div><p>x</p></div><h1>The Freight Depot</h1></div>', 'The Freight Depot'),
+      'headed "Page not found", not The Freight Depot',
+    );
+    assert.equal(sitePageProblem('<section HIDDEN="until-found"><h1>The Freight Depot</h1></section>', 'The Freight Depot'), 'no page heading');
   });
 });
