@@ -3,6 +3,8 @@
 // page check and the report. No network and no files, so lib.test.mjs can test
 // them (`node --test .github/p4-test-worker/lib.test.mjs`). TEMPORARY, like check.mjs.
 
+import { isDeepStrictEqual } from 'node:util';
+
 /** The proposal's target for a route's p99 CPU after its first request: headroom below Free's 10 ms. */
 export const CPU_TARGET_MS = 8;
 
@@ -121,11 +123,42 @@ export function isComplete(match, requests) {
   return requests.length > 0 && match.matches.size === requests.length;
 }
 
-/** One route's CPU, or `complete: false` when any of its requests has no record. */
-export function summariseRoute(requests, matches) {
+/**
+ * The cause of each request Cloudflare cut off (Error 1102), from its own
+ * Ray-ID match in each source that has one (Workers Logs, `wrangler tail`):
+ * `exceededCpu` or `exceededMemory` when every source with an outcome for it
+ * says the same, unconfirmed when none does or they disagree. Counted request
+ * by request, so a cause found for a cut-off stands even when other requests
+ * on the route have no record, and whichever source was chosen for CPU.
+ *
+ * @param {object[]} requests
+ * @param {Map<object, { outcome?: string }>[]} sources  each source's request → invocation map
+ */
+export function cutOffCauses(requests, sources) {
+  const causes = { cpu: 0, memory: 0, unconfirmed: 0 };
+  for (const request of requests) {
+    if (request.problem !== RESOURCE_LIMIT) continue;
+    const outcomes = new Set(
+      sources.map((matches) => matches.get(request)?.outcome).filter((outcome) => outcome && outcome !== 'unknown'),
+    );
+    const [outcome] = outcomes.size === 1 ? outcomes : [];
+    if (outcome === 'exceededCpu') causes.cpu += 1;
+    else if (outcome === 'exceededMemory') causes.memory += 1;
+    else causes.unconfirmed += 1;
+  }
+  return causes;
+}
+
+/**
+ * One route's CPU, or `complete: false` when any of its requests has no
+ * record. The causes of its cut-offs are there either way, from every source
+ * (`causeSources`, by default the chosen one); the p99 needs every request's
+ * record in the chosen source.
+ */
+export function summariseRoute(requests, matches, causeSources = [matches]) {
   const matched = requests.filter((request) => matches.has(request));
   const complete = requests.length > 0 && matched.length === requests.length;
-  const base = { requests: requests.length, matched: matched.length, complete };
+  const base = { requests: requests.length, matched: matched.length, complete, cutOffs: cutOffCauses(requests, causeSources) };
   if (!complete) return base;
 
   const [first, ...rest] = requests; // In the order they were sent.
@@ -241,7 +274,10 @@ export async function queryWorkersLogs({ fetchImpl, apiBase, account, token, scr
  * CPU for this run's requests: Workers Logs first, polled while they arrive,
  * then `wrangler tail` if the logs can't account for every request.
  *
- * @returns {{ source: string | null, match: ReturnType<typeof matchRun> | null, complete: boolean, notes: string[] }}
+ * `causeMatches` holds every source's request → invocation map, for the
+ * causes of cut-offs (`cutOffCauses`); CPU uses only the chosen `match`.
+ *
+ * @returns {{ source: string | null, match: ReturnType<typeof matchRun> | null, complete: boolean, notes: string[], causeMatches: Map<object, any>[] }}
  */
 export async function collectCpu({ readLogs, readTail, run, polls = 12, wait }) {
   const result = await collectFrom({ readLogs, readTail, run, polls, wait });
@@ -257,6 +293,9 @@ export async function collectCpu({ readLogs, readTail, run, polls = 12, wait }) 
 async function collectFrom({ readLogs, readTail, run, polls, wait }) {
   const notes = [];
   let best = null;
+  // Every source's matches, kept for the causes of cut-offs: one source is
+  // chosen for CPU, but either can hold a cut-off's outcome.
+  const causeMatches = [];
 
   for (let poll = 0; poll < polls; poll += 1) {
     const logs = await readLogs();
@@ -267,11 +306,12 @@ async function collectFrom({ readLogs, readTail, run, polls, wait }) {
     const match = matchRun({ ...run, invocations: logs.invocations });
     best = { source: 'Workers Logs', match };
     if (isComplete(match, run.requests)) {
-      return { ...best, complete: true, notes };
+      return { ...best, complete: true, notes, causeMatches: [match.matches] };
     }
     if (poll < polls - 1) await wait();
   }
   if (best) {
+    causeMatches.push(best.match.matches);
     notes.push(`Workers Logs: ${best.match.matches.size} of ${run.requests.length} requests found`);
   }
 
@@ -279,13 +319,14 @@ async function collectFrom({ readLogs, readTail, run, polls, wait }) {
   if (tail.problem) notes.push(tail.problem);
   else {
     const match = matchRun({ ...run, invocations: tail.invocations });
+    causeMatches.push(match.matches);
     if (isComplete(match, run.requests)) {
-      return { source: 'wrangler tail', match, complete: true, notes };
+      return { source: 'wrangler tail', match, complete: true, notes, causeMatches };
     }
     notes.push(`wrangler tail: ${match.matches.size} of ${run.requests.length} requests found`);
     if (!best || match.matches.size > best.match.matches.size) best = { source: 'wrangler tail', match };
   }
-  return { source: best?.source ?? null, match: best?.match ?? null, complete: false, notes };
+  return { source: best?.source ?? null, match: best?.match ?? null, complete: false, notes, causeMatches };
 }
 
 // ---------------------------------------------------------------------------
@@ -342,6 +383,152 @@ export function verifyFull(connectionString) {
 
 // ---------------------------------------------------------------------------
 // Response checks
+
+/**
+ * What Cloudflare sends when it cuts a request off: Error 1102, "Worker
+ * exceeded resource limits", for going over the CPU or the memory limit. It
+ * is a CPU (or memory) result, not a wrong answer from the app, so the
+ * decision rule counts it apart from the other problems.
+ */
+export const RESOURCE_LIMIT = 'Error 1102 (over the CPU or memory limit)';
+
+const VOID_ELEMENTS = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr']);
+
+/** Whether an opening tag has the `hidden` attribute (any value), outside its attribute values. */
+function hasHidden(tag) {
+  return /\shidden(?=[\s=/>])/i.test(tag.replace(/"[^"]*"|'[^']*'/g, '""'));
+}
+
+/**
+ * The markup a browser shows: without scripts, styles, templates and
+ * comments, and without any element that has the `hidden` attribute, with
+ * everything inside it. Each of those can hold any text without it being
+ * shown.
+ *
+ * One limit: React streams content that resolves late (a Suspense boundary,
+ * a `loading.tsx`) inside `<div hidden>` and moves it with a script, so that
+ * content counts as hidden here. The app has neither today, so its pages
+ * render inline. If one is added, the place's heading reads as missing, and
+ * the run says Rule 3 rather than passing a page it can't see.
+ *
+ * @param {string} html
+ */
+function renderedMarkup(html) {
+  const markup = html.replace(/<(script|style|template)\b[\s\S]*?<\/\1\s*>/gi, ' ').replace(/<!--[\s\S]*?-->/g, '');
+  const tags = /<(\/?)([a-z][a-z0-9-]*)\b[^>]*>/gi;
+  let shown = '';
+  let from = 0;
+  let hidden = null; // { name, depth } while inside a hidden element
+  for (const match of markup.matchAll(tags)) {
+    const [tag, slash, rawName] = match;
+    const name = rawName.toLowerCase();
+    // As in HTML, only void elements close themselves; a `/>` on any other tag doesn't.
+    const selfClosing = VOID_ELEMENTS.has(name);
+    if (hidden) {
+      if (name !== hidden.name || selfClosing) continue;
+      hidden.depth += slash ? -1 : 1;
+      if (hidden.depth === 0) {
+        hidden = null;
+        from = match.index + tag.length;
+      }
+    } else if (!slash && hasHidden(tag)) {
+      shown += markup.slice(from, match.index);
+      from = match.index + tag.length;
+      if (!selfClosing) hidden = { name, depth: 1 };
+    }
+  }
+  // A hidden element that never closes hides the rest.
+  return hidden ? shown : shown + markup.slice(from);
+}
+
+/**
+ * The visible text of each rendered heading of the given levels.
+ *
+ * @param {string} html
+ * @param {string} levels  e.g. 'h1' or 'h[1-6]'
+ */
+function headingTexts(html, levels) {
+  const pattern = new RegExp(`<(${levels})\\b[^>]*>([\\s\\S]*?)</\\1\\s*>`, 'gi');
+  return [...renderedMarkup(html).matchAll(pattern)].map((match) => pageText(match[2]));
+}
+
+/**
+ * The problem to record for a response that isn't HTTP 200.
+ *
+ * Only Cloudflare's own forms of Error 1102 count, because a cut-off can
+ * decide the run without Workers Logs: a body that is just `error code: 1102`,
+ * or an error page whose rendered markup has the code field
+ * (`<span class="cf-error-code">1102</span>`) or a heading that reads "Worker
+ * exceeded resource limits". The digits or the words anywhere else, such as
+ * in a support reference, a Ray ID, a script or a comment, don't.
+ *
+ * @param {number} status
+ * @param {string | null} body  the response's text, if it could be read
+ */
+export function httpProblem(status, body) {
+  const text = body ?? '';
+  const cutOff =
+    /^\s*error code:\s*1102\s*$/i.test(text) ||
+    /<[a-z][^>]*\bclass="[^"]*\bcf-error-code\b[^"]*"[^>]*>\s*1102\s*</i.test(renderedMarkup(text)) ||
+    headingTexts(text, 'h[1-6]').some((heading) => /^worker exceeded resource limits$/i.test(heading));
+  return status === 503 && cutOff ? RESOURCE_LIMIT : `HTTP ${status}`;
+}
+
+/**
+ * What's wrong with GET /api/sites, or null.
+ *
+ * Since M6–M8 the API gives each place its public slug and id
+ * (`publicSiteIdentity` in packages/read-model/src/discovery.ts), so the
+ * fixtures' slugs no longer match. The names stay the read model's, so they
+ * are what this compares: one entry per fixture place, no more, no fewer.
+ *
+ * @param {any} body
+ * @param {string[]} names  the fixture places' names, sorted
+ */
+export function sitesListProblem(body, names) {
+  const got = Array.isArray(body?.sites) ? body.sites.map((site) => site?.name).sort() : null;
+  if (isDeepStrictEqual(got, names)) return null;
+  return got ? `places ${got.join('; ')}` : 'no list of places';
+}
+
+/**
+ * What's wrong with GET /api/sites/{slug} at t3, or null.
+ *
+ * The API answers with the place's public state (addresses masked, the site
+ * reduced to what may be shown) plus its discovery entry, and the hosted rows
+ * can predate a contract change to some field. So this compares what all of
+ * those keep: which place it is, which claims it has and which records.
+ *
+ * @param {any} body
+ * @param {{ slug: string, claimIds: string[], recordIds: string[] }} expected  ids sorted
+ */
+export function placeProblem(body, { slug, claimIds, recordIds }) {
+  if (body?.site?.slug !== slug) return `not ${slug}`;
+  const ids = (list, pick) => (Array.isArray(list) ? list.map(pick).sort() : null);
+  if (!isDeepStrictEqual(ids(body.claims, (claimState) => claimState?.claim?.id), claimIds)) {
+    return 'claims differ from the fixture';
+  }
+  if (!isDeepStrictEqual(ids(body.records, (record) => record?.id), recordIds)) {
+    return 'records differ from the fixture';
+  }
+  return null;
+}
+
+/**
+ * What's wrong with a place's page (/sites/{slug}), or null. The article's
+ * `<h1>` is the place's name (SiteHeader), so one of the page's rendered
+ * `<h1>`s has to read exactly that. The name anywhere else, such as in a link,
+ * a comment or a script on an error page, doesn't count: an error page is
+ * much cheaper to serve than the article this route measures.
+ *
+ * @param {string} html
+ * @param {string} siteName
+ */
+export function sitePageProblem(html, siteName) {
+  const headings = headingTexts(html, 'h1');
+  if (headings.includes(siteName)) return null;
+  return headings.length ? `headed "${headings[0]}", not ${siteName}` : 'no page heading';
+}
 
 /**
  * What's wrong with a /dev page for freight-depot at state t{i}, or null.
@@ -489,8 +676,34 @@ export function decide({ connection, fixtures, routes, cpuComplete }) {
   if (routes.length === 0 || routes.some((r) => r.requests === 0)) {
     return '**Not decided: no routes measured.** The connection and the fixtures are ready, but no route was requested, so nothing about hosting follows from this run.';
   }
-  if (routes.some((r) => r.expected !== r.requests)) {
+  const cutOff = (r) => r.problems?.[RESOURCE_LIMIT] ?? 0;
+  if (routes.some((r) => r.expected + cutOff(r) !== r.requests)) {
     return '**Rule 3.** A route returned unexpected responses. Diagnose and retest before P7.';
+  }
+  // A request Cloudflare cut off decides the run on its own, even when the CPU
+  // records are incomplete. But Error 1102 means the CPU limit or the memory
+  // limit (proposal, section 2), and only each request's own invocation says
+  // which, whether Workers Logs or the tail supplied it. Free and Paid both
+  // allow 128 MB, so Paid only answers CPU.
+  const cutOffRoutes = routes.filter((r) => cutOff(r) > 0);
+  if (cutOffRoutes.length) {
+    const total = cutOffRoutes.reduce((sum, r) => sum + cutOff(r), 0);
+    const names = cutOffRoutes.map((r) => r.label ?? `\`${r.key}\``).join(', ');
+    const causes = { cpu: 0, memory: 0, unconfirmed: 0 };
+    for (const r of cutOffRoutes) {
+      const found = r.cpu?.cutOffs ?? { cpu: 0, memory: 0, unconfirmed: cutOff(r) };
+      for (const cause of Object.keys(causes)) causes[cause] += found[cause];
+    }
+    const cut = `Cloudflare cut off ${total} ${total === 1 ? 'request' : 'requests'} with Error 1102 on ${names}: the Worker went over its CPU limit or its memory limit.`;
+    const byCause = `By each one's matched invocation: ${causes.cpu} \`exceededCpu\`, ${causes.memory} \`exceededMemory\`, ${causes.unconfirmed} with no confirmed cause.`;
+    if (causes.cpu === total) {
+      return `**Rule 5.** ${cut} ${byCause} Optimise or prebuild the route and retest, or choose Workers Paid.`;
+    }
+    if (causes.memory === total) {
+      return `**Cut off: memory.** ${cut} ${byCause} Reduce the route's memory use and retest: Free and Paid both allow 128 MB, so Workers Paid doesn't fix it.`;
+    }
+    const label = causes.unconfirmed === total ? 'cause not confirmed' : 'causes mixed or not all confirmed';
+    return `**Cut off: ${label}.** ${cut} ${byCause} Before choosing a fix: \`exceededCpu\` is Rule 5 (optimise or prebuild the route and retest, or choose Workers Paid); \`exceededMemory\` means reducing the route's memory use, because Free and Paid both allow 128 MB; for a cut-off with no confirmed cause, find its invocation in Workers Logs first.`;
   }
   if (!cpuComplete || routes.some((r) => !r.cpu?.complete || r.cpu.rest === 0)) {
     return '**Not decided: CPU incomplete.** The responses are right, but CPU time is missing for some requests, so no hosting decision follows from this run. See the CPU line above, then rerun, or read Workers Logs in the dashboard for the window above.';
