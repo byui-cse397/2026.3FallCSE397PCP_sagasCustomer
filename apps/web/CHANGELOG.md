@@ -15,6 +15,12 @@ conflict on a later pull.
 
 - What works now, in a sentence a visitor would understand. (#pull request number, who)
 ```
+## 2026-12-07
+
+- M5 makes the searchable place list easier to reach on a phone and gives map pins touch feedback. (#101, Sam)
+- The map, list and place pages use Hays Shoe Repair and Hays Bakery, with numbered labels for places that share a public name. (#101, Sam)
+- Boise map and place requests reuse neighbourhood discovery for each loaded state. (#101, Sam)
+
 ## 2026-12-03
 
 - Choosing a pin or a place in the list opens that place's page, and Back to map returns to the same spot. (#89, Sam)
