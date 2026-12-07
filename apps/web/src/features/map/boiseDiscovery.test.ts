@@ -15,8 +15,29 @@ import {
   discoverSites,
   displayPositions,
   pointPosition,
+  publicSiteIdentities,
 } from "@sagas/read-model/discovery";
 import { filterSites } from "./siteDiscovery";
+
+it("numbers equal public names by public slug regardless of input order", () => {
+  const sites = [
+    { id: "c", slug: "third", name: "Hays Bakery" },
+    { id: "a", slug: "another", name: "Hays Bakery" },
+    { id: "unique", slug: "unique", name: "Unique Place" },
+    { id: "site-hays-1116", slug: "hays-1116", name: "1116 Hays Street" },
+  ];
+  const names = {
+    another: "Hays Bakery (1)",
+    bakery: "Hays Bakery (2)",
+    third: "Hays Bakery (3)",
+    unique: "Unique Place",
+  };
+  for (const order of [sites, [...sites].reverse()]) {
+    expect(Object.fromEntries(
+      publicSiteIdentities(order).map(({ slug, name }) => [slug, name]),
+    )).toEqual(names);
+  }
+});
 
 const square = [
   [0, 0],
@@ -210,8 +231,10 @@ describe("neighbourhood discovery", () => {
       integrityInvitation: "",
     }));
     expect(filterSites("VasiLE'S", rows).map(({ site }) => site.slug)).toEqual(["shoe-repair"]);
-    expect(filterSites("1114 Hays", rows).map(({ site }) => site.slug)).toEqual(["shoe-repair"]);
-    expect(filterSites("1116", rows).map(({ site }) => site.slug)).toEqual(["bakery"]);
+    expect(filterSites("1114 Hays", rows)).toEqual([]);
+    expect(filterSites("Hays Shoe Repair", rows).map(({ site }) => site.slug)).toEqual(["shoe-repair"]);
+    expect(filterSites("1116", rows)).toEqual([]);
+    expect(filterSites("Hays Bakery", rows).map(({ site }) => site.slug)).toEqual(["bakery"]);
     expect(filterSites("Boise, Idaho", rows)).toEqual([]);
   });
 

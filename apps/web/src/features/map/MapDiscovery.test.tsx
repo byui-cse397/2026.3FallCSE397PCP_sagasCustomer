@@ -3,7 +3,7 @@ import { act, StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { loadWorld } from '@sagas/fixtures/acceptance';
+import { loadSiteState, loadWorld } from '@sagas/fixtures/acceptance';
 
 import type { Viewport } from './siteDiscovery';
 import { BackToMap } from './BackToMap';
@@ -125,7 +125,14 @@ vi.mock('mapbox-gl', () => ({
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
-const sites = summariseSites(loadWorld('t3'));
+function fixtureSites(state: 't0' | 't1' | 't2' | 't3') {
+  return summariseSites(
+    loadWorld(state).map(({ site }) => site),
+    (slug) => loadSiteState(slug, state).integrity,
+  );
+}
+
+const sites = fixtureSites('t3');
 const first = sites.find(({ site }) => site.slug === 'corner-shop');
 if (!first) throw new Error('Missing Corner Shop fixture');
 
@@ -210,6 +217,34 @@ function mountNarrative() {
 }
 
 describe('map discovery', () => {
+  it.each([undefined, 'test-token'])('finds the bakery and restores the list visit (token %s)', async (token) => {
+    show(token);
+    const shortcut = [...page.querySelectorAll('button')].find(
+      (button) => button.textContent.trim() === 'Find a place in the list',
+    );
+    if (token) {
+      expect(shortcut).toBeDefined();
+      act(() => shortcut?.click());
+      expect(document.activeElement?.textContent.trim()).toBe('Place list');
+    } else {
+      expect(shortcut).toBeUndefined();
+    }
+    search('Hays Bak');
+    expect(listed()).toEqual(['/sites/bakery']);
+    if (token) {
+      expect(pinned()).toHaveLength(1);
+      expect(pinned()[0]?.getAttribute('aria-label')).toMatch(/^View Hays Bakery,/);
+    }
+    const link = page.querySelector<HTMLAnchorElement>('nav a');
+    if (!link) throw new Error('Missing bakery link');
+    expect(link.textContent).toContain('Hays Bakery');
+    activate(link);
+    remount(token);
+    await new Promise(requestAnimationFrame);
+    expect(listed()).toEqual(['/sites/bakery']);
+    expect(document.activeElement?.getAttribute('href')).toBe('/sites/bakery');
+  });
+
   it('focuses the mounted pin when returning before the map has been moved', async () => {
     stageDiscoveryVisit({
       version: 1,
@@ -772,7 +807,7 @@ describe('map discovery', () => {
   it.each(['t0', 't1', 't2', 't3'] as const)(
     'fits and pins all mapped fixtures at %s',
     (state) => {
-      const entries = summariseSites(loadWorld(state));
+      const entries = fixtureSites(state);
       show('test-token', entries);
       expect(pinned().map((pin) => pin.getAttribute('href'))).toEqual(listed());
       expect(pinned()).toHaveLength(entries.length);

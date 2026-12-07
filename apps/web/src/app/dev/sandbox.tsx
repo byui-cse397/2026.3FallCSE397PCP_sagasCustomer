@@ -48,9 +48,10 @@ export function DevSandbox({
 
   const state = getSiteState(entry?.internalSlug ?? DEFAULT_SITE, stateId);
   const sites = summariseSites(
-    listSites(stateId).map((site) => ({ site, integrity: getSiteState(site.slug, stateId).integrity })),
+    listSites(stateId),
+    (slug) => getSiteState(slug, stateId).integrity,
   );
-  const neighbourhood = sites.find(({ site }) => site.slug === slug)?.site.neighbourhood?.name;
+  const site = sites.find(({ site }) => site.slug === slug)?.site;
   const cases = ACCEPTANCE_CRITERIA.filter((c) => c.stateId === stateId && c.site === entry?.key);
   const stateIndex = FIXTURE_STATES.indexOf(stateId);
   const previousState = stateIndex > 0 ? FIXTURE_STATES[stateIndex - 1] : undefined;
@@ -72,7 +73,7 @@ export function DevSandbox({
                 s.slug === slug ? 'rounded border px-2 py-1 font-semibold' : 'rounded border px-2 py-1'
               }
             >
-              {s.name}
+              {sites.find(({ site }) => site.slug === s.slug)?.site.name ?? s.name}
             </Link>
           ))}
         </nav>
@@ -130,7 +131,7 @@ export function DevSandbox({
       <section className="space-y-2">
         <h2 className="text-sm font-semibold uppercase tracking-wide">Article</h2>
         <div className="border p-4">
-          <ArticleView state={publicNarrativeState(state)} neighbourhood={neighbourhood} />
+          <ArticleView state={publicNarrativeState(state, site?.name)} neighbourhood={site?.neighbourhood?.name} />
         </div>
       </section>
 

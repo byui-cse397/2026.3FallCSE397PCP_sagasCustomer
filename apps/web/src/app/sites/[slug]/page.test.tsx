@@ -50,9 +50,9 @@ describe('site route', () => {
       expect(html).toContain(`<p>${site.neighbourhood?.name}</p>`);
       expect(html).not.toMatch(/"capturedLocation"|"coordinates"|coordinatePrecision/);
       if (fixture.site.address) {
-        const withoutApprovedNames = html.replaceAll(/111[46] Hays Street/g, '');
-        expect(withoutApprovedNames).not.toContain(fixture.site.address);
+        expect(html).not.toContain(fixture.site.address);
       }
+      expect(heading).not.toMatch(/111[46] Hays Street/);
     },
   );
 

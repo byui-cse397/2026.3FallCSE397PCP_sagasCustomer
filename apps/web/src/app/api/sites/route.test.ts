@@ -74,10 +74,10 @@ describe("public site responses", () => {
     expect(json).not.toMatch(/coordinatePrecision|"address"|"coordinates"/);
     const { sites } = JSON.parse(json) as { sites: DiscoverySite[] };
     expect(sites.find(({ slug }) => slug === "shoe-repair")).toMatchObject({
-      name: "1114 Hays Street", id: "site-shoe-repair",
+      name: "Hays Shoe Repair", id: "site-shoe-repair",
     });
     expect(sites.find(({ slug }) => slug === "bakery")).toMatchObject({
-      name: "1116 Hays Street", id: "site-bakery",
+      name: "Hays Bakery", id: "site-bakery",
     });
     const response = await detail(
       new Request("https://example.test/api/sites/hays-1114"),

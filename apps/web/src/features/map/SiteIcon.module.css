@@ -73,6 +73,14 @@
   outline-offset: 2px;
   box-shadow: 0 0 0 2px theme('colors.brand.paper');
 }
+
+a.icon:active {
+  z-index: 2;
+  color: theme('colors.brand.paper');
+  background: theme('colors.brand.ink');
+  border-color: theme('colors.brand.ink');
+}
+
 .icon[hidden] {
   display: none;
 }
