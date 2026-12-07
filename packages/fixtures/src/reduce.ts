@@ -91,7 +91,7 @@ function apply(acc: Accumulator, ev: ContributionEvent): void {
   switch (ev.kind) {
     case 'site_created':
       acc.site = {
-        id: ev.siteId, slug: ev.slug, name: ev.name, aka: ev.aka,
+        id: ev.siteId, slug: ev.slug, name: ev.name, type: ev.type, aka: ev.aka,
         coordinates: ev.coordinates, address: ev.address, city: ev.city,
         coordinatePrecision: 'approximate',
       };
@@ -158,9 +158,17 @@ function apply(acc: Accumulator, ev: ContributionEvent): void {
     case 'passover_recorded':
       acc.passovers.push({
         id: ev.passoverId, claimId: ev.claimId, contributorId: ev.actorId,
-        kind: ev.passoverKind, createdAt: ev.at,
+        kind: ev.passoverKind, createdAt: ev.at, sessionId: ev.sessionId, step: ev.step,
       });
       return;
+
+    case 'passover_undone': {
+      const undone = acc.passovers.find((p) => p.id === ev.passoverId);
+      if (!undone) throw new Error(`${ev.id}: no passover ${ev.passoverId} to undo`);
+      if (undone.contributorId !== ev.actorId) throw new Error(`${ev.id}: only the reader who left a passover can undo it`);
+      undone.undoneAt = ev.at;
+      return;
+    }
 
     case 'translation_submitted': {
       acc.translations.push({
@@ -310,7 +318,7 @@ function buildClaimState(
   const independentRecordCount = independentRecords.size;
 
   const passover: Record<PassoverKind, number> = { sounds_right: 0, dont_know: 0, dont_care: 0 };
-  for (const p of acc.passovers) if (p.claimId === claim.id) passover[p.kind]++;
+  for (const p of acc.passovers) if (p.claimId === claim.id && !p.undoneAt) passover[p.kind]++;
 
   // A claim's details are whatever other claims point at in it. The same words in the
   // same place are one detail.
@@ -411,7 +419,7 @@ function buildStandings(claimStates: ClaimState[], acc: Accumulator): Contributo
       ).length,
       disputesRaised: theirDisputes.length,
       disputesRaisedWithAlternative: theirDisputes.filter((d) => d.target.details.length > 0).length,
-      soundsRightGiven: acc.passovers.filter((p) => p.contributorId === c.id && p.kind === 'sounds_right').length,
+      soundsRightGiven: acc.passovers.filter((p) => p.contributorId === c.id && p.kind === 'sounds_right' && !p.undoneAt).length,
       translationsContributed: acc.translations.filter((t) => t.contributorId === c.id).length,
       transcriptsContributed: acc.transcripts.filter((t) => t.contributorId === c.id).length,
       flagsRaised: acc.flags.filter((f) => f.contributorId === c.id).length,

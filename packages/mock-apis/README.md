@@ -23,7 +23,30 @@ The story ids below come from the other two layers' backlogs: C numbers are in
 | `GET /sites?q=…` | Places whose name or other names contain the text. Never matches an address |
 | `GET /sites/:id` | One place, or 404 |
 
-None of the sites routes return an address. "Addresses stay private" below says why.
+The content layer's contributing screens also call the routes below, and the mock answers them in
+the shapes that layer's first release returns:
+
+| Route | What it does |
+| --- | --- |
+| `POST /records/submit` | The same as `POST /records`. Both answer 400 for a translation without a language |
+| `GET /records?id=…` | One record, or 404 |
+| `GET /records?siteId=…` | A place's records, newest first, without drafts |
+| `GET /records/pending-translation?language=…` | Written records that aren't in English and nobody has translated yet. The language is optional, and asking for `en` answers 400 |
+| `GET /sites/:idOrSlug/records` | A place's name and records, with each record's images, or 404 |
+| `GET /map/nodes?west=…&south=…&east=…&north=…` | Every place as a map node, with its type, its neighbourhood and how many records it has. The bounding box is optional, all four sides or none |
+| `GET /map/nodes/:siteId/preview` | A place's name and at most two of its images, or 404 |
+| `GET /media/:key` | The file behind any media a record names, from `packages/fixtures/media`. Where the mock can't read files, as on Workers, an image gets a labelled placeholder and anything else answers 404. Pass `mediaBaseUrl` to point the links at a copy the site serves itself |
+
+None of the sites routes return an address. "Addresses stay private" below says why. They don't
+return a place's coordinates either. The sponsor decided that a public route gives a place's
+neighbourhood or that neighbourhood's bounds, never its exact location, so in place of
+`coordinates` every place and map node carries `neighbourhood` (its name, from the boundaries in
+`packages/fixtures/geo/`) and `bounds` (`[west, south, east, north]`). For a place outside the city's
+neighbourhoods, `neighbourhood` is `null` and `bounds` is the square of about a kilometre around it.
+The mock matches the map's bounding box against those bounds, so narrowing it never finds a
+place's exact spot. Every place and map node also carries its `type`.
+
+The guest routes under `/users/guests` aren't mocked.
 
 It passes the same rules the real API has to pass: `src/capture.test.ts` runs
 `@sagas/fixtures/capture/rules` against it over HTTP.

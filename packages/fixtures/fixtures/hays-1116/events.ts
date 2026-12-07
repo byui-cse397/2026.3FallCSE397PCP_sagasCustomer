@@ -23,6 +23,7 @@ export const events: ContributionEvent[] = [
     siteId: SITE,
     slug: 'hays-1116',
     name: '1116 Hays Street',
+    type: 'business',
     aka: ['the bakery', 'the place with the blue door'],
     coordinates: [-116.20630, 43.62216],
     address: '1116 Hays St',
@@ -72,7 +73,7 @@ export const events: ContributionEvent[] = [
   {
     id: 'hy-007', at: '2026-07-08T18:22:00Z', actorId: 'c-tomas',
     kind: 'passover_recorded',
-    passoverId: 'pv-hy-tomas',
+    passoverId: 'pv-hy-tomas', sessionId: 'ses-tomas-20260708', step: 1,
     claimId: 'cl-hays-bakery',
     passoverKind: 'dont_know',
   },

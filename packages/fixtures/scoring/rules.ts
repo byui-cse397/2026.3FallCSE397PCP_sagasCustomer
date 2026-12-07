@@ -4,6 +4,18 @@
  *   import { runScoringRules } from '@sagas/fixtures/scoring/rules';
  *   runScoringRules('graph-api', myScorer);
  *
+ * If your scorer doesn't pass some rules yet, list them as pending by name
+ * rather than skipping the whole file:
+ *
+ *   runScoringRules('graph-api', myScorer, {
+ *     pending: ['scores identical details 1'],
+ *   });
+ *
+ * A pending rule still runs and is expected to fail, so it keeps your checks
+ * green. Once it passes, it fails on purpose to tell you to take it off the
+ * list. The focus summary lists pending rules separately, and doesn't count
+ * them toward an area's label until your scorer passes them.
+ *
  * Almost every rule compares one graph with another: this claim scores above
  * that one, adding this never lowers that. No rule pins a score; only the
  * similarity rules check the two ends of their 0 to 1 scale. The arithmetic is
@@ -79,14 +91,36 @@ const base = (): GraphBuilder =>
     .claim("askRoad", { by: "pb", source: "r1", text: "Which end of it?" })
     .extend("askRoad", "A", "Mill Road");
 
-export function runScoringRules(name: string, scorer: Scorer): void {
+export interface ScoringRulesOptions {
+  /**
+   * Rules your scorer doesn't pass yet, each by its quoted title in this file,
+   * without the prefix Vitest prints before it. A pending rule still runs, and
+   * it's expected to fail, so it doesn't turn your checks red. When one starts
+   * passing it fails on purpose, to tell you to take it off the list. A name
+   * that matches no rule fails too, so a typo can't hide a rule.
+   */
+  pending?: readonly string[];
+}
+
+export function runScoringRules(
+  name: string,
+  scorer: Scorer,
+  options: ScoringRulesOptions = {},
+): void {
   const score = (g: ScoringGraph): ScoringResult => scorer.score(g);
+  const pending = new Set(options.pending ?? []);
+  const seen = new Set<string>();
+  const rule = (title: string, fn: () => void): void => {
+    seen.add(title);
+    if (pending.has(title)) it.fails(`(pending) ${title}`, fn);
+    else it(title, fn);
+  };
 
   describe(`scoring rules: ${name}`, () => {
     describe("what comes back", () => {
       // Prompted by: the changelog entry of 15 October, which replaced the
       // count-based rules.
-      it("scores every claim and every detail with finite numbers", () => {
+      rule("scores every claim and every detail with finite numbers", () => {
         const g = base()
           .claim("B", { by: "p2", source: "r1", text: "a calico" })
           .extend("B", "A", "Mill Road")
@@ -111,7 +145,7 @@ export function runScoringRules(name: string, scorer: Scorer): void {
       // Terms are how anyone, you included, can see what a score is made of,
       // and later how the system's health is tracked. Prompted by: the same
       // changelog entry.
-      it("returns each score with the terms it is made of", () => {
+      rule("returns each score with the terms it is made of", () => {
         const r = score(base().build());
         expect(() => scoringResult.parse(r)).not.toThrow();
         expect(
@@ -122,7 +156,7 @@ export function runScoringRules(name: string, scorer: Scorer): void {
 
       // Prompted by: the sponsor, 1 November. A detail exists because something
       // points at it, so a claim nothing points at has no details yet.
-      it("gives no details to a claim nothing points at", () => {
+      rule("gives no details to a claim nothing points at", () => {
         const r = score(
           graph()
             .record("r1", { by: "p1" })
@@ -134,7 +168,7 @@ export function runScoringRules(name: string, scorer: Scorer): void {
 
       // Prompted by: the sponsor, 1 November. A result has to be able to say
       // what's behind a detail, so a page can show it.
-      it("lists the claims and evidence behind each detail", () => {
+      rule("lists the claims and evidence behind each detail", () => {
         const r = score(
           base()
             .record("photo", { by: "p5", kind: "image" })
@@ -152,7 +186,7 @@ export function runScoringRules(name: string, scorer: Scorer): void {
         expect(road.evidenceRecordIds).toEqual(["photo"]);
       });
 
-      it("gives the same answer twice for the same graph", () => {
+      rule("gives the same answer twice for the same graph", () => {
         const g = base().passovers("A", 3).build();
         expect(score(g)).toEqual(score(g));
       });
@@ -172,31 +206,31 @@ export function runScoringRules(name: string, scorer: Scorer): void {
       // sponsor's email of 8 October. Longest common subsequence over words,
       // divided by the length of the shorter one. Synonyms are missed on purpose
       // for now ("crossed" and "ran across").
-      it("scores identical details 1", () => {
+      rule("scores identical details 1", () => {
         expect(
           scorer.similarity("crossed the road", "crossed the road"),
         ).toBeCloseTo(1);
       });
 
-      it("scores a detail with words added in between as 1", () => {
+      rule("scores a detail with words added in between as 1", () => {
         expect(
           scorer.similarity("crossed the road", "crossed over the road"),
         ).toBeCloseTo(1);
       });
 
-      it("ignores case", () => {
+      rule("ignores case", () => {
         expect(
           scorer.similarity("Crossed the Road", "crossed the road"),
         ).toBeCloseTo(1);
       });
 
-      it("scores unrelated details 0", () => {
+      rule("scores unrelated details 0", () => {
         expect(
           scorer.similarity("crossed the road", "painted it blue"),
         ).toBeCloseTo(0);
       });
 
-      it("gives the same answer in either order", () => {
+      rule("gives the same answer in either order", () => {
         const a = "a cat crossed the road that morning";
         const b = "the cat crossed over the road";
         expect(scorer.similarity(a, b)).toBeCloseTo(scorer.similarity(b, a));
@@ -219,7 +253,7 @@ export function runScoringRules(name: string, scorer: Scorer): void {
           .claim("A", { by: "p1", source: "r1", text })
           .build();
 
-      it("never raises a claim for repeating its own words", () => {
+      rule("never raises a claim for repeating its own words", () => {
         const once = claimScore(score(withText("Mill Road, 1950")), "A");
         const repeated = claimScore(
           score(withText(`${"Mill Road ".repeat(15)}1950`)),
@@ -231,7 +265,7 @@ export function runScoringRules(name: string, scorer: Scorer): void {
         ).toBeLessThanOrEqual(once + EPSILON);
       });
 
-      it("adds nothing for extra words in the claim text", () => {
+      rule("adds nothing for extra words in the claim text", () => {
         const plain = claimScore(score(withText("Mill Road, 1950")), "A");
         const wordy = claimScore(
           score(
@@ -256,13 +290,13 @@ export function runScoringRules(name: string, scorer: Scorer): void {
           .claim("C", { by: "p3", source: "r1", text: "It was 1960." })
           .dispute("C", "A", { at: "1950", to: "1960" }, "Mill Road wasn't built until 1958");
 
-      it("leaves the other details alone when one detail is disputed", () => {
+      rule("leaves the other details alone when one detail is disputed", () => {
         const before = detailScore(score(base().build()), "A", "Mill Road");
         const after = detailScore(score(disputed().build()), "A", "Mill Road");
         expect(after).toBeCloseTo(before);
       });
 
-      it("never raises the detail that was disputed", () => {
+      rule("never raises the detail that was disputed", () => {
         const before = detailScore(score(base().build()), "A", "1950");
         const after = detailScore(score(disputed().build()), "A", "1950");
         expect(after).toBeLessThanOrEqual(before + EPSILON);
@@ -270,13 +304,13 @@ export function runScoringRules(name: string, scorer: Scorer): void {
 
       // Prompted by: the sponsor, 29 November. A detail's replies are the claims that
       // point at exactly its words, and a dispute needs no label beyond being one.
-      it("lists a dispute on the detail it points at, and on no other", () => {
+      rule("lists a dispute on the detail it points at, and on no other", () => {
         const r = score(disputed().build());
         expect(detailResult(r, "A", "1950").claimIds).toContain("C");
         expect(detailResult(r, "A", "Mill Road").claimIds).not.toContain("C");
       });
 
-      it("never lowers a detail because someone extended it", () => {
+      rule("never lowers a detail because someone extended it", () => {
         const before = detailScore(score(base().build()), "A", "Mill Road");
         const after = detailScore(
           score(
@@ -297,7 +331,7 @@ export function runScoringRules(name: string, scorer: Scorer): void {
 
       // Prompted by: the sponsor, 1 November. A claim can point at part of a
       // record or part of a claim, and with no details it points at all of it.
-      it("treats an extension about the whole claim as making no new detail", () => {
+      rule("treats an extension about the whole claim as making no new detail", () => {
         const g = base()
           .claim("B", {
             by: "p2",
@@ -312,7 +346,7 @@ export function runScoringRules(name: string, scorer: Scorer): void {
       // Prompted by: the sponsor, 3 November and 29 November. Sometimes the whole
       // claim is wrong, and a dispute can say so. It's about the whole claim, so it
       // makes no new detail and isn't listed on the details other claims made.
-      it("keeps a dispute of the whole claim off every detail, and makes no new detail", () => {
+      rule("keeps a dispute of the whole claim off every detail, and makes no new detail", () => {
         const g = base()
           .claim("W", { by: "p3", source: "r1", text: "None of that happened." })
           .dispute("W", "A", undefined, "I lived there and it never did")
@@ -325,7 +359,7 @@ export function runScoringRules(name: string, scorer: Scorer): void {
 
       // Prompted by: the sponsor, 3 November. "Sally bought a pink hat" disputed as
       // "Brandon bought a blue hat" is one claim pointing at two details.
-      it("lists one dispute on each detail it points at, and leaves the rest alone", () => {
+      rule("lists one dispute on each detail it points at, and leaves the rest alone", () => {
         const hat = graph()
           .record("r1", { by: "p1" })
           .record("receipt", { by: "p3", kind: "document" })
@@ -356,7 +390,7 @@ export function runScoringRules(name: string, scorer: Scorer): void {
 
       // Prompted by: the sponsor, 3 November. Words repeat, so a detail is where the
       // words are as well as what they are.
-      it("keeps the same words in two places as two details", () => {
+      rule("keeps the same words in two places as two details", () => {
         const g = graph()
           .record("r1", { by: "p1" })
           .claim("A", {
@@ -382,7 +416,7 @@ export function runScoringRules(name: string, scorer: Scorer): void {
       // Prompted by: the sponsor, 29 November. Details can overlap, and each stands
       // alone, so a reply to a longer excerpt isn't a reply to the details inside it,
       // and its weight doesn't reach them.
-      it("leaves the details inside a longer excerpt alone when someone replies to it", () => {
+      rule("leaves the details inside a longer excerpt alone when someone replies to it", () => {
         const withReply = score(
           base()
             .record("photo", { by: "p2", kind: "image" })
@@ -414,7 +448,7 @@ export function runScoringRules(name: string, scorer: Scorer): void {
       // tends to outweigh a crowd of voices, and it is not absolute. Evidence
       // can mislead, and the popular reading is sometimes right. Prompted by:
       // the changelog entry that added these rules.
-      it("one attached record counts for more than one agreement", () => {
+      rule("one attached record counts for more than one agreement", () => {
         const evidenced = score(
           base()
             .record("r2", { by: "p2", kind: "image" })
@@ -445,7 +479,7 @@ export function runScoringRules(name: string, scorer: Scorer): void {
       // "Sounds right" adds very little, but not nothing: a tree where nothing
       // else has happened still has to come out in an order. Prompted by:
       // `docs/CLOSED-QUESTIONS.md`, "affirmation duplicates a passover tier".
-      it('still orders claims that differ only in how many people said "sounds right"', () => {
+      rule('still orders claims that differ only in how many people said "sounds right"', () => {
         let b = graph();
         for (let i = 0; i < 5; i++) {
           b = b.record(`r${i}`, { by: `p${i}` }).claim(`blank${i}`, {
@@ -464,7 +498,7 @@ export function runScoringRules(name: string, scorer: Scorer): void {
         }
       });
 
-      it("keeps a claim with real support far above claims that only have agreement", () => {
+      rule("keeps a claim with real support far above claims that only have agreement", () => {
         let b = graph()
           .record("rA", { by: "pA" })
           .record("photoA", { by: "pA2", kind: "image" })
@@ -514,7 +548,7 @@ export function runScoringRules(name: string, scorer: Scorer): void {
       // Prompted by: the sponsor, 1 and 3 November. Evidence backs what its claim
       // targets, so a reply's evidence raises the detail the reply points at and
       // leaves the others alone.
-      it("lets a reply's evidence raise the detail it targets and leave the others alone", () => {
+      rule("lets a reply's evidence raise the detail it targets and leave the others alone", () => {
         const withEvidence = score(
           base()
             .record("photo", { by: "p2", kind: "image" })
@@ -548,7 +582,7 @@ export function runScoringRules(name: string, scorer: Scorer): void {
       // the part of its score that comes from the claim itself (its details and
       // its relations to other claims) isn't counted. Evidence and behavior
       // still are.
-      it("counts a claim's relations only once the window it targets is transcribed", () => {
+      rule("counts a claim's relations only once the window it targets is transcribed", () => {
         const withWindow = (transcribed: boolean) =>
           graph()
             .record("rec", {
@@ -576,7 +610,7 @@ export function runScoringRules(name: string, scorer: Scorer): void {
       // family history in another language. There's no field for where a
       // contributor lives, so distance can't lower a score; this checks
       // translation.
-      it("never scores a translated claim lower than the same claim given in English", () => {
+      rule("never scores a translated claim lower than the same claim given in English", () => {
         const g = (translated: boolean) =>
           base()
             .claim("B", {
@@ -613,7 +647,7 @@ export function runScoringRules(name: string, scorer: Scorer): void {
           text: "a cat ran across Mill Road in 1950",
         });
 
-      it("counts the same thing said in another thread by another person as support", () => {
+      rule("counts the same thing said in another thread by another person as support", () => {
         const alone = detailScore(score(base().build()), "A", "1950");
         const supported = detailScore(
           score(independentBranch().build()),
@@ -623,7 +657,7 @@ export function runScoringRules(name: string, scorer: Scorer): void {
         expect(supported).toBeGreaterThan(alone);
       });
 
-      it("values that independent thread above ten agreements inside one thread", () => {
+      rule("values that independent thread above ten agreements inside one thread", () => {
         const branch = detailScore(
           score(independentBranch().build()),
           "A",
@@ -637,7 +671,7 @@ export function runScoringRules(name: string, scorer: Scorer): void {
         expect(branch).toBeGreaterThan(agreed);
       });
 
-      it("never lets one person corroborate themselves", () => {
+      rule("never lets one person corroborate themselves", () => {
         const alone = detailScore(score(base().build()), "A", "1950");
         const self = detailScore(
           score(
@@ -652,7 +686,7 @@ export function runScoringRules(name: string, scorer: Scorer): void {
         expect(self).toBeLessThanOrEqual(alone + EPSILON);
       });
 
-      it("counts two claims read from the same record as one source", () => {
+      rule("counts two claims read from the same record as one source", () => {
         const alone = detailScore(score(base().build()), "A", "1950");
         const sameSource = detailScore(
           score(
@@ -698,14 +732,14 @@ export function runScoringRules(name: string, scorer: Scorer): void {
           "1950",
         );
 
-      it("gives a thread leaning on the same evidence less than one that brings its own", () => {
+      rule("gives a thread leaning on the same evidence less than one that brings its own", () => {
         expect(
           otherBranch("paper"),
           "one newspaper page cited in two threads counted as two",
         ).toBeLessThan(otherBranch("paper2"));
       });
 
-      it("gives a word-for-word copy far less than an independent thread", () => {
+      rule("gives a word-for-word copy far less than an independent thread", () => {
         const alone = detailScore(score(base().build()), "A", "1950");
         const copy = detailScore(
           score(
@@ -763,7 +797,7 @@ export function runScoringRules(name: string, scorer: Scorer): void {
           .record("r6", { by: "p6", kind: "document" })
           .claim("G", { by: "p6", source: "r6", text: "A notice dated 1950." });
 
-      it("keeps a well-supported detail ahead of one dispute without evidence", () => {
+      rule("keeps a well-supported detail ahead of one dispute without evidence", () => {
         const r = score(
           wellSupported()
             .claim("D", { by: "p9", source: "r1", text: "It was 1960." })
@@ -777,7 +811,7 @@ export function runScoringRules(name: string, scorer: Scorer): void {
         );
       });
 
-      it("never raises a score because more people disputed it", () => {
+      rule("never raises a score because more people disputed it", () => {
         let previous = Infinity;
         for (let n = 0; n <= 4; n++) {
           let b = wellSupported();
@@ -799,7 +833,7 @@ export function runScoringRules(name: string, scorer: Scorer): void {
         }
       });
 
-      it("never lets disputes alone sink a supported detail below a detail nobody supports", () => {
+      rule("never lets disputes alone sink a supported detail below a detail nobody supports", () => {
         let b = wellSupported()
           .record("rq", { by: "pq" })
           .claim("Q", { by: "pq", source: "rq", text: "It opened in 1949." })
@@ -823,7 +857,7 @@ export function runScoringRules(name: string, scorer: Scorer): void {
       // Prompted by: "I lived next door". A reason backed by a record can be
       // checked; a reason about who someone is can't. How the system checks it
       // is open. What holds already: a record carries more than a reason alone.
-      it("gives a dispute backed by a record more than one backed only by a reason", () => {
+      rule("gives a dispute backed by a record more than one backed only by a reason", () => {
         const reasonOnly = score(
           base()
             .claim("D", { by: "p9", source: "r1", text: "It was a fence." })
@@ -866,7 +900,7 @@ export function runScoringRules(name: string, scorer: Scorer): void {
             (m.claimId === b && m.matchesClaimId === a),
         );
 
-      it("proposes a match when a claim in another thread says the same thing", () => {
+      rule("proposes a match when a claim in another thread says the same thing", () => {
         const r = score(
           base()
             .record("r2", { by: "p2", kind: "document" })
@@ -876,7 +910,7 @@ export function runScoringRules(name: string, scorer: Scorer): void {
         expect(found(r, "A", "F")).toBe(true);
       });
 
-      it("does not propose a match with something unrelated", () => {
+      rule("does not propose a match with something unrelated", () => {
         const r = score(
           base()
             .record("r2", { by: "p2" })
@@ -893,7 +927,7 @@ export function runScoringRules(name: string, scorer: Scorer): void {
 
       // Prompted by: the sponsor, 29 October. Independent accounts are worded
       // differently, so a match that only works on identical text misses them.
-      it("proposes a match when the same thing is worded differently", () => {
+      rule("proposes a match when the same thing is worded differently", () => {
         const r = score(
           base()
             .record("r2", { by: "p2", kind: "document" })
@@ -915,7 +949,7 @@ export function runScoringRules(name: string, scorer: Scorer): void {
       // weakens with depth is open (under "How do you tell whether a reply is
       // about what it targets?" in docs/DESIGN-QUESTIONS.md), so this only
       // checks that it counts.
-      it("finds the same thing in a reply deeper in another thread, and counts it", () => {
+      rule("finds the same thing in a reply deeper in another thread, and counts it", () => {
         const alone = detailScore(score(base().build()), "A", "1950");
         const r = score(
           base()
@@ -998,14 +1032,14 @@ export function runScoringRules(name: string, scorer: Scorer): void {
           })
           .extend("c4", "c1", "Mill Road");
 
-      it("claim 4 helps claim 1 more than claim 2 does", () => {
+      rule("claim 4 helps claim 1 more than claim 2 does", () => {
         const alone = claimScore(score(one().build()), "c1");
         const withTwo = claimScore(score(two(one()).build()), "c1");
         const withFour = claimScore(score(four(one()).build()), "c1");
         expect(withFour - alone).toBeGreaterThan(withTwo - alone);
       });
 
-      it("claim 3 leaves the road alone and does not raise the year", () => {
+      rule("claim 3 leaves the road alone and does not raise the year", () => {
         const asked = (): GraphBuilder =>
           one()
             .claim("askYear", { by: "pa", source: "r1", text: "Are you sure?" })
@@ -1074,7 +1108,7 @@ export function runScoringRules(name: string, scorer: Scorer): void {
       const all = (): ScoringGraph =>
         asked(withF(withE(withD(thread())))).build();
 
-      it("values F, from a separate record, above ten agreements inside A's thread", () => {
+      rule("values F, from a separate record, above ten agreements inside A's thread", () => {
         const agreed = detailScore(
           score(withD(thread()).passovers("A", 10).build()),
           "A",
@@ -1088,7 +1122,7 @@ export function runScoringRules(name: string, scorer: Scorer): void {
         expect(independent).toBeGreaterThan(agreed);
       });
 
-      it("keeps the road stable through one dispute, with E and F behind it", () => {
+      rule("keeps the road stable through one dispute, with E and F behind it", () => {
         const start = detailScore(
           score(withD(thread()).build()),
           "A",
@@ -1099,21 +1133,21 @@ export function runScoringRules(name: string, scorer: Scorer): void {
         );
       });
 
-      it("leaves calico and the bird still forming, below the road", () => {
+      rule("leaves calico and the bird still forming, below the road", () => {
         const r = score(all());
         const road = detailScore(r, "A", "the road");
         expect(road).toBeGreaterThan(detailScore(r, "B", "a calico"));
         expect(road).toBeGreaterThan(detailScore(r, "C", "To catch a bird"));
       });
 
-      it("gives the fence, with a reason and no record, less than the road", () => {
+      rule("gives the fence, with a reason and no record, less than the road", () => {
         const r = score(all());
         expect(detailScore(r, "D", "a fence")).toBeLessThan(
           detailScore(r, "A", "the road"),
         );
       });
 
-      it("keeps the dispute in the graph, scored like any other claim", () => {
+      rule("keeps the dispute in the graph, scored like any other claim", () => {
         expect(claimOf(score(all()), "D").score).toBeGreaterThan(0);
       });
     });
@@ -1188,9 +1222,9 @@ export function runScoringRules(name: string, scorer: Scorer): void {
         "judges a source by what it carries and who independently relies on it",
       );
 
-      // Prompted by: "How to tell silence from doubt"
-      // in docs/DESIGN-QUESTIONS.md.
-      // Open: \"don't know\" and \"don't care\" are routing signals, never doubt.
+      // Prompted by: "Asking for a passover is honest, because leaving is free"
+      // in docs/CLOSED-QUESTIONS.md, which closed "How to tell silence from doubt".
+      // Decided: \"don't know\" and \"don't care\" are routing signals, never doubt.
       it.todo("never treats a claim nobody reacted to as a doubted claim");
 
       // Prompted by: "How do claims compare across languages?"
@@ -1250,11 +1284,6 @@ export function runScoringRules(name: string, scorer: Scorer): void {
         "gives a correction from the same person no independent weight",
       );
 
-      // Prompted by: "Can a passover point at one detail?"
-      // in docs/DESIGN-QUESTIONS.md.
-      // Open: a detail-level \"sounds right\" overriding the whole-claim one.
-      it.todo("lets a reader agree with part of a claim and not the rest");
-
       // Prompted by: "Is there a state between visible and hidden?"
       // in docs/DESIGN-QUESTIONS.md.
       // Open: quarantine keeps a thing visible and weightless while it is checked.
@@ -1274,5 +1303,18 @@ export function runScoringRules(name: string, scorer: Scorer): void {
         "stops counting two records as independent once that is upheld as wrong",
       );
     });
+
+    // A pending name that matches no rule is a typo, or a rule that was
+    // renamed. The check reads the names when it runs, because by then Vitest
+    // has collected every rule above.
+    if (pending.size > 0) {
+      it("lists only rules that exist as pending", () => {
+        const unknown = [...pending].filter((t) => !seen.has(t));
+        expect(
+          unknown,
+          "These pending names match no rule. Copy each name from the rule itself",
+        ).toEqual([]);
+      });
+    }
   });
 }

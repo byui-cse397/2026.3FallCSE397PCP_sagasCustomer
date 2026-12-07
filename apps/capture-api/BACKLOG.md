@@ -292,8 +292,8 @@ instead of inside the request. This is the other kind of queue in this project: 
 ### R1 · Your first release
 
 **Status:** Ready, and due by the end of Wednesday 2 December. Your app goes upstream as it is,
-however unfinished. Refining it after the release is a stretch goal, and your course work comes
-first.
+however unfinished. Your second release is due with your course work, by midnight on Monday 7
+December, and it's the version you turn in.
 
 **Goal.** Your app goes upstream as it is, so the site can bring in your screens and the experience
 layer can call your API. `docs/WORKING-TOGETHER.md` ("Releases at the end of the semester") has the
@@ -314,7 +314,8 @@ December.
 
 ### H1 · A handoff note for your work
 
-**Status:** Ready, for the end of the semester.
+**Status:** Ready, due with your second release on Monday 7 December. If your course's project
+handoff covers the points below, put it in as this note rather than writing a second one.
 
 **Goal.** Whoever picks up your work next, in spring or later, starts from your note instead of
 from scratch. Write it in your own words, in `apps/capture-api/HANDOFF.md`.

@@ -147,7 +147,9 @@ design system is your deliverable, and nothing in there is a suggestion.
 
 The idea this project cares most about is in `ConfidenceIndicator`: agreement
 is not corroboration. A claim can have five people agreeing and no
-independent support, because agreeing does not bring a record.
+independent support, because agreeing does not bring a record. So the page
+never shows how many people agree. It shows where the claim stands after
+scoring, and how many independent records back it.
 
 ## When something is behaving strangely
 

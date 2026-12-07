@@ -8,22 +8,26 @@
  *
  * ---
  *
- * WHY AN AGREEMENT COUNT IS NEVER SHOWN ON ITS OWN
+ * WHY NO AGREEMENT COUNT IS SHOWN
  *
- * Agreement is not corroboration.
+ * Sagas isn't a site where people vote on what's true. A count of how many
+ * people said "sounds right" turns a passover into a vote, and the next reader
+ * follows the crowd instead of the evidence (sponsor, 6 December). So the page
+ * shows no agreement count at all, not even with a qualifier beside it.
  *
- * A claim can have five "sounds right" passovers and zero independent support,
- * because agreeing is not bringing anything. Support comes from somebody else
- * putting a record of their own behind the claim. Five people saying "sounds
- * right" is five reactions to one source.
+ * Agreement isn't corroboration either. A claim can have five "sounds right"
+ * passovers and no independent support, because agreeing doesn't bring a
+ * record. Support comes from somebody else putting a record of their own
+ * behind the claim.
  *
- * So this never shows an agreement count on its own. "5 agree" next to
- * "single source" looks like a contradiction, and "5 agree" without the
- * qualifier reads as support that is not there.
+ * What this shows instead is where the claim stands after scoring: the
+ * confidence label, and how many independent records back it. The passover
+ * counts in `ClaimState` are for the scorer and for choosing what to show
+ * next, never for the page.
  *
- * `cl-afterhours` at t3 is the case: two "sounds right" passovers, zero independent
- * sources, still single_source. Open `pnpm inspect --state t3 cl-afterhours`
- * and look.
+ * `cl-cs-shop` at the corner shop's t1 is the case: one "sounds right"
+ * passover, zero independent records, still single_source, and the page says
+ * only that. Open `pnpm inspect --state t1 cl-cs-shop` and look.
  *
  * Acceptance criterion: affirmation-without-independence.
  *
@@ -50,23 +54,17 @@ const LABELS: Record<ClaimState['confidence'], string> = {
 };
 
 /**
- * How support should be described, given the two numbers that matter.
+ * How support should be described. It takes the independent record count and
+ * nothing else, so no agreement count can reach the page through it.
  *
  * A pure function, separate from the markup, so the rule can be tested
  * without rendering anything.
  */
-export function supportSummary(independentRecordCount: number, affirmationCount: number): string {
-  if (independentRecordCount === 0 && affirmationCount === 0) {
-    return 'No one else has spoken to this yet';
-  }
-  if (independentRecordCount === 0) {
-    // The case this component exists for: people agreed, and nobody brought a record.
-    return affirmationCount === 1
-      ? '1 person agrees, with no independent record yet'
-      : `${affirmationCount} people agree, with no independent record yet`;
-  }
-  const records = independentRecordCount === 1 ? '1 other record' : `${independentRecordCount} other records`;
-  return `Backed by ${records}`;
+export function supportSummary(independentRecordCount: number): string {
+  if (independentRecordCount === 0) return 'No other record yet';
+  return independentRecordCount === 1
+    ? 'Backed by 1 other record'
+    : `Backed by ${independentRecordCount} other records`;
 }
 
 export function ConfidenceIndicator({ claim }: { claim: ClaimState }) {
@@ -78,7 +76,7 @@ export function ConfidenceIndicator({ claim }: { claim: ClaimState }) {
     );
   }
 
-  const summary = supportSummary(claim.independentRecordCount, claim.passover.sounds_right);
+  const summary = supportSummary(claim.independentRecordCount);
 
   return (
     <p className="flex flex-wrap items-baseline gap-x-2 text-xs">

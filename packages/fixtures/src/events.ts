@@ -9,7 +9,7 @@
 import type {
   CapturedLocation, ClaimEvidence, ClaimReference, ContributorId, ClaimId, EventId,
   FlagId, FlagReason, LanguageCode, MediaDerivative, MediaId, MediaKind,
-  LinkSource, PassoverKind, ProcessingState, RecordChoices, RecordId, SiteId,
+  LinkSource, PassoverKind, ProcessingState, RecordChoices, RecordId, SiteId, SiteType,
   RenderingMethod, SourceType, SubmissionState, TimeWindow, TranscriptId,
   TranslationId,
 } from '@sagas/contracts';
@@ -44,6 +44,7 @@ export interface SiteCreated extends BaseEvent {
   siteId: SiteId;
   slug: string;
   name: string;
+  type: SiteType;
   aka: string[];
   coordinates: [number, number];
   address: string;
@@ -126,6 +127,16 @@ export interface PassoverRecorded extends BaseEvent {
   passoverId: string;
   claimId: ClaimId;
   passoverKind: PassoverKind;
+  /** One visit to explore mode. */
+  sessionId: string;
+  /** Where it falls in that visit, counting from 1. */
+  step: number;
+}
+
+/** The reader walked back over a passover. It stays stored and counts for nothing. */
+export interface PassoverUndone extends BaseEvent {
+  kind: 'passover_undone';
+  passoverId: string;
 }
 
 export interface TranslationSubmitted extends BaseEvent {
@@ -239,6 +250,7 @@ export type ContributionEvent =
   | ClaimExtended
   | ClaimDisputed
   | PassoverRecorded
+  | PassoverUndone
   | TranslationSubmitted
   | TranslationDisputed
   | RecordSubmitted

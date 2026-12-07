@@ -38,6 +38,7 @@ export const events: ContributionEvent[] = [
     siteId: SITE,
     slug: 'hays-1114',
     name: '1114 Hays Street',
+    type: 'business',
     aka: ['the shoe repair', "Vasile's"],
     coordinates: [-116.20644, 43.62211],
     address: '1114 Hays St',
@@ -88,7 +89,7 @@ export const events: ContributionEvent[] = [
   {
     id: 'ha-006', at: '2026-06-17T12:40:00Z', actorId: 'c-priya',
     kind: 'passover_recorded',
-    passoverId: 'aff-ha-priya',
+    passoverId: 'aff-ha-priya', sessionId: 'ses-priya-20260617', step: 1,
     passoverKind: 'sounds_right',
     claimId: 'cl-hays-shoes',
   },
