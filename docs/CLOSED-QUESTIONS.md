@@ -238,3 +238,27 @@ record's only score is how many claims rely on it.
 It never feeds back into claim weight, because a loop where a record's score
 lifts the claims that cite it would reward itself.
 
+## A passover is about the whole claim
+
+Decided on 6 December, with no contract change. This closes "Can a passover
+point at one detail?". A reader passes over a whole claim, never one detail of
+it. A claim that disputes or extends part of another shows the words it points
+at below it, for example Disputing "around 1950", so a reader reacting to a
+reply has its context in front of them. A detail on its own makes no sense out
+of context. Someone who disagrees with part of a claim disputes that part.
+
+## Asking for a passover is honest, because leaving is free
+
+Decided on 6 December, with no contract change. This closes "How to tell
+silence from doubt". When somebody moves past a claim in explore mode, a
+passover records which of three things it was: `sounds_right`, `dont_know` or
+`dont_care`. The open part was whether asking is honest: a reader who skipped
+because they were tired would have to pick one, and the answer would be partly
+an artifact of asking. A tired reader can leave explore mode instead, and
+leaving records nothing, so every passover is an answer somebody chose to give.
+
+A claim nobody has engaged with still tells you about attention and nothing
+about truth, and a claim covered in `dont_know` hasn't reached anyone able to
+speak to it. The scoring rules still have a placeholder saying a scorer never
+treats a claim nobody reacted to as a doubted claim.
+

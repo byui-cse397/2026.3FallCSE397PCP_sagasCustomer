@@ -7,21 +7,34 @@
     ".": "./src/index.ts"
   },
   "scripts": {
+    "dev": "vite --host 0.0.0.0 --port 3002",
+    "build": "tsc --noEmit && vite build",
+    "start": "vite preview --host 0.0.0.0 --port 3002",
     "clean": "git clean -xdf .cache .turbo node_modules",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "vitest run"
   },
   "dependencies": {
-    "@sagas/contracts": "workspace:*"
+    "@sagas/contracts": "workspace:*",
+    "mapbox-gl": "^3.33.0",
+    "react": "catalog:react19",
+    "react-dom": "catalog:react19",
+    "react-router": "7.18.5"
   },
   "devDependencies": {
-    "@sagas/tsconfig": "workspace:*",
-    "@sagas/prettier-config": "workspace:*",
     "@sagas/eslint-config": "workspace:*",
+    "@sagas/prettier-config": "workspace:*",
+    "@sagas/tsconfig": "workspace:*",
     "@types/node": "catalog:",
+    "@types/react": "catalog:react19",
+    "@types/react-dom": "catalog:react19",
+    "@vitejs/plugin-react": "^6.1.2",
     "eslint": "catalog:",
     "prettier": "catalog:",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "vite": "^8.3.4",
+    "vitest": "3.2.6"
   },
   "prettier": "@sagas/prettier-config"
 }

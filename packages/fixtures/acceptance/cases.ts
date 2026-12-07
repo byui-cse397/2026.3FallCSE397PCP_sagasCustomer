@@ -82,7 +82,7 @@ export const ACCEPTANCE_CRITERIA: AcceptanceCriterion[] = [
     stateId: 't1',
     subject: 'cl-cs-shop',
     situation: 'One "sounds right", and nobody has brought a record of their own. Independent records: 0.',
-    requirement: 'Never show an agreement count as corroboration.',
+    requirement: 'Show no agreement count, and never present agreement as corroboration.',
     severity: 'must',
   },
   {
@@ -196,7 +196,7 @@ export const ACCEPTANCE_CRITERIA: AcceptanceCriterion[] = [
     site: 'freight-depot',
     stateId: 't1',
     subject: 'cl-fd-ines',
-    situation: 'A claim from 0:18 to 1:10 of a thirty-minute recording.',
+    situation: 'A claim from 0:18 to 1:10 of an 80-second recording.',
     requirement: 'Take a reader to that stretch, not the start of the recording.',
     severity: 'should',
   },

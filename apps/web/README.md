@@ -42,8 +42,8 @@ sit in for a long time.
 
 `/dev` is a development tool, so `SAGAS_DEV_SANDBOX` decides where it runs: on
 under `pnpm dev` and in tests, off in a production build unless a deployment
-sets it to `on`: the fixture preview (P7) will, and the public site won't. See
-`src/lib/dev-sandbox.ts`.
+sets it to `on`: the fixture preview (P7) does, in `wrangler.preview.jsonc`,
+and the public site won't. See `src/lib/dev-sandbox.ts`.
 
 **The other two layers' APIs are settings.** `SAGAS_CAPTURE_API` is the content
 layer's API and `SAGAS_GRAPH_API` the intelligence layer's. Unset, they point at
@@ -147,7 +147,9 @@ design system is your deliverable, and nothing in there is a suggestion.
 
 The idea this project cares most about is in `ConfidenceIndicator`: agreement
 is not corroboration. A claim can have five people agreeing and no
-independent support, because agreeing does not bring a record.
+independent support, because agreeing does not bring a record. So the page
+never shows how many people agree. It shows where the claim stands after
+scoring, and how many independent records back it.
 
 ## When something is behaving strangely
 
@@ -205,6 +207,146 @@ same either way.
 
 **How the landing page deploy works,** step by step, including how to switch it
 on once the copy is approved: "Deploying" in `apps/landing/README.md`.
+
+**How the full app's preview deploys,** and how to roll it back: "Deploying
+the preview" below.
+
+## Deploying the preview
+
+The full app is published as the Worker `sagas-app-preview`, on the sponsor's
+Cloudflare account, on Workers Free, with fixture data only (P7). It answers at
+`https://sagas-app-preview.stanton-5e3.workers.dev`, and at
+`https://test.sagasproject.org` once the sponsor attaches that address (P6).
+Search engines are told to skip it. The public site, `app.sagasproject.org`,
+deploys from upstream as a Worker of its own (P12), so the two never replace
+each other.
+
+| Piece                 | Where                                     | Notes                                                                                                                                                                                                  |
+| --------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| The Worker            | `wrangler.preview.jsonc`                  | Name, account, Hyperdrive and settings. No routes: the sponsor attaches the address in the dashboard, so the token only ever edits Workers.                                                           |
+| Its entry             | `src/cloudflare/worker.ts`                | Gives the app Hyperdrive's string as `DATABASE_URL`, and adds `X-Robots-Tag: noindex` to every response unless `SAGAS_SEARCH_ENGINES` is `index` (`search-engines.ts`).                              |
+| The pipeline          | `.github/workflows/deploy-app.yml`        | Starts after CI passes on `main`, for every merge, and can be run by hand. Publishes only the newest commit on `main`.                                                                                 |
+| The database          | Hyperdrive configuration `sagas-supabase` | The sponsor's, shared with the warmer. It holds the hosted connection string, so the Worker has no secret. The build uses a throwaway database of its own.                                            |
+| The deploy token      | Repository secret `CLOUDFLARE_API_TOKEN`  | The same token as the landing page and the warmer. It lives nowhere else.                                                                                                                              |
+| The map token         | Repository secret `NEXT_PUBLIC_MAPBOX_TOKEN` | A public Mapbox token from one of the team, with no secret scopes. Next.js writes it into the page, so anyone can read it. The preview's has no URL restrictions ("Switching it on", step 2). Never committed. |
+| The on/off switch     | Repository variable `APP_DEPLOY_ENABLED`  | Unset means off: dry runs only.                                                                                                                                                                       |
+
+What the preview serves differs from the public site in two settings, both in
+`wrangler.preview.jsonc`: `SAGAS_DEV_SANDBOX` is `on`, so `/dev` is there to
+show the article to the sponsor, and `SAGAS_SEARCH_ENGINES` is `skip`.
+`SAGAS_CAPTURE_API` and `SAGAS_GRAPH_API` are unset, so the other layers' APIs
+are the shared mocks until a person switches them.
+
+### While the switch is off
+
+Every merge to `main` builds the app and runs Wrangler's dry run, which checks
+`wrangler.preview.jsonc` and the bundle without contacting Cloudflare. It needs
+no token, so it doesn't prove that the token works; the first real deploy does.
+Each run is in the Actions tab, under "Deploy app (preview)".
+
+### Switching it on
+
+1. **The hosted database holds this commit's fixtures.** If `packages/fixtures`
+   changed since it was last loaded (an upstream sync can do that), reload it
+   first. It's a deliberate step a person takes from their own machine, never an
+   agent (`AGENTS.md`, "The hosted database"). Use the same Session pooler
+   string as the first load (24 November), typed at a prompt so it never lands
+   in a file or your shell history:
+
+   ```sh
+   read -rsp 'Hosted connection string: ' url && echo && \
+     DATABASE_URL="$url" pnpm --filter @sagas/ui-api db:seed; unset url
+   ```
+
+   `db:seed` deletes the read model's rows before reloading them.
+2. **The map token.** Save a public Mapbox token, with no secret scopes, as
+   the repository secret `NEXT_PUBLIC_MAPBOX_TOKEN` (Settings → Secrets and
+   variables → Actions). A real deploy stops if it's missing. The preview uses
+   Ema's demo-trial token, which has no URL restrictions: Mapbox asked for a
+   payment method to create a new token with them. P7 asks for the limit only
+   if Mapbox allows it. The public site uses the sponsor's own token (P12),
+   which he can restrict. If a restricted token becomes possible here, allow
+   `https://sagas-app-preview.stanton-5e3.workers.dev` and
+   `https://test.sagasproject.org`, and keep it separate from the token in your
+   own `.env`, so local work isn't blocked by the restriction.
+3. **The switch.** Set the repository variable `APP_DEPLOY_ENABLED` to `true`
+   (same page, Variables tab; write access is enough).
+4. **Publish.** Actions → "Deploy app (preview)" → Run workflow, on `main`. From
+   then on every merge publishes.
+5. **The address.** Once the run is green on `workers.dev`, tag the sponsor in
+   the questions issue to attach `test.sagasproject.org` (P6).
+6. **P7's acceptance check, after he attaches it.** Run the workflow by hand
+   once more. Its summary's `test.sagasproject.org` line must say the address
+   answers with the same preview: HTTP 200, `noindex`, and all read-model
+   responses matching this commit's fixtures. Open the address in a browser
+   too, then post the run on #92 and #35, which close with it.
+
+### Checking a deploy
+
+1. **The run's summary.** The last step, "Check the preview", lists the
+   address, the commit, the Cloudflare version and a table of requests:
+   `/`, `/terms`, `/api/sites` (which reads the hosted database through
+   Hyperdrive), `/dev`, and the P4 test Worker's check, which must answer `404`.
+   It also checks:
+   - `X-Robots-Tag: noindex` on `/`;
+   - **the hosted data:** every read-model response (`/api/sites`, and each
+     place at t0 to t3) must equal what the same build served from this
+     commit's fixtures, run locally in the step "What this commit's fixtures
+     serve". If they differ, the run fails: reload the hosted database (step 1
+     above), then run the workflow by hand. Matching errors never pass: every
+     one of those responses must be HTTP 200 in both copies;
+   - **the address:** whether `test.sagasproject.org` answers with the same
+     preview, compared the same way. While it doesn't answer at all (before
+     the sponsor attaches it), that line is only a note. Once it answers,
+     anything else fails the run: the wrong Worker, the wrong data, or no
+     `noindex`. If it fails before he has attached it, ask him in #11 what the
+     address points at.
+
+   If the step "Is this still the newest commit on main?" printed a notice, a
+   newer merge published instead.
+2. **A browser.** The map shows its pins, a place opens from the map, and Back
+   to map returns to the same spot. `/dev` shows the article against t0 to t3.
+3. **A phone.** The layout fits, and the text is readable without zooming.
+4. **The logs.** Workers Logs, in the dashboard under `sagas-app-preview`, show
+   each request's outcome and CPU time.
+
+### When the hosted data changes
+
+`/` is built ahead of time from the build's own database, seeded with the
+commit's fixtures. `/sites/…`, `/dev`, `/api/sites` and `/api/sites/…` read
+the hosted database when they're requested. `/terms` is built ahead of time
+from `@sagas/terms` and reads no database, and `/api/mock/…` answers from the
+shared mocks. After reloading the hosted database, run the workflow by hand,
+so `/` and the rest come from the same fixtures. Each run compares the hosted
+data with the commit's fixtures (see "Checking a deploy"), so a skipped or
+stale reload shows up as a failed run, not as a quietly different preview.
+
+### Rolling back
+
+- **Normal way: revert and merge.** On the pull request that caused the
+  problem, click **Revert**. One teammate approves the revert, you merge, and
+  the pipeline publishes the previous version. Everything stays in the history.
+- **Faster, in the dashboard.** Cloudflare keeps the 100 most recent versions.
+  Anyone with Workers access to the sponsor's account (the sponsor, and Ema
+  this semester) can go to Workers & Pages → `sagas-app-preview` → Deployments
+  → the version's ⋯ menu → Rollback. Each run's summary names its version, so
+  you can tell which one to go back to. Follow up with a revert on GitHub
+  anyway, or the next merge publishes the problem again.
+- **To stop further deploys** while you sort it out, unset
+  `APP_DEPLOY_ENABLED`. That doesn't take down what's already live.
+- **A rollback doesn't touch the database.** Every version reads the same
+  hosted data. If a reload was the problem, reload again.
+
+### What it costs
+
+Nothing, on the sponsor's Free plans, sized for a handful of visitors (sponsor,
+#11, 25 November). The account's Free allowances are 100,000 Worker requests
+and 100,000 Hyperdrive queries a day, and 10 ms of CPU per request. On 25
+November the P4 test (#34) measured `/dev` at about 14 ms of CPU per request
+and the other routes at 4 to 7 ms; none was cut off. #34 has the latest
+measurements, including OpenNext's cache interception before and after. If
+requests start failing for CPU, the other options on #34 are prebuilding more
+pages or Workers Paid, which is the sponsor's decision.
 
 ## Things you might add
 
