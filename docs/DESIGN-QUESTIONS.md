@@ -45,39 +45,37 @@ and the shared contract.
 | 12 | What does a collection carry? | Content |
 | 13 | How do you tell a good source from a bad one? | Intelligence |
 | 14 | Can someone take their record back? | Content |
-| 15 | How to tell silence from doubt | Intelligence |
-| 16 | How do audio and video records hold their text? | Content, intelligence |
-| 17 | How do claims compare across languages? | Intelligence |
-| 18 | How to record disagreement about meaning | Intelligence |
-| 19 | How to tell a productive argument from a stuck one | Intelligence |
-| 20 | Moderation without majority capture | Intelligence |
-| 21 | What groups claims together at a site? | Intelligence |
-| 22 | Should a contributor see why their claim ranks where it does? | Experience |
-| 23 | Can standing be inherited through vouching? | Intelligence |
-| 24 | Does a late dispute count for less? | Intelligence |
-| 25 | How does a claim's place in the graph count toward its score? | Intelligence |
-| 26 | Is the unit of work a task? | Intelligence |
-| 27 | What makes a place significant? | Experience |
-| 28 | A person named in a claim versus a person with a profile | Intelligence |
-| 29 | What happens when one detail turns out to be two people? | Intelligence |
-| 30 | Which text does an excerpt count into? | Intelligence |
-| 31 | How do you tell whether a reply is about what it targets? | Intelligence |
-| 32 | Can a passover point at one detail? | Intelligence |
-| 33 | What happens to a supporting record that stops holding up? | Content |
-| 34 | How are machine-made drafts treated? | Content |
-| 35 | Is every ask in the system one kind of object? | Experience |
-| 36 | Is there a state between visible and hidden? | Intelligence |
-| 37 | Where does a record's weight as evidence live? | Intelligence |
-| 38 | Can someone dispute that two records are independent? | Intelligence |
-| 39 | Can a record be closed until a date? | Content |
-| 40 | How does someone reach a contributor without knowing who they are? | Content |
-| 41 | Do all disagreements matter equally? | Intelligence |
-| 42 | What should happen when someone repeats what's already here? | Intelligence, experience |
-| 43 | Who decides what a place is called? | Not for this project |
-| 44 | Naming people who can't answer | Not for this project |
-| 45 | Is this built for the community, or for people outside it? | Not for this project |
-| 46 | Should all of it be public? | Not for this project |
-| 47 | What should a disagreement look like to the people in it? | Not for this project |
+| 15 | How do audio and video records hold their text? | Content, intelligence |
+| 16 | How do claims compare across languages? | Intelligence |
+| 17 | How to record disagreement about meaning | Intelligence |
+| 18 | How to tell a productive argument from a stuck one | Intelligence |
+| 19 | Moderation without majority capture | Intelligence |
+| 20 | What groups claims together at a site? | Intelligence |
+| 21 | Should a contributor see why their claim ranks where it does? | Experience |
+| 22 | Can standing be inherited through vouching? | Intelligence |
+| 23 | Does a late dispute count for less? | Intelligence |
+| 24 | How does a claim's place in the graph count toward its score? | Intelligence |
+| 25 | Is the unit of work a task? | Intelligence |
+| 26 | What makes a place significant? | Experience |
+| 27 | A person named in a claim versus a person with a profile | Intelligence |
+| 28 | What happens when one detail turns out to be two people? | Intelligence |
+| 29 | Which text does an excerpt count into? | Intelligence |
+| 30 | How do you tell whether a reply is about what it targets? | Intelligence |
+| 31 | What happens to a supporting record that stops holding up? | Content |
+| 32 | How are machine-made drafts treated? | Content |
+| 33 | Is every ask in the system one kind of object? | Experience |
+| 34 | Is there a state between visible and hidden? | Intelligence |
+| 35 | Where does a record's weight as evidence live? | Intelligence |
+| 36 | Can someone dispute that two records are independent? | Intelligence |
+| 37 | Can a record be closed until a date? | Content |
+| 38 | How does someone reach a contributor without knowing who they are? | Content |
+| 39 | Do all disagreements matter equally? | Intelligence |
+| 40 | What should happen when someone repeats what's already here? | Intelligence, experience |
+| 41 | Who decides what a place is called? | Not for this project |
+| 42 | Naming people who can't answer | Not for this project |
+| 43 | Is this built for the community, or for people outside it? | Not for this project |
+| 44 | Should all of it be public? | Not for this project |
+| 45 | What should a disagreement look like to the people in it? | Not for this project |
 
 ---
 
@@ -471,25 +469,6 @@ problem, and nothing downstream knows what to do when that flag is upheld.
 I don't have an answer to that part. It's the most likely thing to matter in
 practice.
 
-## How to tell silence from doubt
-
-A claim nobody has engaged with tells you about attention. It tells you nothing about truth.
-
-This matters here because the records most likely to sit untouched are probably
-the ones not in English, from rural places and small communities, and from
-people who aren't online. If the interface makes silence look like doubt, it
-discounts the material the archive exists for.
-
-The model already asks instead of treating a skip as silence. When somebody
-moves past a claim, a passover records which of three things it was:
-`sounds_right`, `dont_know` or `dont_care`. A claim covered in `dont_know` has
-not reached anyone able to speak to it.
-
-Whether asking is honest is the open part. Someone who skipped because they were
-tired now has to pick one of your categories, and what comes back is partly an
-artifact of having asked. A manufactured signal is worse than a missing one,
-because it looks the same as a real one.
-
 ## How do audio and video records hold their text?
 
 **Now:** a transcript or a translation is its own record, and `parent` names what it
@@ -862,20 +841,6 @@ agrees, disagrees or adds something.
 - Where talk that isn't about any detail goes. One option is a conversation
   layer around a record that carries no weight. That's the same open question
   as whether a conversation becomes a named object.
-
-## Can a passover point at one detail?
-
-Somebody who agrees with the first half of a claim and not the second has no
-way to say so: a "sounds right" covers the whole claim. Disputes and
-extensions already point at details, so passovers are the odd one out.
-
-One proposal is that a passover on the whole claim would cover every detail,
-and a reader could mark one detail differently ("sounds right, except this"),
-overriding the whole-claim mark for that detail. The controls would sit after
-the claim, so people read all of it before reacting.
-
-**Open:** whether to do it, and whether a detail-level passover feeds weight on
-that detail or only routing.
 
 ## What happens to a supporting record that stops holding up?
 

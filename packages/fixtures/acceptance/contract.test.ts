@@ -13,7 +13,8 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { graphState, pointsAt } from '@sagas/contracts';
+import { graphState, passover, pointsAt, site } from '@sagas/contracts';
+import { siteFixtures } from '../src';
 import { ACCEPTANCE_CRITERIA, loadAllStates, loadSiteState } from './index';
 
 const states = loadAllStates();
@@ -82,6 +83,56 @@ describe('fixtures satisfy the contract', () => {
         expect(c.score.terms.some((t) => t.name === 'extensions')).toBe(false);
       }
     }
+  });
+});
+
+describe('site types', () => {
+  it('gives every fixture place a type from the list', () => {
+    for (const s of loadAllStates()) {
+      expect(s.site.type, s.site.slug).not.toBe('other');
+    }
+  });
+
+  it('accepts a place saved without a type, and refuses a type not on the list', () => {
+    const { type: _type, ...untyped } = loadAllStates()[0]!.site;
+    expect(site.safeParse(untyped).success).toBe(true);
+    expect(site.safeParse({ ...untyped, type: 'castle' }).success).toBe(false);
+  });
+});
+
+describe('passovers', () => {
+  const recorded = siteFixtures.flatMap((f) =>
+    f.events.flatMap((e) => (e.kind === 'passover_recorded' ? [e] : [])),
+  );
+
+  it('every fixture passover has the contract shape, with its place in an explore session', () => {
+    expect(recorded.length).toBeGreaterThan(0);
+    for (const e of recorded) {
+      const parsed = passover.safeParse({
+        id: e.passoverId,
+        claimId: e.claimId,
+        contributorId: e.actorId,
+        kind: e.passoverKind,
+        createdAt: e.at,
+        sessionId: e.sessionId,
+        step: e.step,
+      });
+      expect(parsed.success, e.id).toBe(true);
+    }
+  });
+
+  it('steps in one session count up from 1 without gaps', () => {
+    const bySession = new Map<string, number[]>();
+    for (const e of recorded) bySession.set(e.sessionId, [...(bySession.get(e.sessionId) ?? []), e.step]);
+    for (const [id, steps] of bySession) {
+      expect(steps, id).toEqual(steps.map((_, i) => i + 1));
+    }
+  });
+
+  it('refuses a passover with no session', () => {
+    expect(
+      passover.safeParse({ id: 'p', claimId: 'c', contributorId: 'r', kind: 'dont_know', createdAt: '2026-01-01T00:00:00Z' }).success,
+    ).toBe(false);
   });
 });
 

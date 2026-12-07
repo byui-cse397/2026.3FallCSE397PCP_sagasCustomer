@@ -1,0 +1,66 @@
+// The preview (P7): the full app, published from this fork's main by
+// .github/workflows/deploy-app.yml, with fixture data only.
+//
+// The sponsor's decisions: Cloudflare Workers Free (#11, 8 and 25 Nov 2026);
+// the fork's deployment is the staging copy, at test.sagasproject.org, and the
+// public site, app.sagasproject.org, deploys from upstream with its own
+// configuration (P6, P12; 22 Nov 2026). So this Worker has its own name, and
+// an upstream deploy can never replace it.
+//
+// No routes: until the sponsor attaches test.sagasproject.org in the dashboard
+// (P6), it answers only on its workers.dev address. Routes stay out of this
+// file, as for the landing page, so the Workers-only token is enough and a
+// deploy never touches the domain. The account ID is not a secret (sponsor,
+// 12 Oct 2026).
+//
+// The app reaches the hosted database through Hyperdrive, like the P4 test
+// Worker and the warmer. The connection string lives in the sponsor's
+// Hyperdrive configuration, so this Worker has no secret. The entry,
+// src/cloudflare/worker.ts, hands Hyperdrive's string to the app as
+// DATABASE_URL, and marks every response noindex (SAGAS_SEARCH_ENGINES).
+//
+// How to deploy, check and roll back: "Deploying the preview" in
+// apps/web/README.md.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "sagas-app-preview",
+  "account_id": "5e302dc6f0aa3537025b0e20b28ca23f",
+  // OpenNext's generated handler, wrapped (Hyperdrive, noindex).
+  "main": "src/cloudflare/worker.ts",
+  // The same runtime as the P4 test Worker, whose numbers are on #34.
+  "compatibility_date": "2026-10-12",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS",
+  },
+  // The Hyperdrive configuration sagas-supabase, in the sponsor's account
+  // (#11): Supabase's Direct connection host, SSL mode require, caching off.
+  // The warmer uses the same one. Its ID isn't a secret.
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      "id": "28a8d4b069ec4421aaede67c2e835519",
+    },
+  ],
+  "workers_dev": true,
+  "preview_urls": false,
+  // Workers Logs: each request's outcome and CPU time, for the sponsor and
+  // anyone with dashboard access. Since 1 Dec 2026 the Free plan includes
+  // 0.5 GB of logs a day for the whole account, kept seven days; past that,
+  // logging stops until 00:00 UTC, and the Worker keeps serving.
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 1,
+    "logs": { "invocation_logs": true },
+  },
+  "vars": {
+    // The preview serves /dev, where the article is shown to the sponsor
+    // (P4 proposal, section 1). The public site leaves it off.
+    "SAGAS_DEV_SANDBOX": "on",
+    // Search engines skip the preview (P6, P7). src/cloudflare/search-engines.ts.
+    "SAGAS_SEARCH_ENGINES": "skip",
+    // SAGAS_CAPTURE_API and SAGAS_GRAPH_API stay unset: the other layers' APIs
+    // are the shared mocks until a person switches them (Da12).
+  },
+}
