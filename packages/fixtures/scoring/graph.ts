@@ -144,10 +144,18 @@ export type Profile = z.infer<typeof profile>;
 export const scoringGraph = z
   .object({
   siteId: z.string(),
+  /**
+   * The place's true location, so the scorer can weigh a record by how far
+   * from the place it was made. Internal to scoring: no public route ever
+   * returns it (sponsor, 6 December). Optional so a graph built before it
+   * existed still parses.
+   */
+  siteLocation: z.object({ lat: z.number(), lng: z.number() }).optional(),
   /** "Now", for anything measured in time. */
   asOf: timestamp,
   records: z.array(recordNode),
   claims: z.array(claimNode),
+  /** Only the passovers that stand. One the reader walked back over is left out. */
   passovers: z.array(passover),
   profiles: z.array(profile),
   })

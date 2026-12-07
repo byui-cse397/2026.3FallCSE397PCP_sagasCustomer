@@ -137,3 +137,18 @@ test('integrity rises as the record fills in', () => {
   expect(t0.integrity.overall).toBeLessThan(30);
   expect(t3.integrity.overall).toBeGreaterThan(70);
 });
+
+test('a passover walked back over counts for nothing', () => {
+  // Pau left "don't care" on the dock claim, then walked back over it.
+  const dock = find(t3, 'cl-fd-dock');
+  expect(dock.passover.dont_care).toBe(0);
+  expect(dock.passover.sounds_right).toBe(1);
+});
+
+test('only the reader who left a passover can undo it', () => {
+  const stolen = [
+    ...events,
+    { id: 'fd-x', at: '2026-04-16T15:08:00Z', actorId: 'c-rob', kind: 'passover_undone' as const, passoverId: 'pv-fd-06' },
+  ];
+  expect(() => reduceToStates(stolen, stateCuts)).toThrow(/only the reader/);
+});

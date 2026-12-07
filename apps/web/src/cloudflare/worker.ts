@@ -3,9 +3,12 @@
  *
  * It wraps the handler OpenNext generates, the way OpenNext's "Custom Worker"
  * guide shows (https://opennext.js.org/cloudflare/howtos/custom-worker), and
- * adds one thing. With a Hyperdrive binding, the app's `DATABASE_URL` is
- * Hyperdrive's string (`database-env.ts`). Without one, requests go to
- * OpenNext's handler untouched.
+ * adds two things:
+ * - With a Hyperdrive binding, the app's `DATABASE_URL` is Hyperdrive's string
+ *   (`database-env.ts`). Without one, requests go to OpenNext's handler
+ *   untouched.
+ * - Unless the deployment sets `SAGAS_SEARCH_ENGINES` to `index`, every
+ *   response tells search engines not to index it (`search-engines.ts`).
  *
  * The variables go two ways, on every request:
  * - into the env passed on, because OpenNext copies that env's strings into
@@ -20,13 +23,14 @@
  */
 import openNextWorker from '#open-next/worker';
 import { hyperdriveVars, setDatabaseVars } from './database-env';
+import { searchEnginesSkip, withNoindex } from './search-engines';
 
 const worker = {
-  fetch(request: Request, env: Readonly<Record<string, unknown>>, ctx: unknown): Promise<Response> {
+  async fetch(request: Request, env: Readonly<Record<string, unknown>>, ctx: unknown): Promise<Response> {
     const vars = hyperdriveVars(env);
-    if (vars === null) return openNextWorker.fetch(request, env, ctx);
-    setDatabaseVars(vars, process.env);
-    return openNextWorker.fetch(request, { ...env, ...vars }, ctx);
+    if (vars !== null) setDatabaseVars(vars, process.env);
+    const response = await openNextWorker.fetch(request, vars === null ? env : { ...env, ...vars }, ctx);
+    return searchEnginesSkip(env) ? withNoindex(response) : response;
   },
 };
 

@@ -72,7 +72,7 @@ Each state deliberately exercises something:
   never look empty.
 - **t1** — a photograph arrives whose embedded GPS puts the camera across the
   street. Its contributor disputes *one detail* of the office claim, the year,
-  and the person in it is left alone. A thirty-minute recording in French is
+  and the person in it is left alone. An 80-second recording in French is
   published on submission, and a claim from 0:18 to 1:10 of it arrives with no
   rendering yet: kept and readable, with the part of its score that depends on
   what it says waiting.
@@ -296,11 +296,12 @@ primary reading; competing claims stay visible inline. There is no "community
 accepted" status and no endorsement threshold. Dissent is preserved, not
 adjudicated.
 
-**There are no actual files behind the media.** The storage keys in the fixture
-point at objects that do not exist, because committing a hundred megabytes of
-invented audio to a git repository helps nobody. Everything else about a record
-is real: sizes, durations, content types, processing states, derivatives. Putting
-bytes behind those keys is content-layer work and a good early one.
+**Most of the media has a file behind it.** `media/` holds a file under every
+storage key in the fixtures except the freight depot's video, and
+`media/CREDITS.md` says where each one comes from. The photographs are public
+domain. The sponsor made the menu, the plaque, the sign, the two directory
+pages and the two recordings for the fixtures, and each says it's invented. The
+content layer's mock serves these files.
 
 ## Open questions about the fixtures
 

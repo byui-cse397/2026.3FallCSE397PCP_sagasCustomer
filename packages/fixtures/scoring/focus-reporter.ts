@@ -2,9 +2,11 @@
  * Prints where the scoring rules are thin, after every run.
  *
  * Nothing here is a list somebody keeps up to date. It counts, per area of
- * the rules, how many run, how many are still placeholders (`it.todo`), and how
- * many failed against your scorer, then labels the area. The labels are a
- * starting point and the thresholds are arbitrary:
+ * the rules, how many run, how many are still placeholders (`it.todo`), how
+ * many you've marked pending, and how many failed against your scorer, then
+ * labels the area. A pending rule doesn't count as one that runs, because your
+ * scorer doesn't pass it yet. The labels are a starting point and the
+ * thresholds are arbitrary:
  *
  *   weak       fewer than 3 rules that run, or more placeholders than rules
  *   moderate   3 to 6 rules that run, and no more placeholders than rules
@@ -19,6 +21,7 @@ import type { Reporter, TestCase, TestModule } from "vitest/node";
 interface Area {
   running: number;
   open: number;
+  pending: number;
   failed: number;
   skipped: number;
 }
@@ -54,12 +57,14 @@ export default class FocusReporter implements Reporter {
         const a = areas.get(name) ?? {
           running: 0,
           open: 0,
+          pending: 0,
           failed: 0,
           skipped: 0,
         };
         const state = test.result().state;
         if (test.options.mode === "todo") a.open += 1;
         else if (state === "skipped") a.skipped += 1;
+        else if (test.options.fails) a.pending += 1;
         else a.running += 1;
         if (state === "failed") a.failed += 1;
         areas.set(name, a);
@@ -74,6 +79,7 @@ export default class FocusReporter implements Reporter {
     });
     const lines = rows.map(([name, a]) => {
       const parts = [`${a.running} running`, `${a.open} open`];
+      if (a.pending) parts.push(`${a.pending} pending`);
       if (a.failed) parts.push(`${a.failed} failing`);
       if (a.skipped) parts.push(`${a.skipped} skipped`);
       return `  ${label(a).padEnd(9)} ${name.padEnd(30)} ${parts.join(", ")}`;

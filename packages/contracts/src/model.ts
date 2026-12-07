@@ -153,11 +153,30 @@ export type Confidence = z.infer<typeof confidence>;
 /* contributor is who said something.                                  */
 /* ================================================================== */
 
+/**
+ * What kind of place a site is, so a map marker can show an icon for it.
+ * Optional, so every site written before types existed still fits: read a
+ * missing type as "other".
+ */
+export const siteType = z.enum([
+  'business',
+  'food',
+  'industry',
+  'transport',
+  'civic',
+  'outdoors',
+  'home',
+  'worship',
+  'other',
+]);
+export type SiteType = z.infer<typeof siteType>;
+
 /** A place somebody designated as meaningful. Records and claims attach to it. */
 export const site = z.object({
   id: z.string(),
   slug: z.string(),
   name: z.string(),
+  type: siteType.optional(),
   /**
    * What the community actually calls it. People rarely use a building's full
    * formal name, they use a nickname, and search has to find it either way.
@@ -1000,6 +1019,14 @@ export type TranslationDispute = z.infer<typeof translationDispute>;
  * claims with nothing else going for them still come out in an order, and
  * well below every other input. Its main use is routing: what gets suggested
  * to whom.
+ *
+ * A passover happens in explore mode, when a reader moves on from a claim and
+ * picks one of the three kinds. Leaving explore mode records nothing. Each one
+ * keeps its place in the reader's path, so routing can read the order a person
+ * saw things in. Walking back undoes the last answer: the passover stays
+ * stored with `undoneAt` set, and an undone passover counts for nothing.
+ * Nobody's page shows the counts, because a visible tally turns a passover
+ * back into a vote.
  */
 export const passover = z.object({
   id: z.string(),
@@ -1007,6 +1034,12 @@ export const passover = z.object({
   contributorId: z.string(),
   kind: passoverKind,
   createdAt: z.string(),
+  /** One visit to explore mode, from opening it to leaving it. */
+  sessionId: z.string(),
+  /** Where this passover falls in that session, counting from 1. */
+  step: z.number().int().positive(),
+  /** When the reader walked back over it. Absent while it stands. */
+  undoneAt: z.string().optional(),
 });
 export type Passover = z.infer<typeof passover>;
 
