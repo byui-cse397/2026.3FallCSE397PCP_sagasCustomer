@@ -8,7 +8,7 @@ import { internalSiteSlug } from '@sagas/read-model/discovery';
 import { loadWorld } from '@sagas/fixtures/acceptance';
 
 import RootLayout from '../../layout';
-import SitePage from './page';
+import SitePage, { dynamicParams, generateStaticParams } from './page';
 
 const { notFound } = vi.hoisted(() => ({
   notFound: vi.fn(() => { throw new Error('Not found'); }),
@@ -27,6 +27,18 @@ vi.mock('@sagas/read-model', async () => {
 describe('site route', () => {
   const world = loadWorld('t3');
   const { entries } = boiseDiscovery(world.map(({ site }) => site));
+
+  it('prerenders only the public discovery routes', () => {
+    const params = generateStaticParams();
+    expect(params).toEqual(entries.map(({ slug }) => ({ slug })));
+    expect(params).toHaveLength(6);
+    for (const { slug } of params) {
+      const internalSlug = internalSiteSlug(slug);
+      if (internalSlug !== slug) expect(params).not.toContainEqual({ slug: internalSlug });
+    }
+    expect(dynamicParams).toBe(false);
+  });
+
   it.each(entries)(
     'opens the narrative for $slug directly',
     async (site) => {

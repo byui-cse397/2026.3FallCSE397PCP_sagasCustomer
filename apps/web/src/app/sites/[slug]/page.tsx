@@ -7,6 +7,13 @@ import { internalSiteSlug, publicNarrativeState } from '@sagas/read-model/discov
 import { ArticleView } from '@/features/article/ArticleView';
 import { BackToMap } from '@/features/map/BackToMap';
 
+export const dynamicParams = false;
+
+/** Build each public place page ahead of time from the loaded snapshot. */
+export function generateStaticParams() {
+  return cachedBoiseDiscovery(listSites()).entries.map(({ slug }) => ({ slug }));
+}
+
 export default async function SitePage({
   params,
 }: {

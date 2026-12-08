@@ -1296,21 +1296,47 @@ add it?
 **Done when:** mockups plus a page of reasoning, brought to a specification
 meeting. Stories to build it come out of that meeting.
 
-### Da10 · Each reader's passovers, for routing
+### Da10 · Save each reader's passovers
 
-**Workstream:** Data. **Status:** Ready.
+**Workstream:** Data. **Status:** Ready. Stretch. Needs contract 2.9.0.
 
-**Goal.** Routing needs to know what each person has passed over and how, and the fixture
-states only carry totals per claim. Give the data layer a way to read one profile's passovers at
-a site, as of a time.
+**Goal.** A passover is a reader's quick answer to a claim in explore mode: "sounds right", "don't
+know" or "don't care". Moving to the next claim answers one, going back undoes the last answer, and
+leaving explore mode records nothing. The site saves them in its own database, and this story adds
+the table and the two routes that write to it. Take the shape from `passover` in
+`packages/contracts/src/model.ts` (2.9.0) and don't write your own copy of it.
 
 **Done when:**
-- The read model returns a profile's passovers at a site as of a time: each with its claim, its kind
-  (`sounds_right`, `dont_know` or `dont_care`) and its time. It reads them from the fixture event
-  logs in `packages/fixtures/fixtures`, which have them, until the contract carries them.
-- A test checks it against a fixture site that has passovers from more than one person.
+- A migration in `apps/ui-api` adds a `passovers` table, with one column per field of the
+  contract's `passover`:
 
-**Not in this story.** Recording a new passover, which comes with the passover interaction.
+  | Column | Type | Notes |
+  | --- | --- | --- |
+  | `id` | `uuid` primary key | Made by the database |
+  | `claim_id` | `text not null` | The claim the reader answered |
+  | `contributor_id` | `text not null` | The reader's guest id |
+  | `kind` | `text not null` | `sounds_right`, `dont_know` or `dont_care`, with a check constraint |
+  | `session_id` | `text not null` | One visit to explore mode, from opening it to leaving it |
+  | `step` | `integer not null` | Where the answer falls in that visit, counting from 1, checked above 0 |
+  | `created_at` | `timestamptz not null` | Defaults to now |
+  | `undone_at` | `timestamptz` | Empty while the answer stands |
+
+  A unique constraint on `(session_id, step)` keeps two answers off one step. An answer given
+  after an undo takes the next step rather than reusing the old one.
+- `POST /passovers` takes `claimId`, `contributorId`, `kind`, `sessionId` and `step`, checks them
+  against the contract's `passover`, saves the row and answers 201 with it in the contract's shape.
+- `POST /passovers/:id/undo` sets `undone_at`. It answers 403 if the `contributorId` sent isn't
+  the reader who left it, and 409 if it isn't the last answer in its session (the highest step) or
+  is already undone. This semester, back undoes the last answer and nothing before it.
+- Nothing counts an undone answer, and no page shows a count of passovers to readers.
+- The read model returns one reader's standing passovers, which is what D3 reads.
+- `contributorId` is the reader's guest id from the content layer's guest profile
+  (`POST /users/guests`). Until that API is hosted, use an id the site makes on the first visit and
+  keeps in the browser.
+- Tests cover a save, an undo, an undo by someone else, an undo of an older answer, and a second
+  undo in a row.
+
+**Not in this story.** The explore screen itself (D2). Suggestion, which reads these rows later.
 
 ### Da11 · A site as of any time
 
@@ -1358,43 +1384,66 @@ Those go upstream.
 ### D2 · Explore a place one claim at a time
 
 **Workstream:** Design, with Data. **Status:** Ready. It's a stretch goal, and your statement of
-work doesn't change. Revised 12 November with the sponsor's picture of it, so tag me on anything
-here you'd change.
+work doesn't change. Revised 6 December with the sponsor's design for the screen, so tag me on
+anything here you'd change.
 
-**Goal.** In explore mode, a reader meets one claim at a time from a site's story and decides what
-to do with it. The picture so far:
-- The claim sits in the middle of a circle. The references in its text (a date, a place, a person,
-  a record) stand out, each kind in its own colour, with a label or icon too, so colour isn't the
+**Goal.** In explore mode, a reader meets one claim at a time and decides what to do with it.
+Opening a claim or a record on a site's page opens explore mode there.
+
+**The screen.**
+- The claim sits in a circle in the middle. The references in its text (a date, a place, a person,
+  a record) stand out, each kind in its own colour with a label or icon too, so colour isn't the
   only cue.
-- The reader can extend the claim or dispute it. How those two look is the design challenge here:
-  find an artistic, conceptual way to show "I can add to this" and "I see it differently", rather
-  than two plain buttons.
-- The reader can move on to the next claim: dragging on a phone, a carousel or arrows on a wider
-  screen. Tell the reader which one works where they are.
-- Moving on opens a passover screen: the reader picks a reason ("sounds right", "don't know" or
-  "don't care"), goes back to the claim, or leaves explore mode. If they close the app or leave
-  without choosing, nothing is recorded.
+- When the claim replies to another, the words it points at sit below it in lighter text, cut
+  short with an ellipsis if they're long: Disputing "around 1950", or Extending "the owner,
+  Mr. Ferris". A reply to a whole claim says Disputing the whole claim.
+- The actions sit around the bottom of the circle, left to right: dispute, then extend. When the
+  claim has a dispute, resolve sits between them.
+- Each action is a compact symbol with no word beside it. A tooltip says what it does, on hover
+  with a mouse and on a long press on a phone, and each symbol has an accessible name for screen
+  readers. Suggested tooltips: "Dispute: say what you think is wrong, and why", "Extend: add
+  something you know", "Resolve: say what settles the dispute". Which symbols to use is yours to
+  design.
+- Readers never see passover counts or scores.
+
+**Moving on.**
+- On a phone the reader swipes the claim aside, and on a wider screen a carousel arrow moves it.
+  Tell the reader which one works where they are.
+- When the claim is about halfway into the margin, the three answers appear beside it, top to
+  bottom: "sounds right", "don't know", "don't care". The reader picks one and the next claim comes
+  in. Let go before picking and the claim comes back.
+- Going back (swiping the other way, or the left arrow) brings the last claim back and undoes its
+  answer. This semester that's one step: back undoes the last answer and nothing before it.
+- Leaving explore mode, or closing the page, records nothing.
+- When there are no claims left, tell the reader they've cleared this batch, the way a dating app
+  says there's nobody new.
+
+**When there's nothing to explore.** A record or a place with no claims says so, and shows an add
+card: slightly transparent, a plus in the middle, a grey border on hover.
+
+**Where the actions go.** Dispute, extend, resolve and the add card open the writing page, with
+what they act on in the address: `/write?site=<slug>&claim=<claimId>&as=dispute`, `extend` or
+`resolve`, or `/write?site=<slug>&record=<recordId>` from the add card. Who builds that page isn't
+settled. Until it exists, the links can lead to an empty page.
+
+**Saving.** Each answer is a passover in the contract's `passover` shape (2.9.0): its claim, the
+reader, the kind, the session (one visit to explore mode, counting steps from 1) and the step.
+Going back sets `undoneAt`. Da10 saves them, and until it does, keep them for the visit.
 
 For now the next claim can come in a simple order, like the order the claims were made. Choosing
 it well is D3.
 
 **Done when:**
-- From a site's page, a reader can switch to explore mode and move through its claims, from the
-  fixture data.
-- Each claim shows its text with its references marked, what it points at, and ways to extend,
-  dispute and move on.
-- Moving on asks for a reason, and only a chosen reason becomes a passover, in the contract's
-  `passover` shape. Passovers last for the visit; saving them for good comes with Da8's tables.
-- Extending or disputing opens a way to write the new claim, and the new claim always has a
-  target: the claim it answers (or a record), and the words in it that it points at. An extension
-  or a dispute without a target isn't valid. A dispute also needs the words that replace the ones
-  it points at, and a reason, because that's what the contract's `claim` holds.
-  Writing claims belongs to the intelligence layer, so this calls their endpoint; until it exists,
-  mock it.
+- Opening a claim or a record on a site's page opens explore mode there, from the fixture data,
+  and the reader can move through the site's claims.
+- Each claim shows as described above: its references marked, what it replies to, and the actions
+  as symbols with tooltips.
+- Only a picked answer becomes a passover, back undoes the last one, and leaving records nothing.
+- The end of the batch and the empty states show as described, and every action and the add card
+  open the writing page at the right address.
 
-**Not in this story.** Choosing the next claim from someone's passovers (D3). Showing anyone
-else's passovers, counts or scores. The fixtures have few references, so ask in the questions
-issue if you need more to design with.
+**Not in this story.** Choosing the next claim from someone's passovers (D3). The writing page
+itself. Saving passovers for good (Da10).
 
 ### D3 · Suggest what to read next, from what someone has already done
 
