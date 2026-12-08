@@ -15,6 +15,11 @@ conflict on a later pull.
 
 - What works now, in a sentence a visitor would understand. (#pull request number, who)
 ```
+
+## 2026-12-07
+
+- The full app is online as a preview at https://sagas-app-preview.stanton-5e3.workers.dev, with fixture data only, and every merge to main publishes it again. (#93, Ema)
+
 ## 2026-12-03
 
 - Choosing a pin or a place in the list opens that place's page, and Back to map returns to the same spot. (#89, Sam)
