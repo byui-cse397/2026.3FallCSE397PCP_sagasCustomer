@@ -1,5 +1,5 @@
 /**
- * The contributing interface. Nothing here yet.
+ * The contributing interface.
  *
  * This is the screen a person is looking at when they hand over something that
  * matters to them. Recording audio, uploading a photograph, typing up what
@@ -13,4 +13,7 @@
  * Framework is your call. See the README.
  */
 
-export {};
+// `apps/web` shows these under `/contribute` (P9 in `apps/web/BACKLOG.md`). The
+// provider wraps `App` there the way `main.tsx` wraps it here.
+export { default as App } from "./app/App";
+export { GuestAuthProvider } from "./app/GuestAuthContext";

@@ -7,6 +7,10 @@
     "#open-next/worker": {
       "types": "./src/cloudflare/open-next-worker.d.ts",
       "default": "./.open-next/worker.js"
+    },
+    "#capture-web": {
+      "types": "./src/features/contribute/capture-web.d.ts",
+      "default": "@sagas/capture-web"
     }
   },
   "scripts": {
@@ -19,6 +23,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@sagas/capture-web": "workspace:*",
     "@sagas/contracts": "workspace:*",
     "@sagas/fixtures": "workspace:*",
     "@sagas/mock-apis": "workspace:*",
@@ -26,6 +31,7 @@
     "next": "^16.4.6",
     "react": "catalog:react19",
     "react-dom": "catalog:react19",
+    "react-router": "7.18.5",
     "@sagas/read-model": "workspace:*",
     "@sagas/terms": "workspace:*",
     "pg": "^8.23.1",

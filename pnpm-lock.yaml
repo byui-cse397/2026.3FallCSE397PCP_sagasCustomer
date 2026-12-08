@@ -335,6 +335,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@sagas/capture-web':
+        specifier: workspace:*
+        version: link:../capture-web
       '@sagas/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
@@ -368,6 +371,9 @@ importers:
       react-dom:
         specifier: catalog:react19
         version: 19.0.0(react@19.0.0)
+      react-router:
+        specifier: 7.18.5
+        version: 7.18.5(react-dom@19.0.0(react@19.0.0))(react@19.0.0)
     devDependencies:
       '@opennextjs/cloudflare':
         specifier: ^1.20.17
