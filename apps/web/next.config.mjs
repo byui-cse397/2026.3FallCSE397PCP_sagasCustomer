@@ -24,6 +24,11 @@ copyFixtureMedia();
 export default {
   reactStrictMode: true,
   turbopack: {
+    // The content layer's screens (P9), straight from their folder rather than
+    // as a dependency in `package.json`, so the site's checks don't run their
+    // Vite build and `pnpm dev:web` doesn't start their dev server. The
+    // site's type-check reads `src/features/contribute/capture-web.d.ts`.
+    resolveAlias: { '@sagas/capture-web': '../capture-web/src/index.ts' },
     rules: {
       '*.geojson': { loaders: [geojsonLoader], as: '*.js' },
       // The brand's SVGs import as their URL, the way Vite imports them, so the
@@ -40,13 +45,7 @@ export default {
     return config;
   },
   // Workspace packages ship TypeScript source, not build output.
-  transpilePackages: [
-    '@sagas/capture-web',
-    '@sagas/contracts',
-    '@sagas/fixtures',
-    '@sagas/mock-apis',
-    '@sagas/read-model',
-  ],
+  transpilePackages: ['@sagas/contracts', '@sagas/fixtures', '@sagas/mock-apis', '@sagas/read-model'],
   // Left to the Cloudflare build (OpenNext) to bundle, so it picks the Workers
   // socket that `pg` needs there. Bundled by Next instead, every database call
   // fails in a Worker. Plain Node is unaffected.

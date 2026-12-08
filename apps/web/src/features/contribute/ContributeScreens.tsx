@@ -6,7 +6,7 @@ import 'mapbox-gl/dist/mapbox-gl.css';
 import '../../../../capture-web/src/app/globals.css';
 import './contribute.css';
 
-import { App, GuestAuthProvider } from '#capture-web';
+import { App, GuestAuthProvider } from '@sagas/capture-web';
 import { useEffect, useState } from 'react';
 import { BrowserRouter } from 'react-router';
 

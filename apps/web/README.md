@@ -60,9 +60,11 @@ the rest of the path, like `/contribute/sites/…`. Their API calls go to
 `SAGAS_CAPTURE_API` (`src/features/contribute/captureCalls.ts`), their
 stylesheets apply only inside their screens (`postcss-scope-contribute.cjs`),
 and their `VITE_…` settings become the site's `NEXT_PUBLIC_…` ones
-(`vite-env-loader.cjs`). The site imports them as `#capture-web`, so its
-type-check reads `src/features/contribute/capture-web.d.ts`, and their own
-package checks their code against their own mapbox-gl. The capture mock's
+(`vite-env-loader.cjs`). `next.config.mjs` points `@sagas/capture-web` at
+their folder instead of listing it as a dependency, so the site's checks don't
+run their Vite build and `pnpm dev:web` doesn't start their dev server. The
+site's type-check reads `src/features/contribute/capture-web.d.ts`, and their
+own package checks their code against their own mapbox-gl. The capture mock's
 photos come from the site's own copy of `packages/fixtures/media/records`, made
 each time Next.js starts (`fixture-media.mjs`). While `SAGAS_CAPTURE_API`
 points at the mock, two things don't work: adding a record stops at the guest

@@ -7,10 +7,6 @@
     "#open-next/worker": {
       "types": "./src/cloudflare/open-next-worker.d.ts",
       "default": "./.open-next/worker.js"
-    },
-    "#capture-web": {
-      "types": "./src/features/contribute/capture-web.d.ts",
-      "default": "@sagas/capture-web"
     }
   },
   "scripts": {
@@ -23,7 +19,6 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@sagas/capture-web": "workspace:*",
     "@sagas/contracts": "workspace:*",
     "@sagas/fixtures": "workspace:*",
     "@sagas/mock-apis": "workspace:*",
