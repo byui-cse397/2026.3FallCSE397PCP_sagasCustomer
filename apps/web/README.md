@@ -54,6 +54,24 @@ Nothing switches on its own when a call fails. Server code calls another layer
 with `callLayerApi()`; browser code gets the address from a server component.
 See `src/lib/layer-apis.ts`.
 
+**The content layer's screens are at `/contribute`** (P9). The page shows their
+app (`@sagas/capture-web`, from `apps/capture-web`) and their own router takes
+the rest of the path, like `/contribute/sites/…`. Their API calls go to
+`SAGAS_CAPTURE_API` (`src/features/contribute/captureCalls.ts`), their
+stylesheets apply only inside their screens (`postcss-scope-contribute.cjs`),
+and their `VITE_…` settings become the site's `NEXT_PUBLIC_…` ones
+(`vite-env-loader.cjs`). `next.config.mjs` points `@sagas/capture-web` at
+their folder instead of listing it as a dependency, so the site's checks don't
+run their Vite build and `pnpm dev:web` doesn't start their dev server. The
+site's type-check reads `src/features/contribute/capture-web.d.ts`, and their
+own package checks their code against their own mapbox-gl. The capture mock's
+photos come from the site's own copy of `packages/fixtures/media/records`, made
+each time Next.js starts (`fixture-media.mjs`). While `SAGAS_CAPTURE_API`
+points at the mock, two things don't work: adding a record stops at the guest
+profile, because the mock has no guest routes (`/users/guests`), and their map
+has no pins, because the mock gives a place's neighbourhood, not its exact
+coordinates.
+
 **You do not need a Mapbox token to work on this.** With no token, the map area
 renders a list of the same places instead. That list is also how the map's
 information reaches someone using a screen reader, so it ships either way and
@@ -306,6 +324,8 @@ Each run is in the Actions tab, under "Deploy app (preview)".
    newer merge published instead.
 2. **A browser.** The map shows its pins, a place opens from the map, and Back
    to map returns to the same spot. `/dev` shows the article against t0 to t3.
+   `/contribute` shows the content layer's screens, and a place's records there
+   (`/contribute/sites/corner-shop`) show real photos, not grey placeholders.
 3. **A phone.** The layout fits, and the text is readable without zooming.
 4. **The logs.** Workers Logs, in the dashboard under `sagas-app-preview`, show
    each request's outcome and CPU time.
