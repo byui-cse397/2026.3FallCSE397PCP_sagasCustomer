@@ -16,6 +16,10 @@ conflict on a later pull.
 - What works now, in a sentence a visitor would understand. (#pull request number, who)
 ```
 
+## 2026-12-8
+- Finishes the tasks for N6-N9 The freight depot as a page, A claim in another language, with its translations, A recording transcribed one part at a time, and A link record and its preview ([#91](https://github.com/byui-cse397/2026.3FallCSE397PCP_sagasCustomer/issues/91), Canon)
+
+
 ## 2026-11-25
 
 - The web app serves stand-ins for the other two layers' APIs at `/api/mock/capture` and `/api/mock/graph`, and finds each API through a setting that points at its stand-in until that layer's release is merged. ([#81](https://github.com/byui-cse397/2026.3FallCSE397PCP_sagasCustomer/pull/81), Ema)
