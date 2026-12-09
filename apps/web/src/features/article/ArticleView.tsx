@@ -10,6 +10,7 @@ import type {
 } from "@sagas/contracts";
 
 import { SiteHeader } from "../site/SiteHeader";
+import { ClaimView } from "./ClaimView";
 import { PhraseClaims } from "./PhraseClaims";
 
 function contributorName(
@@ -38,6 +39,42 @@ function recordName(record: SourceRecord): string {
   );
 }
 
+function formatTime(seconds: number): string {
+  const minutes = Math.floor(seconds / 60);
+  return `${minutes}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
+}
+
+function hasUntranscribedParts(
+  record: SourceRecord,
+  records: SourceRecord[],
+): boolean {
+  const transcripts = records.filter(
+    (candidate) =>
+      candidate.parent?.role === "transcript" &&
+      candidate.parent.recordId === record.id,
+  );
+  if (transcripts.length === 0) return true;
+  if (transcripts.some((transcript) => !transcript.parent?.window)) return false;
+
+  const duration = Math.max(
+    0,
+    ...record.media.map((media) => media.durationSeconds ?? 0),
+  );
+  if (duration === 0) return true;
+
+  const windows = transcripts
+    .flatMap((transcript) =>
+      transcript.parent?.window ? [transcript.parent.window] : [],
+    )
+    .sort((a, b) => a.start - b.start);
+  let coveredUntil = 0;
+  for (const window of windows) {
+    if (window.start > coveredUntil) return true;
+    coveredUntil = Math.max(coveredUntil, window.end);
+  }
+  return coveredUntil < duration;
+}
+
 function textOrFallback(value: string | undefined, fallback: string): string {
   const trimmed = value?.trim();
   return trimmed !== undefined && trimmed.length > 0 ? trimmed : fallback;
@@ -49,11 +86,13 @@ function NarrativeSection({
   composition,
   claims,
   contributors,
+  records,
 }: {
   section: Section;
   composition: Composition | undefined;
   claims: Map<string, ClaimState>;
   contributors: Map<string, Contributor>;
+  records: SourceRecord[];
 }) {
   const details = new Map<string, DetailStatus>();
   const claimAuthors = new Map<string, Contributor>();
@@ -83,7 +122,12 @@ function NarrativeSection({
       </h2>
       {composition ? (
         <>
-          <PhraseClaims composition={composition} claims={claims} />
+          <PhraseClaims
+            composition={composition}
+            claims={claims}
+            records={records}
+            contributors={contributors}
+          />
           {claimAuthors.size > 0 && (
             <p className="text-xs text-neutral-600">
               Based on claims by{" "}
@@ -198,6 +242,41 @@ function RecordsSection({
                   ].join(" · ")}
                 </p>
                 {description && <p className="text-sm">{description}</p>}
+                {record.link && (
+                  <div className="space-y-1 text-sm">
+                    {record.link.preview && (
+                      <>
+                        <p className="font-medium">{record.link.preview.title}</p>
+                        <p>{record.link.preview.summary}</p>
+                        <p className="text-xs text-neutral-600">
+                          Summary written by{" "}
+                          {contributorName(contributor, record.contributorId)}.
+                        </p>
+                      </>
+                    )}
+                    <a
+                      className="underline"
+                      href={record.link.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      Open linked page (opens in a new tab)
+                    </a>
+                  </div>
+                )}
+                {record.parent?.role === "transcript" && record.parent.window && (
+                  <p className="text-sm">
+                    Transcript, {formatTime(record.parent.window.start)} to{" "}
+                    {formatTime(record.parent.window.end)}: {record.text}
+                  </p>
+                )}
+                {record.media.some((media) => media.kind === "audio") && (
+                  <p className="text-sm text-neutral-600">
+                    {hasUntranscribedParts(record, records)
+                      ? "Some parts of this recording have not been transcribed yet."
+                      : "This recording has been transcribed."}
+                  </p>
+                )}
                 <p className="text-xs text-neutral-600">
                   Brought by{" "}
                   {contributorName(contributor, record.contributorId)}
@@ -277,11 +356,8 @@ function RecordsSection({
 }
 
 /** The site narrative, rendered from the read model's site state. */
-export function ArticleView({
-  state,
-  neighbourhood,
-}: {
-  state: Omit<GraphState, "site"> & { site: { name: string } };
+export function ArticleView({ state, neighbourhood }: {
+  state: Omit<GraphState, 'site'> & { site: { name: string } };
   neighbourhood?: string;
 }) {
   const claims = new Map(state.claims.map((claim) => [claim.claim.id, claim]));
@@ -313,6 +389,7 @@ export function ArticleView({
               composition={compositions.get(section.id)}
               claims={claims}
               contributors={contributors}
+              records={state.records}
             />
           ))}
         </div>
@@ -329,6 +406,19 @@ export function ArticleView({
               ? "No claims have been shared about this site yet. Its records are listed above."
               : "No narrative sections have been composed for this site yet. Its records are listed above."}
           </p>
+          {state.claims.length > 0 && (
+            <ul className="space-y-3">
+              {state.claims.map((claim) => (
+                <li key={claim.claim.id} data-claim-id={claim.claim.id}>
+                  <ClaimView
+                    claim={claim}
+                    records={state.records}
+                    contributors={contributors}
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
       )}
     </main>

@@ -16,6 +16,13 @@ conflict on a later pull.
 - What works now, in a sentence a visitor would understand. (#pull request number, who)
 ```
 
+## 2026-12-09
+
+- N6: The freight depot page renders across all four fixture moments. (#105, Canon)
+- N7: French claims keep their original words alongside labelled translations and disputes. (#105, Canon)
+- N8: Recordings show the transcript windows available and the parts still waiting. (#105, Canon)
+- N9: Link records show contributor-written previews and open the link in a new tab. (#105, Canon)
+
 ## 2026-12-08
 
 - The content layer's contributing screens open inside the site at `/contribute`, and the places' records there show their real photos instead of placeholders. (#104, Ema)

@@ -298,7 +298,26 @@ export function withoutSiteAddress(text: string, address: string) {
     : text;
 }
 
-export function publicNarrativeState(state: GraphState) {
+function maskAddressInValue<T>(value: T, pattern: RegExp): T {
+  if (typeof value === 'string') {
+    return value.replace(pattern, (match) => "\u2588".repeat(match.length)) as T;
+  }
+  if (Array.isArray(value)) {
+    return value.map((item: unknown) => maskAddressInValue(item, pattern)) as T;
+  }
+  if (typeof value === 'object' && value !== null) {
+    const objectValue = value as Record<string, unknown>;
+    return Object.fromEntries(
+      Object.keys(objectValue).map((key) => [
+        key,
+        maskAddressInValue(objectValue[key], pattern),
+      ]),
+    ) as T;
+  }
+  return value;
+}
+
+export function publicNarrativeState(state: GraphState, displayName?: string) {
   const site = publicSiteIdentity(state.site);
   const address = state.site.address;
   const pattern = address.trim() ? addressPattern(address) : undefined;
@@ -325,5 +344,18 @@ export function publicNarrativeState(state: GraphState) {
       ? { ...collection, note: withoutSiteAddress(collection.note, address) }
       : collection,
   );
-  return { ...state, site: { name: site.name }, records, claims, sections, collections };
+  const publicState = {
+    ...state,
+    site: { name: displayName ?? site.name },
+    records,
+    claims,
+    sections,
+    collections,
+  };
+  if (!pattern) return publicState;
+  const { site: publicIdentity, ...narrative } = publicState;
+  return {
+    ...maskAddressInValue(narrative, pattern),
+    site: publicIdentity,
+  };
 }

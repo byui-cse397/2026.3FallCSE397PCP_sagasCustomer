@@ -34,7 +34,7 @@ export async function GET(
     );
     if (!site) throw new Error('Site is missing from discovery');
     const state = getSiteState(internalSiteSlug(site.slug), stateId);
-    return NextResponse.json({ ...publicNarrativeState(state), site });
+    return NextResponse.json({ ...publicNarrativeState(state, site.name), site });
   } catch {
     return NextResponse.json({ error: 'Site not found.' }, { status: 404 });
   }

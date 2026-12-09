@@ -27,7 +27,7 @@ export default async function SitePage({
         show it to anyone as though it were testimony.
       </p>
       <ArticleView
-        state={publicNarrativeState(state)}
+        state={publicNarrativeState(state, site.name)}
         neighbourhood={site.neighbourhood?.name}
       />
     </div>
