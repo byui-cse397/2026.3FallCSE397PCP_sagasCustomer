@@ -356,11 +356,8 @@ function RecordsSection({
 }
 
 /** The site narrative, rendered from the read model's site state. */
-export function ArticleView({
-  state,
-  neighbourhood,
-}: {
-  state: Omit<GraphState, "site"> & { site: { name: string } };
+export function ArticleView({ state, neighbourhood }: {
+  state: Omit<GraphState, 'site'> & { site: { name: string } };
   neighbourhood?: string;
 }) {
   const claims = new Map(state.claims.map((claim) => [claim.claim.id, claim]));

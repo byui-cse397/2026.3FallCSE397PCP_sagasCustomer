@@ -1,14 +1,20 @@
 import type { ClaimState, Contributor } from '@sagas/contracts';
 
+function languageName(languageCode: string | undefined): string {
+  if (!languageCode) return 'the original language';
+  return new Intl.DisplayNames(['en'], { type: 'language' }).of(languageCode) ?? 'the original language';
+}
+
 /** Shows the original claim while a translation is pending, then every translation together. */
 export function TranslationPanel({ claim, contributors }: { claim: ClaimState; contributors?: Map<string, Contributor> }) {
+  const originalLanguage = languageName(claim.claim.sourceLanguage);
   if (claim.claim.awaitingTranslation) {
     return (
       <section aria-label="Translation">
         <p className="text-sm">Waiting for an English translation.</p>
         {claim.claim.sourceLanguageText && (
           <details className="mt-2">
-            <summary className="cursor-pointer underline">Read the original French</summary>
+            <summary className="cursor-pointer underline">Read the original {originalLanguage}</summary>
             <p className="mt-2 text-sm">{claim.claim.sourceLanguageText}</p>
           </details>
         )}
@@ -49,7 +55,7 @@ export function TranslationPanel({ claim, contributors }: { claim: ClaimState; c
       </ul>
       {claim.claim.sourceLanguageText && (
         <details>
-          <summary className="cursor-pointer underline">Read the original French</summary>
+          <summary className="cursor-pointer underline">Read the original {originalLanguage}</summary>
           <p className="mt-2 text-sm">{claim.claim.sourceLanguageText}</p>
         </details>
       )}

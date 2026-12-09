@@ -834,7 +834,7 @@ still open.
 
 ### N6 · The freight depot as a page (Canon)
 
-**Workstream:** Narrative page. **Status:** Ready.
+**Workstream:** Narrative page. **Status:** Done (#105).
 
 **Goal.** The freight depot (`packages/fixtures/fixtures/freight-depot/events.ts`)
 is the fixture with the most cases in it: a recording in French, translations
@@ -852,7 +852,7 @@ looks.
 
 ### N7 · A claim in another language, with its translations (Canon)
 
-**Workstream:** Narrative page. **Status:** Later. Needs N6 and contract
+**Workstream:** Narrative page. **Status:** Done (#105). Needs N6 and contract
 2.6.0, which includes the change to how translations are stored.
 
 **Goal.** The project expects many of its readers to have family history in
@@ -875,7 +875,7 @@ right.
 
 ### N8 · A recording transcribed one part at a time (Canon)
 
-**Workstream:** Narrative page. **Status:** Later. Needs N6 and contract
+**Workstream:** Narrative page. **Status:** Done (#105). Needs N6 and contract
 2.6.0, which includes the change to how transcripts are stored.
 
 **Goal.** Contributors transcribe a long recording a piece at a time. The page
@@ -896,7 +896,7 @@ transcript.
 
 ### N9 · A link record and its preview (Canon)
 
-**Workstream:** Narrative page. **Status:** Later. Needs N6 and contract
+**Workstream:** Narrative page. **Status:** Done (#105). Needs N6 and contract
 2.6.0.
 
 **Goal.** In contract 2.5.0 a link record carries a preview: a title and a

@@ -73,6 +73,13 @@ function withDetail(
  * Verify: Compare the visible text with the claim text and list the highlights.
  */
 describe('ClaimView detail highlighting', () => {
+  it('shows confidence and independent record support for a claim that is not awaiting translation', () => {
+    const html = renderToStaticMarkup(<ClaimView claim={shop} />);
+
+    expect(html).toContain('Contested');
+    expect(html).toContain('Backed by 1 other record');
+  });
+
   it('highlights a selected detail at its own position', () => {
     const html = renderToStaticMarkup(<ClaimView claim={shop} detailIds={['cl-cs-shop#50-61']} />);
     expect(visibleText(html)).toBe(shop.claim.text);

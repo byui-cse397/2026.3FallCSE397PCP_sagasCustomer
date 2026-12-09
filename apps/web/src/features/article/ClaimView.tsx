@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
+import { isExcerpt } from '@sagas/contracts';
 import type { ClaimState, Contributor, SourceRecord } from '@sagas/contracts';
+import { ConfidenceIndicator } from './ConfidenceIndicator';
 import { DetailDisputes } from './DetailDisputes';
 import { SourcePanel } from './SourcePanel';
 import { TranslationPanel } from './TranslationPanel';
@@ -23,6 +25,7 @@ export function ClaimView({ claim, detailIds, records = [], contributors }: { cl
       {text !== undefined && <p>{highlightDetails(text, claim, detailIds)}</p>}
       <DetailDisputes claim={claim} />
       <TranslationPanel claim={claim} contributors={contributors} />
+      <ConfidenceIndicator claim={claim} />
       <RecordingCitation claim={claim} records={records} />
       <SourcePanel claim={claim} />
     </article>
@@ -33,7 +36,7 @@ function RecordingCitation({ claim, records }: { claim: ClaimState; records: Sou
   const target = claim.claim.target;
   if (!target.recordId) return null;
   const windows = target.details.flatMap((detail) =>
-    'text' in detail.at ? [] : [detail.at],
+    isExcerpt(detail.at) ? [] : [detail.at],
   );
   if (windows.length === 0) return null;
 

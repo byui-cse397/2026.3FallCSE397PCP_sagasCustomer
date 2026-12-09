@@ -317,7 +317,7 @@ function maskAddressInValue<T>(value: T, pattern: RegExp): T {
   return value;
 }
 
-export function publicNarrativeState(state: GraphState) {
+export function publicNarrativeState(state: GraphState, displayName?: string) {
   const site = publicSiteIdentity(state.site);
   const address = state.site.address;
   const pattern = address.trim() ? addressPattern(address) : undefined;
@@ -346,7 +346,7 @@ export function publicNarrativeState(state: GraphState) {
   );
   const publicState = {
     ...state,
-    site: { name: site.name },
+    site: { name: displayName ?? site.name },
     records,
     claims,
     sections,
