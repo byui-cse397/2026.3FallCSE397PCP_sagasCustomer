@@ -16,6 +16,10 @@ conflict on a later pull.
 - What works now, in a sentence a visitor would understand. (#pull request number, who)
 ```
 
+## 2026-12-08
+
+- The content layer's contributing screens open inside the site at `/contribute`, and the places' records there show their real photos instead of placeholders. (#104, Ema)
+
 ## 2026-12-07
 
 - The full app is online as a preview at https://sagas-app-preview.stanton-5e3.workers.dev, with fixture data only, and every merge to main publishes it again. (#93, Ema)

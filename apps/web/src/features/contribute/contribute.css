@@ -1,0 +1,31 @@
+/*
+ * The content layer's screens were made for a page of their own: the browser's
+ * default styles plus their stylesheet (scoped here by
+ * `postcss-scope-contribute.cjs`). The site's reset, Tailwind's preflight,
+ * takes some of those defaults away: headings lose their size, fields their
+ * borders, lists their markers, links their underline. These rules give them
+ * back inside their screens only. Their own rules are more specific, so they
+ * still win, and Mapbox's map keeps its own styles.
+ */
+.sagas-contribute
+  :where(h1, h2, h3, h4, h5, h6, p, blockquote, figure, hr, ul, ol, li, dl, dd, pre, table, th, td,
+    fieldset, legend, label, button, input, select, textarea, a):where(
+    :not(.mapboxgl-map, .mapboxgl-map *)
+  ) {
+  margin: revert;
+  padding: revert;
+  border: revert;
+  font: revert;
+  color: revert;
+  background-color: revert;
+  background-image: revert;
+  list-style: revert;
+  text-decoration: revert;
+}
+
+/* Their header sizes the wordmark by its height attribute (34), which the reset
+ * replaces with `height: auto`. */
+.sagas-contribute .site-header__brand img {
+  height: 34px;
+  width: auto;
+}
