@@ -8,7 +8,52 @@ import type {
   SourceRecord,
 } from '@sagas/contracts';
 import { SiteHeader } from '../site/SiteHeader';
+import { ClaimView } from './ClaimView';
 import { PhraseClaims } from './PhraseClaims';
+
+
+function contributorName(
+  contributor: Contributor | undefined,
+  contributorId: string,
+): string {
+  if (!contributor) return `contributor ${contributorId}`;
+  const name = contributor.displayName;
+  return contributor.fictional && !name.endsWith("(invented)")
+    ? `${name} (invented)`
+    : name;
+}
+
+function formatTime(seconds: number): string {
+  const minutes = Math.floor(seconds / 60);
+  const remainder = Math.floor(seconds % 60);
+  return `${minutes}:${String(remainder).padStart(2, "0")}`;
+}
+
+function hasUntranscribedParts(record: SourceRecord, records: SourceRecord[]): boolean {
+  const transcripts = records.filter(
+    (candidate) =>
+      candidate.parent?.role === "transcript" &&
+      candidate.parent.recordId === record.id,
+  );
+  if (transcripts.length === 0) return true;
+  if (transcripts.some((transcript) => !transcript.parent?.window)) return false;
+
+  const duration = Math.max(
+    0,
+    ...record.media.map((media) => media.durationSeconds ?? 0),
+  );
+  if (duration === 0) return true;
+
+  const windows = transcripts
+    .flatMap((transcript) => transcript.parent?.window ? [transcript.parent.window] : [])
+    .sort((a, b) => a.start - b.start);
+  let coveredUntil = 0;
+  for (const window of windows) {
+    if (window.start > coveredUntil) return true;
+    coveredUntil = Math.max(coveredUntil, window.end);
+  }
+  return coveredUntil < duration;
+}
 
 /** Renders one section and the disputed readings named by its composition. */
 function NarrativeSection({
@@ -16,11 +61,13 @@ function NarrativeSection({
   composition,
   claims,
   contributors,
+  records,
 }: {
   section: Section;
   composition: Composition | undefined;
   claims: Map<string, ClaimState>;
   contributors: Map<string, Contributor>;
+  records: SourceRecord[];
 }) {
   const details = new Map<string, DetailStatus>();
   const claimAuthors = new Map<string, Contributor>();
@@ -48,7 +95,7 @@ function NarrativeSection({
       </h2>
       {composition ? (
         <>
-          <PhraseClaims composition={composition} claims={claims} />
+          <PhraseClaims composition={composition} claims={claims} records={records} contributors={contributors} />
           {claimAuthors.size > 0 && (
             <p className="text-xs text-neutral-600">
               Based on claims by{' '}
@@ -140,7 +187,7 @@ function RecordsSection({
             const description = record.note ?? record.text;
 
             return (
-              <li key={record.id} className="space-y-1 rounded border border-neutral-200 p-3">
+              <li id={`record-${record.id}`} key={record.id} className="space-y-1 rounded border border-neutral-200 p-3">
                 <p className="text-sm font-medium">
                   {record.media.map((media) => media.kind).join(', ') || 'Written record'}
                 </p>
@@ -148,11 +195,38 @@ function RecordsSection({
                   {[...(recordRoles.get(record.id) ?? ['Nothing claimed yet'])].join(' · ')}
                 </p>
                 {description && <p className="text-sm">{description}</p>}
+                {record.link && (
+                  <div className="space-y-1 text-sm">
+                    {record.link.preview && (
+                      <>
+                        <p className="font-medium">{record.link.preview.title}</p>
+                        <p>{record.link.preview.summary}</p>
+                        <p className="text-xs text-neutral-600">
+                          Summary written by {contributorName(contributor, record.contributorId)}.
+                        </p>
+                      </>
+                    )}
+                    <a className="underline" href={record.link.url} target="_blank" rel="noopener noreferrer">
+                      Open linked page in a new tab
+                    </a>
+                  </div>
+                )}
+                {record.parent?.role === "transcript" && record.parent.window && (
+                  <p className="text-sm">
+                    Transcript, {formatTime(record.parent.window.start)} to {formatTime(record.parent.window.end)}
+                  </p>
+                )}
+                {record.media.some((media) => media.kind === "audio") && (
+                  <p className="text-sm">
+                    {hasUntranscribedParts(record, records)
+                      ? records.some((candidate) => candidate.parent?.role === "transcript" && candidate.parent.recordId === record.id)
+                        ? "Other parts of this recording are not transcribed yet."
+                        : "No part of this recording has been transcribed yet."
+                      : "The full recording has been transcribed."}
+                  </p>
+                )}
                 <p className="text-xs text-neutral-600">
-                  Provided by{' '}
-                  {contributor
-                    ? `${contributor.displayName}${contributor.fictional ? ' (invented)' : ''}`
-                    : `contributor ${record.contributorId}`}
+                  Brought by {contributorName(contributor, record.contributorId)}
                 </p>
               </li>
             );
@@ -188,6 +262,7 @@ export function ArticleView({ state }: { state: GraphState }) {
               composition={compositions.get(section.id)}
               claims={claims}
               contributors={contributors}
+              records={state.records}
             />
           ))}
         </div>
@@ -199,11 +274,19 @@ export function ArticleView({ state }: { state: GraphState }) {
           <h2 id="site-narrative-status" className="text-lg font-semibold">
             Narrative
           </h2>
-          <p className="text-sm text-neutral-700">
-            {state.claims.length === 0
-              ? 'No claims have been shared about this site yet. Its records are listed above.'
-              : 'No narrative sections have been composed for this site yet. Its records are listed above.'}
-          </p>
+          {state.claims.length > 0 ? (
+            <ul className="space-y-4">
+              {state.claims.map((claim) => (
+                <li key={claim.claim.id} className="rounded border border-neutral-200 bg-white p-3">
+                  <ClaimView claim={claim} records={state.records} contributors={contributors} />
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-neutral-700">
+              No claims have been shared about this site yet. Its records are listed above.
+            </p>
+          )}
         </section>
       )}
     </main>
