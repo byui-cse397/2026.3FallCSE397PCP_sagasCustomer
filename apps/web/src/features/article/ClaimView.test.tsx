@@ -147,3 +147,33 @@ describe('ClaimView detail highlighting', () => {
     expect(marks(html)).toEqual([]);
   });
 });
+
+describe('ClaimView recording citation', () => {
+  const depot = loadSiteState('freight-depot', 't2');
+  const ines = depot.claims.find((claim) => claim.claim.id === 'cl-fd-ines');
+  const transcript = depot.records.find((record) => record.id === 'ts-fd-01');
+  const parent = transcript?.parent;
+  if (!ines || !transcript || !parent) {
+    throw new Error('freight depot t2 fixture is missing the French claim or its transcript');
+  }
+  const otherRecords = depot.records.filter((record) => record.id !== transcript.id);
+
+  it('counts a transcript with no window as covering the whole recording', () => {
+    const wholeRecording = { ...parent };
+    delete wholeRecording.window;
+    const html = renderToStaticMarkup(
+      <ClaimView claim={ines} records={[...otherRecords, { ...transcript, parent: wholeRecording }]} />,
+    );
+
+    expect(html).toContain('A transcript is available for the cited part.');
+  });
+
+  it('still waits when the only transcript covers a different part of the recording', () => {
+    const elsewhere = { ...parent, window: { start: 80, end: 120 } };
+    const html = renderToStaticMarkup(
+      <ClaimView claim={ines} records={[...otherRecords, { ...transcript, parent: elsewhere }]} />,
+    );
+
+    expect(html).toContain('Waiting for a transcript of the cited part.');
+  });
+});

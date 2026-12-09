@@ -45,8 +45,9 @@ function RecordingCitation({ claim, records }: { claim: ClaimState; records: Sou
   );
   const covered = windows.some((window) =>
     transcriptRecords.some((record) => {
+      // A transcript with no window covers the whole recording (`recordParent` in the contract).
       const transcriptWindow = record.parent?.window;
-      return transcriptWindow && transcriptWindow.start <= window.start && transcriptWindow.end >= window.end;
+      return !transcriptWindow || (transcriptWindow.start <= window.start && transcriptWindow.end >= window.end);
     }),
   );
   return (

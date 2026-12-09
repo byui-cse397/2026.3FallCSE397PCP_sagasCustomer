@@ -852,8 +852,7 @@ looks.
 
 ### N7 · A claim in another language, with its translations (Canon)
 
-**Workstream:** Narrative page. **Status:** Done (#105). Needs N6 and contract
-2.6.0, which includes the change to how translations are stored.
+**Workstream:** Narrative page. **Status:** Done (#105).
 
 **Goal.** The project expects many of its readers to have family history in
 another language. A claim given in French shows its English translation, says
@@ -875,8 +874,7 @@ right.
 
 ### N8 · A recording transcribed one part at a time (Canon)
 
-**Workstream:** Narrative page. **Status:** Done (#105). Needs N6 and contract
-2.6.0, which includes the change to how transcripts are stored.
+**Workstream:** Narrative page. **Status:** Done (#105).
 
 **Goal.** Contributors transcribe a long recording a piece at a time. The page
 shows which parts can be read, by their start and end times, and marks the
@@ -896,8 +894,7 @@ transcript.
 
 ### N9 · A link record and its preview (Canon)
 
-**Workstream:** Narrative page. **Status:** Done (#105). Needs N6 and contract
-2.6.0.
+**Workstream:** Narrative page. **Status:** Done (#105).
 
 **Goal.** In contract 2.5.0 a link record carries a preview: a title and a
 short summary, both typed by the contributor. Sagas fetches nothing from the
