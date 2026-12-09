@@ -4,7 +4,9 @@
   "version": "0.1.0",
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./boise": "./src/boise.ts",
+    "./discovery": "./src/discovery.ts"
   },
   "scripts": {
     "clean": "git clean -xdf .cache .turbo node_modules",

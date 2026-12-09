@@ -7,6 +7,18 @@ const treatments: Record<string, string | undefined> = {
   'Richly documented': styles.double,
 };
 
+export function siteIllustration(slug: string) {
+  switch (slug) {
+    case 'corner-shop':
+    case 'gaskells-lunch-counter':
+      return 'shop';
+    case 'freight-depot':
+      return 'depot';
+    default:
+      return 'place';
+  }
+}
+
 export const integrityTreatments: Record<
   string,
   { symbol: string; description: string }
@@ -27,7 +39,7 @@ export const integrityTreatments: Record<
 };
 
 export function siteIconClass(integrityLabel: string) {
-  return [styles.icon, treatments[integrityLabel] ?? styles.solid]
+  return [styles.icon, treatments[integrityLabel] ?? styles.unclassified]
     .filter(Boolean)
     .join(' ');
 }

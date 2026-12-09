@@ -34,12 +34,12 @@
   "devDependencies": {
     "@sagas/eslint-config": "workspace:*",
     "@sagas/prettier-config": "workspace:*",
-    "@sagas/tailwind-config": "workspace:*",
     "@sagas/tsconfig": "workspace:*",
     "@types/react": "catalog:react19",
     "@types/react-dom": "catalog:react19",
     "@types/node": "catalog:",
     "tailwindcss": "catalog:",
+    "tailwindcss-animate": "^1.0.7",
     "typescript": "catalog:",
     "autoprefixer": "^10.4.20",
     "happy-dom": "^21.0.4",

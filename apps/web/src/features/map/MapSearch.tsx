@@ -1,5 +1,6 @@
 'use client';
 
+import type { Bounds } from '@sagas/read-model/discovery';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 
 interface Suggestion {
@@ -27,9 +28,11 @@ interface SessionState {
 
 export function MapSearch({
   token,
+  bounds,
   onSelect,
 }: {
   token: string;
+  bounds: Bounds;
   onSelect: (result: MapSearchResult) => void;
 }) {
   const id = useId();
@@ -124,6 +127,7 @@ export function MapSearch({
           access_token: token,
           session_token: sessionToken,
           limit: '5',
+          bbox: bounds.flat().join(','),
         });
         const response = await fetch(
           `https://api.mapbox.com/search/searchbox/v1/suggest?${params}`,
@@ -157,7 +161,7 @@ export function MapSearch({
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [ensureSession, expireSession, query, token]);
+  }, [bounds, ensureSession, expireSession, query, token]);
 
   async function select(suggestion: Suggestion) {
     const sessionState = session.current;
@@ -197,6 +201,11 @@ export function MapSearch({
       ) {
         throw new Error('Location coordinates unavailable');
       }
+      const [[west, south], [east, north]] = bounds;
+      if (lng < west || lng > east || lat < south || lat > north) {
+        setStatus('That location is outside the Boise map area.');
+        return;
+      }
       onSelect({ label: suggestion.name, coordinates: [lng, lat] });
       setStatus(`Pin dropped at ${suggestion.name}.`);
     } catch {
@@ -217,7 +226,7 @@ export function MapSearch({
     <div className="space-y-2">
       <label
         htmlFor={id}
-        className="block text-sm font-medium text-neutral-700"
+        className="block text-sm font-medium text-brand-ink"
       >
         Find an address or place on the map
       </label>
@@ -235,28 +244,28 @@ export function MapSearch({
             updateQuery('');
           }
         }}
-        className="w-full rounded border border-neutral-500 bg-white px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-neutral-700"
+        className="w-full rounded border border-brand-ink bg-brand-paper min-h-11 px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-brand-ink"
       />
       <p
         role="status"
-        className={status ? 'text-sm text-neutral-700' : 'sr-only'}
+        className={status ? 'text-sm text-brand-ink' : 'sr-only'}
       >
         {status}
       </p>
       {suggestions.length > 0 && (
         <ul
           aria-label="Map search suggestions"
-          className="divide-y rounded border border-neutral-300"
+          className="divide-y divide-brand-ink/25 rounded border border-brand-ink/40"
         >
           {suggestions.map((suggestion) => (
             <li key={suggestion.mapbox_id}>
               <button
                 type="button"
                 onClick={() => void select(suggestion)}
-                className="block w-full px-3 py-2 text-left text-sm hover:bg-neutral-100 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-neutral-700"
+                className="block min-h-11 w-full px-3 py-2 text-left text-sm hover:bg-brand-ink/10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-ink"
               >
                 <span className="font-medium">{suggestion.name}</span>
-                <span className="block text-xs text-neutral-600">
+                <span className="block text-xs text-brand-ink">
                   {suggestion.full_address ?? suggestion.place_formatted}
                 </span>
               </button>

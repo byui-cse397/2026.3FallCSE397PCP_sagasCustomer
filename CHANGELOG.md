@@ -41,6 +41,164 @@ it. This is the most useful field in the entry.
 
 ---
 
+## 2026-12-06 — no agreement count on the page
+
+**Affects:** experience layer
+
+**What:** `ConfidenceIndicator` no longer says how many people agree. It shows the claim's
+confidence label and how many independent records back it, and nothing else. `supportSummary`
+takes only the independent record count. The acceptance case `affirmation-without-independence`
+now reads "Show no agreement count, and never present agreement as corroboration."
+
+**Why:** the sponsor decided that readers never see how many people said "sounds right". Sagas
+isn't a site where people vote on what's true, and a visible count turns a passover into a vote.
+The component still showed "N people agree, with no independent record yet", which the sponsor
+caught on 6 December. If a page shows anything, it shows where the claim stands after scoring.
+
+**You need to:**
+- *experience layer* — sync from upstream. If you call `supportSummary` yourself, drop the second
+  argument. Anything you build that reads `passover` counts from `ClaimState` keeps them off the
+  page. They're for the scorer and for choosing which claim comes next.
+- *intelligence layer* — nothing.
+- *content layer* — nothing.
+
+## 2026-12-06 — two passover questions closed
+
+**Affects:** intelligence layer, experience layer
+
+**What:** "Can a passover point at one detail?" and "How to tell silence from doubt" move from
+`docs/DESIGN-QUESTIONS.md` to `docs/CLOSED-QUESTIONS.md`, as "A passover is about the whole claim"
+and "Asking for a passover is honest, because leaving is free". The scoring rules lose the
+placeholder for a passover on part of a claim, and the placeholder about silence now points at
+the closed entry.
+
+**Why:** the sponsor decided both on 6 December, working out how passovers behave in explore mode.
+
+**You need to:**
+- *experience layer* — nothing. A passover is about the whole claim, and a reply shows the words
+  it points at.
+- *intelligence layer* — nothing.
+- *content layer* — nothing.
+
+## 2026-12-06 — the fixtures have media files
+
+**Affects:** experience layer, content layer
+
+**What:** `packages/fixtures/media` holds a file under every storage key in the fixtures except
+the freight depot's video: four public domain photographs, a menu, a plaque, a shop sign, two
+directory pages and two recordings. `media/CREDITS.md` says where each one comes from. The media
+sizes, image dimensions and recording lengths in the fixtures now match the files, so the states
+change. The French recording is now 80 seconds long rather than thirty minutes. The claim still
+cites 0:18 to 1:10 of it. The content layer's mock serves each file from `GET /media/:key` under Node, and a new
+`mediaBaseUrl` option points its links at a copy the site serves itself, for a host with no file
+system.
+
+**Why:** a page or a contributing screen looked empty without a real photo or recording behind a
+record.
+
+**You need to:**
+- *experience layer* — nothing. On Workers the mock can't read the files and still serves a
+  placeholder for an image. Copy `packages/fixtures/media/records` into your static files and pass
+  its path as `mediaBaseUrl` if you want the real ones there.
+- *intelligence layer* — nothing.
+- *content layer* — nothing. The files are there if you want real uploads to test with.
+
+## v2.9.0 — 2026-12-06
+
+**Affects:** experience layer, intelligence layer, content layer
+
+**What:** three changes. A passover now carries `sessionId` (one visit to explore mode, from
+opening it to leaving it), `step` (where it falls in that visit, counting from 1) and `undoneAt`
+(set when the reader walks back over it). The fixtures have a new `passover_undone` event, only the
+reader who left a passover can undo it, and an undone passover counts for nothing. The freight
+depot has one, so its states change. A site now has a `type`: `business`, `food`, `industry`,
+`transport`, `civic`, `outdoors`, `home`, `worship` or `other`. It's optional, so a site without
+one still fits the contract, and you read a missing type as `other`. Every fixture place has one. The scoring graph in `@sagas/fixtures/scoring` gains an
+optional `siteLocation`, the place's true location, which only the scorer reads. The content
+layer's mock no longer returns a place's coordinates: every place and map node carries its
+`neighbourhood` and that neighbourhood's `bounds` instead, from the boundaries in
+`packages/fixtures/geo/`, and `neighbourhoodAt` in `@sagas/fixtures` finds them for a point.
+
+**Why:** the sponsor decided on 6 December how passovers work in explore mode. Moving to the next
+claim answers one, going back undoes the last answer, and leaving explore mode records nothing.
+Keeping the path is what lets back undo an answer. A map marker needs a type to show an icon rather
+than a number. Scoring weighs a record by how far from the place it was made, so the scorer needs
+the place's true location, while a public route only ever gives the neighbourhood or its bounds.
+
+**You need to:**
+- *experience layer* — when you save a passover, save its `sessionId` and `step`, and set
+  `undoneAt` when the reader goes back over it rather than deleting the row. Leave undone passovers
+  out of anything you count. Readers never see passover counts. If you read places from the
+  content layer's mock, they have `neighbourhood` and `bounds` and no `coordinates`. M8 already
+  spaces markers inside a neighbourhood, so it needs nothing more. Use `type` for a marker's icon,
+  and `other` when it's missing.
+- *intelligence layer* — nothing. If you want to weigh a record by its distance from the place,
+  read `siteLocation`. The graph only holds passovers that stand.
+- *content layer* — nothing. A pull request on your fork stores a place's type and returns it.
+  Until it's merged, your places have no type, and readers treat that as `other`.
+
+## 2026-12-06 — the content layer's mock answers the contributing screens
+
+**Affects:** experience layer
+
+**What:** the content layer's mock in `packages/mock-apis` answers most of the routes that layer's
+contributing screens call: `GET /map/nodes` and a node's preview, `GET /sites/:idOrSlug/records`,
+`GET /records?id=` and `?siteId=`, `GET /records/pending-translation`, and `POST /records/submit`
+alongside `POST /records`. `GET /media/:key` serves the media files. No route gives a place's
+address or exact location, and v2.9.0 above says what they give instead. The guest routes aren't
+mocked. The shapes follow the content layer's first release. The table in
+`packages/mock-apis/README.md` lists each route.
+
+**Why:** the site's preview points at the mock until the real content API is hosted, and the
+mock was missing most of what those screens need.
+
+**You need to:**
+- *experience layer* — nothing. Image links start with the `basePath` you mount the mock at, and
+  the site already passes one.
+- *intelligence layer* — nothing.
+- *content layer* — nothing.
+
+## 2026-12-06 — scoring rules can be marked pending
+
+**Affects:** intelligence layer
+
+**What:** `runScoringRules` in `packages/fixtures/scoring/rules.ts` takes an optional third
+argument, `{ pending: [...] }`, a list of rule names your scorer doesn't pass yet. A pending rule
+still runs and is expected to fail, so it doesn't turn your checks red. When one starts passing, it
+fails on purpose with "(pending)" in its name, to tell you to take it off the list. A name that
+matches no rule fails as well, so a typo can't hide a rule. The focus summary lists pending rules
+separately, and doesn't count them toward an area's label until your scorer passes them.
+
+**Why:** the only way to keep the checks green with some rules failing was to skip the whole file,
+which also hid every rule that passes. With a pending list, the rest keep running and the list
+shows exactly what's left.
+
+**You need to:**
+- *intelligence layer* — if some rules fail, pass `{ pending: [...] }` with their names as the third
+  argument to `runScoringRules` in `apps/graph-api/src/scorer.test.ts`, and take out the
+  `describe.skip`. A name is the quoted title in `rules.ts`, without the prefix Vitest prints
+  before it.
+- *experience layer* — nothing.
+- *content layer* — nothing.
+
+## 2026-12-02 — the content layer's second release is its final version
+
+**Affects:** content layer
+
+**What:** in `docs/WORKING-TOGETHER.md` and stories R1 and H1 in `apps/capture-api/BACKLOG.md`,
+the content layer's second release is required and due on Monday 7 December by midnight, with the
+course work. It's the version you turn in for your course. Your course's project handoff can count
+as H1.
+
+**Why:** your course work is due on Monday, so the version you turn in is your final one, and the
+second release is how the other layers' review of the first one gets answered.
+
+**You need to:**
+- *content layer* — open your second release by midnight on Monday 7 December, from a fresh
+  `release-2` branch, with the version you turn in.
+- *intelligence layer* — nothing.
+- *experience layer* — nothing.
+
 ## 2026-11-29 — every layer's first release is required
 
 **Affects:** content layer

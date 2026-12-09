@@ -29,6 +29,15 @@ describe("graph builder", () => {
     );
   });
 
+  it("carries the place's true location for the scorer, and leaves it out when unset", () => {
+    const placed = graph()
+      .siteAt(43.6149, -116.2016)
+      .record("r1", { by: "p1", kind: "image", location: { lat: 43.615, lng: -116.2017 } })
+      .build();
+    expect(placed.siteLocation).toEqual({ lat: 43.6149, lng: -116.2016 });
+    expect(graph().record("r1", { by: "p1" }).build()).not.toHaveProperty("siteLocation");
+  });
+
   it("gives each event a later time than the one before", () => {
     const g = graph()
       .record("r1", { by: "p1" })

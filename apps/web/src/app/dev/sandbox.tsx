@@ -4,9 +4,10 @@ import { ACCEPTANCE_CRITERIA } from '@sagas/fixtures/acceptance';
 // every request, and a deployed Worker has no repository to read it from.
 import statesIndex from '@sagas/fixtures/states/index.json';
 import type { FixtureStateId } from '@/lib/queries';
+import { publicNarrativeState, publicSiteIdentity } from '@sagas/read-model/discovery';
 import { DEFAULT_SITE, FIXTURE_STATES, getSiteState, listSites } from '@/lib/queries';
 import { ArticleView } from '@/features/article/ArticleView';
-import { MapView, summariseSite } from '@/features/map/MapView';
+import { MapView, summariseSites } from '@/features/map/MapView';
 
 /**
  * A sandbox for looking at your components against every fixture state.
@@ -37,14 +38,19 @@ export function DevSandbox({
   ) as FixtureStateId;
 
   // Acceptance cases name a site by its fixture directory, and pages use slugs.
-  const index = statesIndex.sites;
+  const index = statesIndex.sites.map(({ key, slug, name }) => ({
+    key,
+    internalSlug: slug,
+    ...publicSiteIdentity({ id: key, slug, name }),
+  }));
   const entry = index.find((s) => s.slug === requestedSite) ?? index.find((s) => s.slug === DEFAULT_SITE);
   const slug = entry?.slug ?? DEFAULT_SITE;
 
-  const state = getSiteState(slug, stateId);
-  const sites = listSites(stateId).map((site) =>
-    summariseSite(site, getSiteState(site.slug, stateId).integrity),
+  const state = getSiteState(entry?.internalSlug ?? DEFAULT_SITE, stateId);
+  const sites = summariseSites(
+    listSites(stateId).map((site) => ({ site, integrity: getSiteState(site.slug, stateId).integrity })),
   );
+  const neighbourhood = sites.find(({ site }) => site.slug === slug)?.site.neighbourhood?.name;
   const cases = ACCEPTANCE_CRITERIA.filter((c) => c.stateId === stateId && c.site === entry?.key);
   const stateIndex = FIXTURE_STATES.indexOf(stateId);
   const previousState = stateIndex > 0 ? FIXTURE_STATES[stateIndex - 1] : undefined;
@@ -60,7 +66,7 @@ export function DevSandbox({
         <nav className="flex flex-wrap gap-2 text-sm">
           {index.map((s) => (
             <Link
-              key={s.key}
+              key={s.slug}
               href={`/dev?site=${s.slug}&state=${stateId}`}
               className={
                 s.slug === slug ? 'rounded border px-2 py-1 font-semibold' : 'rounded border px-2 py-1'
@@ -115,7 +121,7 @@ export function DevSandbox({
       </header>
 
       <section className="space-y-2">
-        <h2 className="text-sm font-semibold uppercase tracking-wide">Map</h2>
+        <h2 className="font-serif text-lg font-semibold text-brand-ink">Map</h2>
         <div className="border p-4">
           <MapView sites={sites} />
         </div>
@@ -124,7 +130,7 @@ export function DevSandbox({
       <section className="space-y-2">
         <h2 className="text-sm font-semibold uppercase tracking-wide">Article</h2>
         <div className="border p-4">
-          <ArticleView state={state} />
+          <ArticleView state={publicNarrativeState(state)} neighbourhood={neighbourhood} />
         </div>
       </section>
 

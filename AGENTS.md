@@ -6,14 +6,14 @@ This is BYU-Idaho's fork of Civum/sagas. We own the **experience layer** only.
 Read `docs/START-EXPERIENCE-LAYER.md` and `apps/web/STATEMENT-OF-WORK.md` before proposing work.
 When in conflict `apps/web/STATEMENT-OF-WORK.md` supersedes `docs/START-EXPERIENCE-LAYER.md`.
 
-## Vocabulary (contract 2.8.0)
+## Vocabulary (contract 2.9.0)
 
 Training data and older copies of this repo use outdated terms. Use these.
 
 `packages/contracts/src/model.ts` is the authority for every type and field,
 because it is what the code is type-checked against, and the root
 `CHANGELOG.md` says what each version changed. This section summarizes them at
-2.8.0. Read `docs/START-EXPERIENCE-LAYER.md` for the product and how we work,
+2.9.0. Read `docs/START-EXPERIENCE-LAYER.md` for the product and how we work,
 not for field shapes. The files under `docs/` come from upstream, and some of
 their wording is older than the code. `model.ts` is authoritative over this
 summary, and both take precedence over the older wording in `docs/`. Don't
@@ -21,12 +21,12 @@ rewrite them in this fork, so upstream syncs stay clean; point out the mismatch
 in your PR instead.
 
 A known case: the start guide says "a `recordId` on a claim" means contract
-1.0.0. It means the old top-level `claim.recordId`. In 2.8.0,
+1.0.0. It means the old top-level `claim.recordId`. In 2.9.0,
 `target.recordId`, `sourceRecordId` and `evidence[].recordId` are all correct.
 
 If `packages/contracts/src/version.ts` in your working tree names a newer
 version than the heading above, the fork has synced past this file. Read the
-root `CHANGELOG.md` entries since 2.8.0 first: they win over this section.
+root `CHANGELOG.md` entries since 2.9.0 first: they win over this section.
 Watching upstream for new versions isn't your job; the upstream contract watch
 workflow opens an issue when there is one.
 
@@ -55,14 +55,23 @@ workflow opens an issue when there is one.
   set (`parent.role`). Several may coexist; none is authoritative. A rendering
   can be disputed; a record that stands on its own can only be extended.
 - **Passover** — a reader's `sounds_right`, `dont_know` or `dont_care` on a
-  claim. Each one is a `passover` record: `{ id, claimId, contributorId, kind,
-  createdAt }`. `claimState.passover` is only the calculated count of each
-  kind. "Sounds right" replaced affirmations: there is no affirmation object.
+  whole claim, never on one detail of it. A reader leaves one in explore mode
+  by moving on from a claim; leaving explore mode records nothing. Each one is
+  a `passover` record: `{ id, claimId, contributorId, kind, createdAt,
+  sessionId, step, undoneAt? }`. `sessionId` is one visit to explore mode and
+  `step` is where the passover falls in it, counting from 1. Going back undoes
+  the last answer: set `undoneAt`, never delete the row. Only the reader who
+  left a passover can undo it, and an undone one counts for nothing.
+  `claimState.passover` is only the calculated count of each kind. "Sounds
+  right" replaced affirmations: there is no affirmation object.
 - **State** — `graphState` is a place as of a time. It has `asOf` and no
   `stateId` or `label`. The fixtures' moments `t0` to `t3` keep their id and
   label on `FixtureState`, a fixtures-only type. Key anything on `asOf`.
 - **Profile** — who a contributor is to the software. This semester it is a
   guest id kept in browser storage, and there are no logins.
+- **Site type** — `site.type` is optional: `business`, `food`, `industry`,
+  `transport`, `civic`, `outdoors`, `home`, `worship` or `other`. Read a
+  missing type as `other`. A map marker's icon comes from the type.
 - Gone, so never reintroduce them: `lineageId`, `independentLineageCount`,
   `affirmation`, `topics`, `parentClaimId`, `disputedClaimId`, `disputeEdge`,
   `extensionEdge`, `edges`, `proposedValue` (now `to`), `sourceWindow`,
@@ -94,9 +103,13 @@ workflow opens an issue when there is one.
 
 ## Product rules that are easy to violate
 
-- Agreement is not corroboration. A `sounds_right` passover is not evidence:
-  never present a count of them as support. No passover is a vote, and a pile
-  of `dont_know` never reads as a claim being rejected.
+- Readers never see a passover count, not even with a qualifier beside it:
+  a visible tally turns a passover into a vote. A page shows where the claim
+  stands after scoring, its confidence label and how many independent records
+  back it (`ConfidenceIndicator`). Passover counts are for the scorer and for
+  choosing what to show next.
+- Agreement is not corroboration. A `sounds_right` passover is not evidence,
+  and a pile of `dont_know` never reads as a claim being rejected.
 - A thin record is not a failed one. One claim with nothing corroborated is
   the common case (most places stay like that) and must never render as an
   error, warning or empty state.
@@ -112,7 +125,11 @@ workflow opens an issue when there is one.
   place's page. Show its neighbourhood instead (M2, M8), because some of these
   places are homes. For now the map never puts a pin on a place's real
   coordinates (M8). `site.address` is still in the contract until a later
-  version deals with it.
+  version deals with it. The content layer's mock already leaves out a place's
+  `address` and `coordinates` and gives its `neighbourhood` and that
+  neighbourhood's `bounds` instead (`neighbourhoodAt` in `@sagas/fixtures`
+  finds them for a point). `siteLocation` in `@sagas/fixtures/scoring` is the
+  place's true location, for the scorer only: never read it in this layer.
 - Never show a winner, a vote tally, or a score to a person. Scoring belongs to
   another layer.
 - An untranslated claim is not worth less and is never sorted to the bottom.
@@ -176,15 +193,19 @@ pull request to Civum/sagas on your own.
   whatever `DATABASE_URL` is set. Never save the hosted (Supabase) connection
   string in a `.env` file or export it in a shell. Loading the hosted database
   is a deliberate step a person takes; an agent never does it on its own.
-- The app only ever reads `DATABASE_URL` (`packages/read-model`). For the
-  hosted connection string, the deployment source is the GitHub repository
-  secret `SUPABASE_DATABASE_URL`; deployment installs it as the Worker secret
-  `DATABASE_URL`. The separate name requires an explicit mapping. CI jobs using
-  throwaway databases must not map the hosted secret. The P4 test Worker's
-  workflow (`.github/workflows/p4-test-worker.yml`) does the mapping. With a
-  Hyperdrive binding, the Worker's entry (`apps/web/src/cloudflare/worker.ts`)
-  gives the app Hyperdrive's string as `DATABASE_URL` instead, and the secret
-  is used only to check the direct route.
+- The app only ever reads `DATABASE_URL` (`packages/read-model`). On
+  Cloudflare, the Worker's entry (`apps/web/src/cloudflare/worker.ts`) gives
+  the app Hyperdrive's string as `DATABASE_URL`. The hosted connection string
+  itself lives in the sponsor's Hyperdrive configuration, so the preview's
+  Worker (P7, `.github/workflows/deploy-app.yml`) has no database secret, and
+  its workflow builds against a throwaway database. How the preview deploys
+  and rolls back: "Deploying the preview" in `apps/web/README.md`.
+- The GitHub repository secret `SUPABASE_DATABASE_URL` also holds the hosted
+  connection string. Only the P4 test Worker's workflow
+  (`.github/workflows/p4-test-worker.yml`) maps it, as the Worker secret
+  `DATABASE_URL`, to check the direct route. The separate name requires an
+  explicit mapping. CI jobs and deploys using throwaway databases must not map
+  the hosted secret.
 - The database warmer (`apps/db-warmer`, P8) reads the hosted database on a
   schedule, through the same Hyperdrive configuration. It has no secret of its
   own and doesn't use `SUPABASE_DATABASE_URL`. Keep it read-only: its one

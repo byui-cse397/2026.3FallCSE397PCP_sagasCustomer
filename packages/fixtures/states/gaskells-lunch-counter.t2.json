@@ -6,6 +6,7 @@
     "id": "site-gaskells",
     "slug": "gaskells-lunch-counter",
     "name": "Gaskell's Lunch Counter",
+    "type": "food",
     "aka": [
       "Gaskell's",
       "the lunch counter",
@@ -59,11 +60,11 @@
             "kind": "image",
             "storageKey": "records/rec-menu-photo/menu.jpg",
             "contentType": "image/jpeg",
-            "byteSize": 2180400,
+            "byteSize": 146017,
             "originalFilename": "menu.jpg",
             "processing": "ready",
-            "width": 3024,
-            "height": 4032,
+            "width": 860,
+            "height": 1140,
             "derivatives": [],
             "createdAt": "2026-02-03T18:41:00Z"
           }
@@ -190,11 +191,11 @@
             "kind": "image",
             "storageKey": "records/rec-menu-photo/menu.jpg",
             "contentType": "image/jpeg",
-            "byteSize": 2180400,
+            "byteSize": 146017,
             "originalFilename": "menu.jpg",
             "processing": "ready",
-            "width": 3024,
-            "height": 4032,
+            "width": 860,
+            "height": 1140,
             "derivatives": [],
             "createdAt": "2026-02-03T18:41:00Z"
           }
@@ -310,11 +311,11 @@
             "kind": "image",
             "storageKey": "records/rec-menu-photo/menu.jpg",
             "contentType": "image/jpeg",
-            "byteSize": 2180400,
+            "byteSize": 146017,
             "originalFilename": "menu.jpg",
             "processing": "ready",
-            "width": 3024,
-            "height": 4032,
+            "width": 860,
+            "height": 1140,
             "derivatives": [],
             "createdAt": "2026-02-03T18:41:00Z"
           }
@@ -419,11 +420,11 @@
           "kind": "image",
           "storageKey": "records/rec-menu-photo/menu.jpg",
           "contentType": "image/jpeg",
-          "byteSize": 2180400,
+          "byteSize": 146017,
           "originalFilename": "menu.jpg",
           "processing": "ready",
-          "width": 3024,
-          "height": 4032,
+          "width": 860,
+          "height": 1140,
           "derivatives": [],
           "createdAt": "2026-02-03T18:41:00Z"
         }
@@ -451,11 +452,11 @@
           "kind": "image",
           "storageKey": "records/rec-boarded-front/front.jpg",
           "contentType": "image/jpeg",
-          "byteSize": 1640220,
+          "byteSize": 243138,
           "originalFilename": "front.jpg",
           "processing": "ready",
-          "width": 2048,
-          "height": 1536,
+          "width": 1280,
+          "height": 1021,
           "derivatives": [],
           "createdAt": "2026-04-14T16:40:00Z"
         }

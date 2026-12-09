@@ -25,6 +25,7 @@
     "**/*.tsx",
     "next-env.d.ts",
     "src",
+    "../../packages/read-model/src/geojson.d.ts",
     ".next/types/**/*.ts"
   ],
   "exclude": [
