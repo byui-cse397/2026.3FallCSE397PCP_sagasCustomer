@@ -450,7 +450,7 @@ on it.
 
 **Not in this story.** Changing their screens. A guide to the rest of the site.
 
-### P12 · Deploy the landing page and the app from upstream
+### P12 · Deploy the landing page and the app from upstream (Ema)
 
 **Workstream:** Platform. **Status:** Later. Needs P7. Added 22 November.
 
