@@ -229,6 +229,9 @@ on once the copy is approved: "Deploying" in `apps/landing/README.md`.
 **How the full app's preview deploys,** and how to roll it back: "Deploying
 the preview" below.
 
+**How the public site and the landing page deploy from `Civum/sagas`:**
+"Deploying from upstream" below.
+
 ## Deploying the preview
 
 The full app is published as the Worker `sagas-app-preview`, on the sponsor's
@@ -236,8 +239,8 @@ Cloudflare account, on Workers Free, with fixture data only (P7). It answers at
 `https://sagas-app-preview.stanton-5e3.workers.dev`, and at
 `https://test.sagasproject.org` once the sponsor attaches that address (P6).
 Search engines are told to skip it. The public site, `app.sagasproject.org`,
-deploys from upstream as a Worker of its own (P12), so the two never replace
-each other.
+deploys from upstream as a Worker of its own (P12, "Deploying from upstream"
+below), so the two never replace each other.
 
 | Piece                 | Where                                     | Notes                                                                                                                                                                                                  |
 | --------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -260,7 +263,7 @@ are the shared mocks until a person switches them.
 Every merge to `main` builds the app and runs Wrangler's dry run, which checks
 `wrangler.preview.jsonc` and the bundle without contacting Cloudflare. It needs
 no token, so it doesn't prove that the token works; the first real deploy does.
-Each run is in the Actions tab, under "Deploy app (preview)".
+Each run is in the Actions tab, under "Deploy app".
 
 ### Switching it on
 
@@ -289,7 +292,7 @@ Each run is in the Actions tab, under "Deploy app (preview)".
    own `.env`, so local work isn't blocked by the restriction.
 3. **The switch.** Set the repository variable `APP_DEPLOY_ENABLED` to `true`
    (same page, Variables tab; write access is enough).
-4. **Publish.** Actions → "Deploy app (preview)" → Run workflow, on `main`. From
+4. **Publish.** Actions → "Deploy app" → Run workflow, on `main`. From
    then on every merge publishes.
 5. **The address.** Once the run is green on `workers.dev`, tag the sponsor in
    the questions issue to attach `test.sagasproject.org` (P6).
@@ -301,7 +304,7 @@ Each run is in the Actions tab, under "Deploy app (preview)".
 
 ### Checking a deploy
 
-1. **The run's summary.** The last step, "Check the preview", lists the
+1. **The run's summary.** The last step, "Check the site", lists the
    address, the commit, the Cloudflare version and a table of requests:
    `/`, `/terms`, `/api/sites` (which reads the hosted database through
    Hyperdrive), `/dev`, and the P4 test Worker's check, which must answer `404`.
@@ -314,11 +317,8 @@ Each run is in the Actions tab, under "Deploy app (preview)".
      above), then run the workflow by hand. Matching errors never pass: every
      one of those responses must be HTTP 200 in both copies;
    - **the address:** whether `test.sagasproject.org` answers with the same
-     preview, compared the same way. While it doesn't answer at all (before
-     the sponsor attaches it), that line is only a note. Once it answers,
-     anything else fails the run: the wrong Worker, the wrong data, or no
-     `noindex`. If it fails before he has attached it, ask him in #11 what the
-     address points at.
+     preview, compared the same way. Anything else fails the run: no answer,
+     the wrong Worker, the wrong data, no `/dev`, or no `noindex`.
 
    If the step "Is this still the newest commit on main?" printed a notice, a
    newer merge published instead.
@@ -336,10 +336,15 @@ Each run is in the Actions tab, under "Deploy app (preview)".
 commit's fixtures. `/sites/…`, `/dev`, `/api/sites` and `/api/sites/…` read
 the hosted database when they're requested. `/terms` is built ahead of time
 from `@sagas/terms` and reads no database, and `/api/mock/…` answers from the
-shared mocks. After reloading the hosted database, run the workflow by hand,
-so `/` and the rest come from the same fixtures. Each run compares the hosted
-data with the commit's fixtures (see "Checking a deploy"), so a skipped or
-stale reload shows up as a failed run, not as a quietly different preview.
+shared mocks. After reloading the hosted database ("Switching it on", step 1),
+run the workflow by hand, so `/` and the rest come from the same fixtures. Each
+run compares the hosted data with the commit's fixtures (see "Checking a
+deploy"), so a skipped or stale reload shows up as a failed run, not as a
+quietly different site.
+
+The preview and the public site read the same hosted database. A reload changes
+both, so reload it once both repositories have the new fixtures. Until then, the
+one that doesn't match fails its check.
 
 ### Rolling back
 
@@ -367,6 +372,98 @@ and the other routes at 4 to 7 ms; none was cut off. #34 has the latest
 measurements, including OpenNext's cache interception before and after. If
 requests start failing for CPU, the other options on #34 are prebuilding more
 pages or Workers Paid, which is the sponsor's decision.
+
+## Deploying from upstream
+
+`Civum/sagas` publishes the public site and the landing page (P12). It runs the
+same workflow files as the BYU-Idaho fork. For the app
+(`.github/workflows/deploy-app.yml`), the repository decides which site it is:
+
+|                | `Civum/sagas`: the public site                                     | The fork: the preview    |
+| -------------- | ------------------------------------------------------------------ | ------------------------ |
+| Address        | `app.sagasproject.org`                                             | `test.sagasproject.org`  |
+| Worker         | `sagas-app`                                                        | `sagas-app-preview`      |
+| Its settings   | `wrangler.public.jsonc`                                            | `wrangler.preview.jsonc` |
+| `/dev`         | Off                                                                | On                       |
+| Search engines | Skip, until the sponsor changes `SAGAS_SEARCH_ENGINES` to `index`  | Skip                     |
+
+The landing page is one Worker, `sagas-landing`, that both repositories can
+publish. **Only one of them may have `LANDING_DEPLOY_ENABLED` on**, or a merge
+in the other replaces the public page.
+
+### What `Civum/sagas` needs
+
+Settings → Secrets and variables → Actions, in `Civum/sagas`. Names only: the
+values go nowhere else.
+
+| Name                       | Kind     | What it is                                                                                                                                                                                                      |
+| -------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CLOUDFLARE_API_TOKEN`     | Secret   | The production deploy key: a new Cloudflare token with the same permissions as the fork's, which ends with the semester. It edits Workers, with no domain or DNS permission. The first deploy creates `sagas-app`, so if the token can only edit Workers that exist, make an empty `sagas-app` in the dashboard first. |
+| `NEXT_PUBLIC_MAPBOX_TOKEN` | Secret   | The sponsor's public Mapbox token (it starts with `pk.`), with no secret scopes. If it's limited by address, allow `https://app.sagasproject.org` and `https://sagas-app.stanton-5e3.workers.dev`.               |
+| `APP_DEPLOY_ENABLED`       | Variable | `true` publishes the app. Unset means dry runs only.                                                                                                                                                            |
+| `LANDING_DEPLOY_ENABLED`   | Variable | `true` publishes the landing page. Unset means dry runs only.                                                                                                                                                   |
+| `APP_DOMAIN_ATTACHED`      | Variable | `true` once `app.sagasproject.org` is attached, so a run fails if the address doesn't answer. Unset, that's only a note.                                                                                        |
+
+There is no database secret. The Worker reads the hosted database through the
+Hyperdrive configuration `sagas-supabase`, already in the sponsor's account. The
+warmer's workflow (`.github/workflows/db-warmer.yml`) uses the same
+`CLOUDFLARE_API_TOKEN`, and nothing needs redeploying for the warmer to keep
+running.
+
+### The first deploy
+
+1. **The dry runs.** After the release is merged and CI passes on `main`,
+   Actions shows "Deploy landing" and "Deploy app" green. They published nothing.
+   CI's own tests check that the landing page's copy is approved and unchanged.
+2. **The hosted database holds `main`'s fixtures.** Check this first, because a
+   deploy only finds a mismatch once it's live. In a clone of the fork:
+
+   ```sh
+   git fetch origin && git fetch upstream
+   git diff --stat upstream/main origin/main -- packages/fixtures
+   ```
+
+   It should print nothing. Then run the fork's "Deploy app" by hand. Its
+   summary must name the commit you just compared
+   (`git rev-parse --short origin/main`) and say `(ok)` on the "Hosted data"
+   line. Green alone isn't enough: a run that skipped because a newer commit
+   landed, or that ran with deploys off, is green without checking the data. If
+   it doesn't match, sync the fork or reload the database ("Switching it on",
+   step 1 above).
+3. **The secrets.** The sponsor adds both.
+4. **The fork's landing switch goes off, for good.** In the fork, set
+   `LANDING_DEPLOY_ENABLED` to `false`, and wait until no "Deploy landing" run
+   there is queued or running. The fork's `APP_DEPLOY_ENABLED` stays on, so the
+   preview keeps deploying.
+5. **The switches go on.** In `Civum/sagas`, set `LANDING_DEPLOY_ENABLED` and
+   `APP_DEPLOY_ENABLED` to `true`.
+6. **Publish.** Actions → CI → the newest run on `main` → **Re-run all jobs**.
+   When it passes, both deploys start. From then on every merge publishes.
+7. **Check it.** "Deploy app" ends with a summary: every line should say `ok`,
+   and `app.sagasproject.org` says it doesn't answer yet. `sagasproject.org` still
+   shows the approved page ("Checking a deploy" in `apps/landing/README.md`).
+8. **The address.** Tag the sponsor on the release pull request. He attaches
+   `app.sagasproject.org` to `sagas-app` (Workers & Pages → `sagas-app` →
+   Settings → Domains & Routes).
+9. **The last check.** In `Civum/sagas`, set `APP_DOMAIN_ATTACHED` to `true`,
+   then Actions → "Deploy app" → Run workflow, on `main`. The run must be green,
+   with the `app.sagasproject.org` line saying it answers with the same site.
+
+### Rolling back the public site
+
+- **Normal way: revert and merge,** in `Civum/sagas`. CI passes, and both
+  deploys publish the previous version.
+- **Faster, in the dashboard.** Workers & Pages → `sagas-app` (or
+  `sagas-landing`) → Deployments → the version's ⋯ menu → Rollback. Revert on
+  GitHub too, or the next merge publishes the problem again.
+- **If `packages/fixtures` changed since the app version you go back to,** reload
+  the hosted database first, from that version's commit (each run's summary
+  names it). Each running copy of the app reads the database once, when it
+  starts, so the reload comes before the rollback. The preview reads the same
+  data, so its runs fail until the fork has those fixtures too. The landing page
+  doesn't use the database.
+- **To stop further deploys,** unset `APP_DEPLOY_ENABLED` or
+  `LANDING_DEPLOY_ENABLED` in `Civum/sagas`. What's live stays up.
 
 ## Things you might add
 

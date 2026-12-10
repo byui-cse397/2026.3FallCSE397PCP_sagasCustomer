@@ -104,6 +104,12 @@ The page is served from Cloudflare Workers (free plan) as static files, on the
 sponsor's account, at `sagasproject.org`. `www.sagasproject.org` redirects to it;
 the sponsor set that up in Cloudflare. Only the pipeline publishes.
 
+The same pipeline runs in `Civum/sagas` and in the BYU-Idaho fork, and both
+publish the one Worker, `sagas-landing` (P12). **Only one of them may have
+`LANDING_DEPLOY_ENABLED` on**, or a merge in the other replaces the page. Moving
+it from the fork to `Civum/sagas`, step by step: "Deploying from upstream" in
+[`apps/web/README.md`](../web/README.md#deploying-from-upstream).
+
 | Piece                                   | Where                                        | Notes                                                                                                          |
 | --------------------------------------- | -------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | Worker name, account ID, what to upload | `wrangler.jsonc`                             | Uploads `dist/`. No routes: the sponsor connected the domain in the dashboard. The account ID is not a secret. |

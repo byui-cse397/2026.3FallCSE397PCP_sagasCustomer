@@ -1,0 +1,55 @@
+// The public site (P12): the full app, published from Civum/sagas's main by
+// .github/workflows/deploy-app.yml, with fixture data only.
+//
+// It is a Worker of its own, beside the preview (wrangler.preview.jsonc), which
+// the BYU-Idaho fork publishes to the same account. So neither can replace the
+// other.
+//
+// No routes: until the sponsor attaches app.sagasproject.org in the dashboard,
+// it answers only on its workers.dev address. Routes stay out of this file, as
+// for the preview and the landing page, so the deploy key only ever edits
+// Workers and a deploy never touches the domain. The account ID is not a
+// secret (sponsor, 12 Oct 2026).
+//
+// How to deploy, check and roll back: "Deploying from upstream" in
+// apps/web/README.md.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "sagas-app",
+  "account_id": "5e302dc6f0aa3537025b0e20b28ca23f",
+  // OpenNext's generated handler, wrapped (Hyperdrive, noindex).
+  "main": "src/cloudflare/worker.ts",
+  // The same runtime as the preview, so what worked there works here.
+  "compatibility_date": "2026-10-12",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS",
+  },
+  // The Hyperdrive configuration sagas-supabase, in the sponsor's account. The
+  // preview and the warmer use the same one, so both sites read the same
+  // hosted database. Its ID isn't a secret.
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      "id": "28a8d4b069ec4421aaede67c2e835519",
+    },
+  ],
+  "workers_dev": true,
+  "preview_urls": false,
+  // Workers Logs: each request's outcome and CPU time, as for the preview.
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 1,
+    "logs": { "invocation_logs": true },
+  },
+  "vars": {
+    // /dev is a development tool, so the public site doesn't serve it.
+    "SAGAS_DEV_SANDBOX": "off",
+    // Search engines skip the site while everything on it is invented fixture
+    // data. "index" lets them in (src/cloudflare/search-engines.ts).
+    "SAGAS_SEARCH_ENGINES": "skip",
+    // SAGAS_CAPTURE_API and SAGAS_GRAPH_API stay unset: the other layers' APIs
+    // are the shared mocks until a person switches them (Da12).
+  },
+}
