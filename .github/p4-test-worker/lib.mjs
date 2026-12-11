@@ -479,11 +479,11 @@ export function httpProblem(status, body) {
  *
  * Since M6–M8 the API gives each place its public slug and id
  * (`publicSiteIdentity` in packages/read-model/src/discovery.ts), so the
- * fixtures' slugs no longer match. The names stay the read model's, so they
- * are what this compares: one entry per fixture place, no more, no fewer.
+ * fixtures' slugs no longer match. This compares names instead, as the API
+ * gives them: one entry per fixture place, no more, no fewer.
  *
  * @param {any} body
- * @param {string[]} names  the fixture places' names, sorted
+ * @param {string[]} names  the fixture places' public names, sorted
  */
 export function sitesListProblem(body, names) {
   const got = Array.isArray(body?.sites) ? body.sites.map((site) => site?.name).sort() : null;
@@ -538,11 +538,13 @@ export function sitePageProblem(html, siteName) {
  * IDs, for one, appear only there. So the checks read the visible text: the
  * state's label, the site, the state's summary line (its claims, integrity and
  * contributions), the text of every record it has, and no record text that
- * only a later state has.
+ * only a later state has. Text the state itself holds elsewhere (`ownTexts`,
+ * such as a claim's words in the language they were given) doesn't count as
+ * from a later state, even where a later record repeats it.
  *
  * @param {string} html
  * @param {number} i
- * @param {{ siteName: string, states: { summary: string, recordTexts: string[] }[] }} fixtures
+ * @param {{ siteName: string, states: { summary: string, recordTexts: string[], ownTexts?: string[] }[] }} fixtures
  */
 export function devPageProblem(html, i, { siteName, states }) {
   const text = pageText(html);
@@ -553,7 +555,7 @@ export function devPageProblem(html, i, { siteName, states }) {
   const missing = state.recordTexts.filter((record) => !text.includes(record));
   if (missing.length) return `${missing.length} of t${i}'s records missing`;
   const later = new Set(states.slice(i + 1).flatMap((other) => other.recordTexts));
-  for (const record of state.recordTexts) later.delete(record);
+  for (const text of [...state.recordTexts, ...(state.ownTexts ?? [])]) later.delete(text);
   const leaked = [...later].filter((record) => text.includes(record));
   if (leaked.length) return `${leaked.length} records from a later state`;
   return null;

@@ -59,7 +59,14 @@ const VERSION_ID = env.VERSION_ID || null;
 // What correct responses contain, from the fixtures in this checkout.
 const repo = new URL('../../', import.meta.url);
 const statesIndex = readJson('packages/fixtures/states/index.json');
-const siteNames = statesIndex.sites.map((site) => site.name).sort();
+// The names /api/sites gives each place: the fixture's, except the two Hays
+// Street places, which have public names since #101 (`publicSiteOverrides` in
+// packages/read-model/src/discovery.ts). Keep this in step with that map.
+const publicNames = new Map([
+  ['hays-1114', 'Hays Shoe Repair'],
+  ['hays-1116', 'Hays Bakery'],
+]);
+const siteNames = statesIndex.sites.map((site) => publicNames.get(site.slug) ?? site.name).sort();
 const freightDepot = statesIndex.sites.find((site) => site.slug === 'freight-depot');
 const freightDepotStates = [0, 1, 2, 3].map((i) => readJson(`packages/fixtures/states/freight-depot.t${i}.json`));
 // What /dev shows for each state, in the words the sandbox renders
@@ -69,6 +76,10 @@ const devFixtures = {
   states: freightDepotStates.map((state) => ({
     summary: `${state.claims.length} claim(s) · integrity ${state.integrity.overall}/100 · ${state.eventIdsApplied.length} contributions applied`,
     recordTexts: state.records.map((record) => collapseSpace(record.text ?? '')).filter((text) => text !== ''),
+    // Everything the state itself holds. Since N7 a claim keeps the words it was
+    // given in (sourceLanguageText), and a later state's transcript can repeat
+    // them, so text the state already holds isn't from a later state.
+    ownTexts: [...stringsIn(state)],
   })),
 };
 // What the place's API answer has to keep at t3. Its public slug is the
@@ -280,6 +291,14 @@ function readTail() {
     return { problem: `wrangler tail: ${events.length} events, none with CPU time` };
   }
   return { invocations };
+}
+
+/** Every string in a value, whitespace collapsed. */
+function stringsIn(value, found = new Set()) {
+  if (typeof value === 'string') found.add(collapseSpace(value));
+  else if (Array.isArray(value)) for (const item of value) stringsIn(item, found);
+  else if (value && typeof value === 'object') for (const item of Object.values(value)) stringsIn(item, found);
+  return found;
 }
 
 function readJson(path) {
