@@ -58,8 +58,13 @@ describe("public site responses", () => {
           ...body.collections.map(({ note }) => note),
         ]);
         expect(withoutSiteAddress(descriptions, state.site.address)).toBe(descriptions);
-        expect(body.claims.map(({ claim }) => claim)).toEqual(
-          state.claims.map(({ claim }) => ({ ...claim, siteId: id })),
+        const publicClaims = body.claims.map(({ claim }) => claim);
+        expect(publicClaims.map(({ id: claimId, siteId }) => [claimId, siteId])).toEqual(
+          state.claims.map(({ claim }) => [claim.id, id]),
+        );
+        const serializedClaims = JSON.stringify(publicClaims);
+        expect(withoutSiteAddress(serializedClaims, state.site.address)).toBe(
+          serializedClaims,
         );
         expect(body.compositions).toEqual(state.compositions);
         expect(body.claims.map(({ sourceRecord }) => sourceRecord.id)).toEqual(

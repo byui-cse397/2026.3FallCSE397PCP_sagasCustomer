@@ -27,6 +27,15 @@
 # job checks that the commit is still the tip of main and stops if it isn't,
 # so an older revision can never replace a newer one.
 #
+# TWO REPOSITORIES, ONE WORKER (P12)
+# This same file runs in Civum/sagas, where the public page deploys from, and
+# in the BYU-Idaho fork that deployed it until then. Both publish the Worker
+# sagas-landing, so only one of them may have LANDING_DEPLOY_ENABLED on:
+# switch the fork's off before switching Civum/sagas's on. A merge in the
+# other one would otherwise replace the public page. Any other fork that syncs
+# this file skips it. The steps: "Deploying from upstream" in
+# apps/web/README.md.
+#
 # The real deploy needs one repository secret, CLOUDFLARE_API_TOKEN: a token
 # from the sponsor that can only edit Workers. The account ID and Worker name
 # are in apps/landing/wrangler.jsonc. The sponsor owns the account; nobody on
@@ -67,12 +76,14 @@ jobs:
   # Publishes the landing page for the commit that just passed CI on main.
   deploy:
     if: >-
-      github.repository == 'byui-cse397/2026.3FallCSE397PCP_sagasCustomer' &&
+      (github.repository == 'Civum/sagas' ||
+       github.repository == 'byui-cse397/2026.3FallCSE397PCP_sagasCustomer') &&
       github.event.workflow_run.event == 'push' &&
       github.event.workflow_run.head_repository.full_name == github.repository &&
       github.event.workflow_run.conclusion == 'success'
-    # Conditions, in order: only in our fork; only for merges to main, never
-    # pull requests; only commits from this repository; only when CI passed.
+    # Conditions, in order: only in these two repositories; only for merges to
+    # main, never pull requests; only commits from this repository; only when
+    # CI passed.
     runs-on: ubuntu-latest
 
     steps:

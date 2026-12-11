@@ -69,11 +69,7 @@ export function supportSummary(independentRecordCount: number): string {
 
 export function ConfidenceIndicator({ claim }: { claim: ClaimState }) {
   if (claim.claim.awaitingTranslation) {
-    return (
-      <p className="text-xs text-neutral-600">
-        Not yet rendered into English. Nothing can corroborate it until somebody does.
-      </p>
-    );
+    return null;
   }
 
   const summary = supportSummary(claim.independentRecordCount);

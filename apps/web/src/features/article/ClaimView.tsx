@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import type { ClaimState } from '@sagas/contracts';
+import { isExcerpt } from '@sagas/contracts';
+import type { ClaimState, Contributor, SourceRecord } from '@sagas/contracts';
 import { ConfidenceIndicator } from './ConfidenceIndicator';
 import { DetailDisputes } from './DetailDisputes';
 import { SourcePanel } from './SourcePanel';
@@ -12,20 +13,47 @@ import { TranslationPanel } from './TranslationPanel';
  * disagree, how it's been rendered, and who said it. Replace the pieces one at
  * a time.
  */
-export function ClaimView({ claim, detailIds }: { claim: ClaimState; detailIds?: string[] }) {
-  const text =
-    claim.claim.awaitingTranslation && claim.claim.sourceLanguageText
-      ? claim.claim.sourceLanguageText
+export function ClaimView({ claim, detailIds, records = [], contributors }: { claim: ClaimState; detailIds?: string[]; records?: SourceRecord[]; contributors?: Map<string, Contributor> }) {
+  const text = claim.claim.awaitingTranslation
+    ? claim.claim.sourceLanguageText ?? claim.claim.text
+    : claim.translations.length > 0
+      ? undefined
       : claim.claim.text;
 
   return (
     <article>
-      <p>{highlightDetails(text, claim, detailIds)}</p>
-      <ConfidenceIndicator claim={claim} />
+      {text !== undefined && <p>{highlightDetails(text, claim, detailIds)}</p>}
       <DetailDisputes claim={claim} />
-      <TranslationPanel claim={claim} />
+      <TranslationPanel claim={claim} contributors={contributors} />
+      <ConfidenceIndicator claim={claim} />
+      <RecordingCitation claim={claim} records={records} />
       <SourcePanel claim={claim} />
     </article>
+  );
+}
+
+function RecordingCitation({ claim, records }: { claim: ClaimState; records: SourceRecord[] }) {
+  const target = claim.claim.target;
+  if (!target.recordId) return null;
+  const windows = target.details.flatMap((detail) =>
+    isExcerpt(detail.at) ? [] : [detail.at],
+  );
+  if (windows.length === 0) return null;
+
+  const transcriptRecords = records.filter(
+    (record) => record.parent?.role === 'transcript' && record.parent.recordId === target.recordId,
+  );
+  const covered = windows.some((window) =>
+    transcriptRecords.some((record) => {
+      // A transcript with no window covers the whole recording (`recordParent` in the contract).
+      const transcriptWindow = record.parent?.window;
+      return !transcriptWindow || (transcriptWindow.start <= window.start && transcriptWindow.end >= window.end);
+    }),
+  );
+  return (
+    <p className="text-sm">
+      {covered ? 'A transcript is available for the cited part.' : 'Waiting for a transcript of the cited part.'}
+    </p>
   );
 }
 

@@ -26,23 +26,18 @@
  * Server code never fetches `${captureApi()}/…` itself. The default address is
  * relative (`/api/mock/capture`), which a browser resolves against the page
  * but the server has nothing to resolve it against.
+ *
+ * The addresses themselves live in `layer-addresses.ts`, which doesn't load
+ * the mocks. A page that only hands an address to browser code imports it from
+ * there, so the mocks and their fixtures stay out of that page (P9).
  */
 
-import type { Layer } from './mocks';
-import { MOCK_CAPTURE_API, MOCK_GRAPH_API, mocks } from './mocks';
+import type { Layer } from './layer-addresses';
+import { captureApi, graphApi, MOCK_CAPTURE_API, MOCK_GRAPH_API } from './layer-addresses';
+import { mocks } from './mocks';
 
-export { MOCK_CAPTURE_API, MOCK_GRAPH_API };
+export { captureApi, graphApi, MOCK_CAPTURE_API, MOCK_GRAPH_API };
 export type { Layer };
-
-/** The content layer's API, for browser code: `SAGAS_CAPTURE_API`, or the mock. */
-export function captureApi(): string {
-  return address('SAGAS_CAPTURE_API', process.env.SAGAS_CAPTURE_API, MOCK_CAPTURE_API);
-}
-
-/** The intelligence layer's API, for browser code: `SAGAS_GRAPH_API`, or the mock. */
-export function graphApi(): string {
-  return address('SAGAS_GRAPH_API', process.env.SAGAS_GRAPH_API, MOCK_GRAPH_API);
-}
 
 /**
  * Calls another layer's API from server code. `path` starts with a slash and
@@ -65,31 +60,4 @@ export async function callLayerApi(layer: Layer, path: string, init?: RequestIni
     return mocks[layer](new Request(new URL(`${base}${path}`, 'http://mock.invalid'), init));
   }
   return fetch(new URL(`${base}${path}`), init);
-}
-
-/**
- * The address a setting names. It's either this site's mock or a full
- * `http(s)://` address. Anything else (another relative path, or a host with no
- * `https://`) throws, naming the setting, for browser and server code alike:
- * a browser would resolve it against the page, and the server can't resolve it
- * at all.
- */
-function address(name: string, setting: string | undefined, mock: string): string {
-  if ('window' in globalThis) {
-    throw new Error(
-      "The other layers' API addresses are read on the server. Pass the address to browser code as a prop.",
-    );
-  }
-  // Empty or blank counts as unset, so a blank line in a config still means the
-  // mock. This is checked before the slashes come off, so `/` isn't mistaken
-  // for empty.
-  const given = setting?.trim();
-  if (!given) return mock;
-  // A trailing slash would double up once a path is added.
-  const chosen = given.replace(/\/+$/, '');
-  if (chosen === mock) return mock;
-  if (!URL.canParse(chosen) || !/^https?:$/.test(new URL(chosen).protocol)) {
-    throw new Error(`${name} is '${given}'. It needs a full address, https://…, or this site's mock, ${mock}.`);
-  }
-  return chosen;
 }
