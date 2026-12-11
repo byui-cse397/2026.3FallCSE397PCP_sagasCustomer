@@ -6,9 +6,12 @@
 # main doesn't deploy it. Once deployed, it runs on the sponsor's account
 # without this workflow, the repository or the token.
 #
+# It runs in Civum/sagas and in the BYU-Idaho fork, whose token ends with the
+# fall 2026 semester (P12). Both manage the same Worker.
+#
 # SECRETS
-# CLOUDFLARE_API_TOKEN, the same token as the landing page and the P4 test
-# Worker, which can create, update and delete Workers and bind Hyperdrive. The
+# CLOUDFLARE_API_TOKEN, the same token as the landing page and the app, which
+# can create, update and delete Workers and bind Hyperdrive. The
 # Worker itself has no secret: the connection string lives in the sponsor's
 # Hyperdrive configuration sagas-supabase. SUPABASE_DATABASE_URL isn't used.
 
@@ -42,7 +45,8 @@ jobs:
   deploy:
     if: >-
       inputs.action == 'deploy' &&
-      github.repository == 'byui-cse397/2026.3FallCSE397PCP_sagasCustomer' &&
+      (github.repository == 'Civum/sagas' ||
+       github.repository == 'byui-cse397/2026.3FallCSE397PCP_sagasCustomer') &&
       github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -92,7 +96,7 @@ jobs:
         run: |
           echo "::error::The deploy failed. If the error above is an authentication error"\
             "(code 10000), the token may lack a permission this Worker needs, such as"\
-            "setting Cron Triggers. Ask the sponsor in #11; deploys go only through this pipeline."
+            "setting Cron Triggers. Ask the sponsor; deploys go only through this pipeline."
 
       # Reads back what Cloudflare holds and compares it with wrangler.jsonc,
       # so the run's log shows the schedule took, or that it's off on purpose.
@@ -125,7 +129,8 @@ jobs:
   delete:
     if: >-
       inputs.action == 'delete' &&
-      github.repository == 'byui-cse397/2026.3FallCSE397PCP_sagasCustomer' &&
+      (github.repository == 'Civum/sagas' ||
+       github.repository == 'byui-cse397/2026.3FallCSE397PCP_sagasCustomer') &&
       github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10

@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { loadWorld } from '@sagas/fixtures/acceptance';
+import { loadSiteState, loadWorld } from '@sagas/fixtures/acceptance';
 import { bandFor } from '@/features/site/IntegrityBadge';
 import { summariseSites } from '@/features/map/MapView';
 import { filterSites } from '@/features/map/siteDiscovery';
@@ -21,12 +21,19 @@ afterEach(() => vi.unstubAllEnvs());
 
 describe('home', () => {
   it('keeps public place names searchable and excludes private addresses and coordinates', () => {
-    const sites = summariseSites(loadWorld('t3'));
+    const sites = summariseSites(
+      loadWorld('t3').map(({ site }) => site),
+      (slug) => loadSiteState(slug, 't3').integrity,
+    );
 
-    expect(filterSites('1114 Hays Street', sites).map(({ site }) => site.slug))
+    expect(filterSites('Shoe Repair', sites).map(({ site }) => site.slug))
       .toEqual(['shoe-repair']);
-    expect(filterSites('1116 Hays Street', sites).map(({ site }) => site.slug))
+    expect(filterSites('Bakery', sites).map(({ site }) => site.slug))
       .toEqual(['bakery']);
+    expect(filterSites('Hays', sites).map(({ site }) => site.slug).sort())
+      .toEqual(['bakery', 'shoe-repair']);
+    expect(filterSites('1114', sites)).toEqual([]);
+    expect(filterSites('1116', sites)).toEqual([]);
     expect(filterSites('the shoe repair', sites).map(({ site }) => site.slug))
       .toEqual(['shoe-repair']);
     expect(filterSites('the bakery', sites).map(({ site }) => site.slug))
@@ -55,11 +62,11 @@ describe('home', () => {
     expect(html).toContain('Filter places');
     expect(list).toContain('href="/sites/shoe-repair"');
     expect(list).toContain('href="/sites/bakery"');
-    expect(list).toContain('1114 Hays Street');
-    expect(list).toContain('1116 Hays Street');
-    const withoutApprovedNames = html.replaceAll(/111[46] Hays Street/g, '');
+    expect(list).toContain('Hays Shoe Repair');
+    expect(list).toContain('Hays Bakery');
+    expect(html).not.toMatch(/111[46] Hays Street/);
     for (const { site, integrity } of loadWorld('t3')) {
-      if (site.address) expect(withoutApprovedNames).not.toContain(site.address);
+      if (site.address) expect(html).not.toContain(site.address);
       if (site.slug === 'corner-shop') {
         expect(article).toContain(bandFor(integrity.overall).label);
       }

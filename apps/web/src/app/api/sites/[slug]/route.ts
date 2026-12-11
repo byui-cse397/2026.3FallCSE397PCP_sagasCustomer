@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { internalSiteSlug, publicNarrativeState } from '@sagas/read-model/discovery';
-import { boiseDiscovery } from '@sagas/read-model/boise';
+import { cachedBoiseDiscovery } from '@sagas/read-model/boise';
 import { FIXTURE_STATES, getSiteState, listSites } from '../../../../lib/queries';
 import type { FixtureStateId } from '../../../../lib/queries';
 
@@ -29,12 +29,12 @@ export async function GET(
 
   try {
     const stateId = requested as FixtureStateId;
-    const site = boiseDiscovery(listSites(stateId)).entries.find(
+    const site = cachedBoiseDiscovery(listSites(stateId)).entries.find(
       (entry) => entry.slug === slug,
     );
     if (!site) throw new Error('Site is missing from discovery');
     const state = getSiteState(internalSiteSlug(site.slug), stateId);
-    return NextResponse.json({ ...publicNarrativeState(state), site });
+    return NextResponse.json({ ...publicNarrativeState(state, site.name), site });
   } catch {
     return NextResponse.json({ error: 'Site not found.' }, { status: 404 });
   }

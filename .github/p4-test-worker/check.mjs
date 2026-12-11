@@ -29,7 +29,6 @@
 
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { isDeepStrictEqual } from 'node:util';
 import {
   collapseSpace,
   collectCpu,
@@ -38,9 +37,13 @@ import {
   devPageProblem,
   fixturesStatus,
   fromTail,
+  httpProblem,
+  placeProblem,
   queryWorkersLogs,
   rayIdOf,
   renderReport,
+  sitePageProblem,
+  sitesListProblem,
   splitJsonObjects,
   summariseRoute,
   termsPageProblem,
@@ -56,7 +59,14 @@ const VERSION_ID = env.VERSION_ID || null;
 // What correct responses contain, from the fixtures in this checkout.
 const repo = new URL('../../', import.meta.url);
 const statesIndex = readJson('packages/fixtures/states/index.json');
-const siteSlugs = statesIndex.sites.map((site) => site.slug).sort();
+// The names /api/sites gives each place: the fixture's, except the two Hays
+// Street places, which have public names since #101 (`publicSiteOverrides` in
+// packages/read-model/src/discovery.ts). Keep this in step with that map.
+const publicNames = new Map([
+  ['hays-1114', 'Hays Shoe Repair'],
+  ['hays-1116', 'Hays Bakery'],
+]);
+const siteNames = statesIndex.sites.map((site) => publicNames.get(site.slug) ?? site.name).sort();
 const freightDepot = statesIndex.sites.find((site) => site.slug === 'freight-depot');
 const freightDepotStates = [0, 1, 2, 3].map((i) => readJson(`packages/fixtures/states/freight-depot.t${i}.json`));
 // What /dev shows for each state, in the words the sandbox renders
@@ -66,11 +76,19 @@ const devFixtures = {
   states: freightDepotStates.map((state) => ({
     summary: `${state.claims.length} claim(s) · integrity ${state.integrity.overall}/100 · ${state.eventIdsApplied.length} contributions applied`,
     recordTexts: state.records.map((record) => collapseSpace(record.text ?? '')).filter((text) => text !== ''),
+    // Everything the state itself holds. Since N7 a claim keeps the words it was
+    // given in (sourceLanguageText), and a later state's transcript can repeat
+    // them, so text the state already holds isn't from a later state.
+    ownTexts: [...stringsIn(state)],
   })),
 };
-// The seed stores the contract's GraphState, which has no `stateId` or `label`:
-// those stay on the fixtures-only FixtureState (contract 2.7.0).
-const { stateId: _stateId, label: _label, ...freightDepotT3 } = freightDepotStates[3];
+// What the place's API answer has to keep at t3. Its public slug is the
+// fixture's: only the two Hays Street places get new ones (discovery.ts).
+const freightDepotT3 = {
+  slug: 'freight-depot',
+  claimIds: freightDepotStates[3].claims.map((claimState) => claimState.claim.id).sort(),
+  recordIds: freightDepotStates[3].records.map((record) => record.id).sort(),
+};
 const termsMarkdown = readFileSync(new URL('docs/TERMS.md', repo), 'utf8');
 
 /** The routes the preview serves, each with what a correct response contains. */
@@ -92,19 +110,19 @@ const ROUTES = [
   {
     key: '/api/sites',
     path: () => '/api/sites',
-    problem: async (response) => {
-      const body = JSON.parse(await textOf(response, 'application/json'));
-      const slugs = (body.sites ?? []).map((site) => site.slug).sort();
-      return isDeepStrictEqual(slugs, siteSlugs) ? null : `sites ${slugs.join(',')}`;
-    },
+    problem: async (response) => sitesListProblem(JSON.parse(await textOf(response, 'application/json')), siteNames),
   },
   {
     key: '/api/sites/freight-depot',
     path: () => '/api/sites/freight-depot',
-    problem: async (response) => {
-      const body = JSON.parse(await textOf(response, 'application/json'));
-      return isDeepStrictEqual(body, freightDepotT3) ? null : 'differs from freight-depot.t3.json';
-    },
+    problem: async (response) => placeProblem(JSON.parse(await textOf(response, 'application/json')), freightDepotT3),
+  },
+  {
+    // A place's page on its own (N1): one article, no map. Before /dev, so a
+    // run of /dev requests over the limit can't reach this route's numbers.
+    key: '/sites/freight-depot',
+    path: () => '/sites/freight-depot',
+    problem: async (response) => sitePageProblem(await textOf(response, 'text/html'), freightDepot.name),
   },
   {
     key: '/dev',
@@ -166,7 +184,7 @@ const routes = ROUTES.map((route) => {
     requests: requests.length,
     expected: requests.filter((request) => request.problem === null).length,
     problems,
-    cpu: summariseRoute(requests, cpu.match?.matches ?? new Map()),
+    cpu: summariseRoute(requests, cpu.match?.matches ?? new Map(), cpu.causeMatches ?? []),
   };
 }).filter((route) => route.requests > 0);
 
@@ -247,7 +265,8 @@ async function requestRoute(route) {
       status = response.status;
       const cfRay = response.headers.get('cf-ray');
       rayId = cfRay ? rayIdOf(cfRay) : null;
-      problem = status === 200 ? await route.problem(response, i) : `HTTP ${status}`;
+      problem =
+        status === 200 ? await route.problem(response, i) : httpProblem(status, await response.text().catch(() => null));
     } catch (error) {
       problem = `request failed (${error instanceof Error ? error.name : 'error'})`;
     }
@@ -272,6 +291,14 @@ function readTail() {
     return { problem: `wrangler tail: ${events.length} events, none with CPU time` };
   }
   return { invocations };
+}
+
+/** Every string in a value, whitespace collapsed. */
+function stringsIn(value, found = new Set()) {
+  if (typeof value === 'string') found.add(collapseSpace(value));
+  else if (Array.isArray(value)) for (const item of value) stringsIn(item, found);
+  else if (value && typeof value === 'object') for (const item of Object.values(value)) stringsIn(item, found);
+  return found;
 }
 
 function readJson(path) {

@@ -7,6 +7,7 @@
       "id": "site-corner-shop",
       "slug": "corner-shop",
       "name": "The corner shop",
+      "type": "business",
       "aka": [
         "Ferris's",
         "the shop on the corner"
@@ -43,11 +44,11 @@
             "kind": "image",
             "storageKey": "records/rec-cs-photo/shopfront.jpg",
             "contentType": "image/jpeg",
-            "byteSize": 1912004,
+            "byteSize": 315493,
             "originalFilename": "shopfront.jpg",
             "processing": "ready",
-            "width": 2400,
-            "height": 1600,
+            "width": 1024,
+            "height": 722,
             "derivatives": [],
             "createdAt": "2026-01-12T17:14:00Z"
           }
@@ -112,6 +113,7 @@
       "id": "site-corner-shop",
       "slug": "corner-shop",
       "name": "The corner shop",
+      "type": "business",
       "aka": [
         "Ferris's",
         "the shop on the corner"
@@ -192,11 +194,11 @@
               "kind": "image",
               "storageKey": "records/rec-cs-photo/shopfront.jpg",
               "contentType": "image/jpeg",
-              "byteSize": 1912004,
+              "byteSize": 315493,
               "originalFilename": "shopfront.jpg",
               "processing": "ready",
-              "width": 2400,
-              "height": 1600,
+              "width": 1024,
+              "height": 722,
               "derivatives": [],
               "createdAt": "2026-01-12T17:14:00Z"
             }
@@ -301,11 +303,11 @@
             "kind": "image",
             "storageKey": "records/rec-cs-photo/shopfront.jpg",
             "contentType": "image/jpeg",
-            "byteSize": 1912004,
+            "byteSize": 315493,
             "originalFilename": "shopfront.jpg",
             "processing": "ready",
-            "width": 2400,
-            "height": 1600,
+            "width": 1024,
+            "height": 722,
             "derivatives": [],
             "createdAt": "2026-01-12T17:14:00Z"
           }
@@ -440,6 +442,7 @@
       "id": "site-corner-shop",
       "slug": "corner-shop",
       "name": "The corner shop",
+      "type": "business",
       "aka": [
         "Ferris's",
         "the shop on the corner"
@@ -520,11 +523,11 @@
               "kind": "image",
               "storageKey": "records/rec-cs-photo/shopfront.jpg",
               "contentType": "image/jpeg",
-              "byteSize": 1912004,
+              "byteSize": 315493,
               "originalFilename": "shopfront.jpg",
               "processing": "ready",
-              "width": 2400,
-              "height": 1600,
+              "width": 1024,
+              "height": 722,
               "derivatives": [],
               "createdAt": "2026-01-12T17:14:00Z"
             }
@@ -788,11 +791,11 @@
               "kind": "image",
               "storageKey": "records/rec-cs-photo/shopfront.jpg",
               "contentType": "image/jpeg",
-              "byteSize": 1912004,
+              "byteSize": 315493,
               "originalFilename": "shopfront.jpg",
               "processing": "ready",
-              "width": 2400,
-              "height": 1600,
+              "width": 1024,
+              "height": 722,
               "derivatives": [],
               "createdAt": "2026-01-12T17:14:00Z"
             }
@@ -821,7 +824,7 @@
                 "kind": "document",
                 "storageKey": "records/rec-cs-directory/directory-1956.pdf",
                 "contentType": "application/pdf",
-                "byteSize": 412880,
+                "byteSize": 142327,
                 "originalFilename": "directory-1956.pdf",
                 "processing": "ready",
                 "derivatives": [],
@@ -951,11 +954,11 @@
               "kind": "image",
               "storageKey": "records/rec-cs-photo/shopfront.jpg",
               "contentType": "image/jpeg",
-              "byteSize": 1912004,
+              "byteSize": 315493,
               "originalFilename": "shopfront.jpg",
               "processing": "ready",
-              "width": 2400,
-              "height": 1600,
+              "width": 1024,
+              "height": 722,
               "derivatives": [],
               "createdAt": "2026-01-12T17:14:00Z"
             }
@@ -983,7 +986,7 @@
                 "kind": "audio",
                 "storageKey": "records/rec-cs-audio/uncle.m4a",
                 "contentType": "audio/mp4",
-                "byteSize": 1204311,
+                "byteSize": 242018,
                 "originalFilename": "uncle.m4a",
                 "processing": "ready",
                 "durationSeconds": 48,
@@ -1105,11 +1108,11 @@
             "kind": "image",
             "storageKey": "records/rec-cs-photo/shopfront.jpg",
             "contentType": "image/jpeg",
-            "byteSize": 1912004,
+            "byteSize": 315493,
             "originalFilename": "shopfront.jpg",
             "processing": "ready",
-            "width": 2400,
-            "height": 1600,
+            "width": 1024,
+            "height": 722,
             "derivatives": [],
             "createdAt": "2026-01-12T17:14:00Z"
           }
@@ -1137,7 +1140,7 @@
             "kind": "document",
             "storageKey": "records/rec-cs-directory/directory-1956.pdf",
             "contentType": "application/pdf",
-            "byteSize": 412880,
+            "byteSize": 142327,
             "originalFilename": "directory-1956.pdf",
             "processing": "ready",
             "derivatives": [],
@@ -1166,7 +1169,7 @@
             "kind": "audio",
             "storageKey": "records/rec-cs-audio/uncle.m4a",
             "contentType": "audio/mp4",
-            "byteSize": 1204311,
+            "byteSize": 242018,
             "originalFilename": "uncle.m4a",
             "processing": "ready",
             "durationSeconds": 48,
@@ -1356,6 +1359,7 @@
       "id": "site-corner-shop",
       "slug": "corner-shop",
       "name": "The corner shop",
+      "type": "business",
       "aka": [
         "Ferris's",
         "the shop on the corner"
@@ -1436,11 +1440,11 @@
               "kind": "image",
               "storageKey": "records/rec-cs-photo/shopfront.jpg",
               "contentType": "image/jpeg",
-              "byteSize": 1912004,
+              "byteSize": 315493,
               "originalFilename": "shopfront.jpg",
               "processing": "ready",
-              "width": 2400,
-              "height": 1600,
+              "width": 1024,
+              "height": 722,
               "derivatives": [],
               "createdAt": "2026-01-12T17:14:00Z"
             }
@@ -1708,11 +1712,11 @@
               "kind": "image",
               "storageKey": "records/rec-cs-photo/shopfront.jpg",
               "contentType": "image/jpeg",
-              "byteSize": 1912004,
+              "byteSize": 315493,
               "originalFilename": "shopfront.jpg",
               "processing": "ready",
-              "width": 2400,
-              "height": 1600,
+              "width": 1024,
+              "height": 722,
               "derivatives": [],
               "createdAt": "2026-01-12T17:14:00Z"
             }
@@ -1740,7 +1744,7 @@
                 "kind": "audio",
                 "storageKey": "records/rec-cs-audio/uncle.m4a",
                 "contentType": "audio/mp4",
-                "byteSize": 1204311,
+                "byteSize": 242018,
                 "originalFilename": "uncle.m4a",
                 "processing": "ready",
                 "durationSeconds": 48,
@@ -1867,11 +1871,11 @@
               "kind": "image",
               "storageKey": "records/rec-cs-photo/shopfront.jpg",
               "contentType": "image/jpeg",
-              "byteSize": 1912004,
+              "byteSize": 315493,
               "originalFilename": "shopfront.jpg",
               "processing": "ready",
-              "width": 2400,
-              "height": 1600,
+              "width": 1024,
+              "height": 722,
               "derivatives": [],
               "createdAt": "2026-01-12T17:14:00Z"
             }
@@ -1900,7 +1904,7 @@
                 "kind": "document",
                 "storageKey": "records/rec-cs-directory/directory-1956.pdf",
                 "contentType": "application/pdf",
-                "byteSize": 412880,
+                "byteSize": 142327,
                 "originalFilename": "directory-1956.pdf",
                 "processing": "ready",
                 "derivatives": [],
@@ -2018,11 +2022,11 @@
               "kind": "image",
               "storageKey": "records/rec-cs-sign/sign.jpg",
               "contentType": "image/jpeg",
-              "byteSize": 2310775,
+              "byteSize": 213704,
               "originalFilename": "sign.jpg",
               "processing": "ready",
-              "width": 4032,
-              "height": 1512,
+              "width": 1600,
+              "height": 600,
               "derivatives": [],
               "createdAt": "2026-06-08T16:18:00Z"
             }
@@ -2148,11 +2152,11 @@
             "kind": "image",
             "storageKey": "records/rec-cs-photo/shopfront.jpg",
             "contentType": "image/jpeg",
-            "byteSize": 1912004,
+            "byteSize": 315493,
             "originalFilename": "shopfront.jpg",
             "processing": "ready",
-            "width": 2400,
-            "height": 1600,
+            "width": 1024,
+            "height": 722,
             "derivatives": [],
             "createdAt": "2026-01-12T17:14:00Z"
           }
@@ -2180,7 +2184,7 @@
             "kind": "document",
             "storageKey": "records/rec-cs-directory/directory-1956.pdf",
             "contentType": "application/pdf",
-            "byteSize": 412880,
+            "byteSize": 142327,
             "originalFilename": "directory-1956.pdf",
             "processing": "ready",
             "derivatives": [],
@@ -2209,7 +2213,7 @@
             "kind": "audio",
             "storageKey": "records/rec-cs-audio/uncle.m4a",
             "contentType": "audio/mp4",
-            "byteSize": 1204311,
+            "byteSize": 242018,
             "originalFilename": "uncle.m4a",
             "processing": "ready",
             "durationSeconds": 48,
@@ -2240,11 +2244,11 @@
             "kind": "image",
             "storageKey": "records/rec-cs-sign/sign.jpg",
             "contentType": "image/jpeg",
-            "byteSize": 2310775,
+            "byteSize": 213704,
             "originalFilename": "sign.jpg",
             "processing": "ready",
-            "width": 4032,
-            "height": 1512,
+            "width": 1600,
+            "height": 600,
             "derivatives": [],
             "createdAt": "2026-06-08T16:18:00Z"
           }

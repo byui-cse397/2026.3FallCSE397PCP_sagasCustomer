@@ -6,6 +6,7 @@
     "id": "site-freight-depot",
     "slug": "freight-depot",
     "name": "The Freight Depot",
+    "type": "industry",
     "aka": [
       "the depot",
       "the old warehouse"
@@ -85,10 +86,10 @@
             "kind": "image",
             "storageKey": "records/rec-fd-03/med-fd-03/office.jpg",
             "contentType": "image/jpeg",
-            "byteSize": 2310000,
+            "byteSize": 269582,
             "processing": "ready",
-            "width": 3024,
-            "height": 2016,
+            "width": 1024,
+            "height": 786,
             "derivatives": [],
             "createdAt": "2026-02-03T17:10:00Z"
           }
@@ -516,9 +517,9 @@
             "kind": "audio",
             "storageKey": "records/rec-fd-04/med-fd-04/grand-pere.m4a",
             "contentType": "audio/mp4",
-            "byteSize": 28400000,
+            "byteSize": 352433,
             "processing": "ready",
-            "durationSeconds": 1800,
+            "durationSeconds": 80,
             "derivatives": [],
             "createdAt": "2026-02-10T19:10:00Z"
           }
@@ -852,10 +853,10 @@
           "kind": "image",
           "storageKey": "records/rec-fd-03/med-fd-03/office.jpg",
           "contentType": "image/jpeg",
-          "byteSize": 2310000,
+          "byteSize": 269582,
           "processing": "ready",
-          "width": 3024,
-          "height": 2016,
+          "width": 1024,
+          "height": 786,
           "derivatives": [],
           "createdAt": "2026-02-03T17:10:00Z"
         }
@@ -885,9 +886,9 @@
           "kind": "audio",
           "storageKey": "records/rec-fd-04/med-fd-04/grand-pere.m4a",
           "contentType": "audio/mp4",
-          "byteSize": 28400000,
+          "byteSize": 352433,
           "processing": "ready",
-          "durationSeconds": 1800,
+          "durationSeconds": 80,
           "derivatives": [],
           "createdAt": "2026-02-10T19:10:00Z"
         }

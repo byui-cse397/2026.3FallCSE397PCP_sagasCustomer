@@ -15,6 +15,25 @@ conflict on a later pull.
 
 - What works now, in a sentence a visitor would understand. (#pull request number, who)
 ```
+
+## 2026-12-09
+
+- N6: The freight depot page renders across all four fixture moments. (#105, Canon)
+- N7: French claims keep their original words alongside labelled translations and disputes. (#105, Canon)
+- N8: Recordings show the transcript windows available and the parts still waiting. (#105, Canon)
+- N9: Link records show contributor-written previews and open the link in a new tab. (#105, Canon)
+
+## 2026-12-08
+
+- The content layer's contributing screens open inside the site at `/contribute`, and the places' records there show their real photos instead of placeholders. (#104, Ema)
+
+## 2026-12-07
+
+- M5 makes the searchable place list easier to reach on a phone and gives map pins touch feedback. (#101, Sam)
+- The map, list and place pages use Hays Shoe Repair and Hays Bakery, with numbered labels for places that share a public name. (#101, Sam)
+- Boise map and place requests reuse neighbourhood discovery for each loaded state. (#101, Sam)
+- The full app is online as a preview at https://sagas-app-preview.stanton-5e3.workers.dev, with fixture data only, and every merge to main publishes it again. (#93, Ema)
+
 ## 2026-12-03
 
 - Choosing a pin or a place in the list opens that place's page, and Back to map returns to the same spot. (#89, Sam)

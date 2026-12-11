@@ -66,7 +66,7 @@ is turned on later, a cached answer would never reach the database.
 | The Worker's code               | `src/index.ts`, `src/warm.ts`           | `warm.ts` holds the query and the read-only transaction                  |
 | Worker name, schedule, bindings | `wrangler.jsonc`                        | Wrangler manages the schedule: see "Turning it off"                      |
 | The pipeline                    | `.github/workflows/db-warmer.yml`       | Manual only, from `main`: `deploy` or `delete`                           |
-| The deploy token                | Repository secret `CLOUDFLARE_API_TOKEN` | The same token as the landing page. It expires at the end of the semester |
+| The deploy token                | Repository secret `CLOUDFLARE_API_TOKEN` | The same token as the landing page. `Civum/sagas` has its own (P12); the BYU-Idaho fork's expires at the end of the fall 2026 semester |
 | The connection string           | Hyperdrive configuration `sagas-supabase` | In the sponsor's account. Not in this repository, the Worker or a secret |
 
 ## Deploying

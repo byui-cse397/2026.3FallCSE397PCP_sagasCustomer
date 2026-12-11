@@ -254,7 +254,7 @@ export function MapCanvas({
           ref={containerRef}
           aria-label="Map showing places"
           aria-describedby={locationNote}
-          className={`h-80 w-full ${styles.canvas}`}
+          className={`h-[clamp(11rem,45dvh,20rem)] w-full lg:h-80 ${styles.canvas}`}
         />
         <figcaption className="border-t border-brand-ink/25 px-3 py-2">
           {boundaryCredit}

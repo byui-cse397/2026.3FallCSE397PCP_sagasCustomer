@@ -1,6 +1,6 @@
 /**
- * 1114 Hays Street — contribution event log
- * =========================================
+ * Hays Shoe Repair (1114 Hays Street) — contribution event log
+ * =============================================================
  *
  * One half of a pair. Its neighbor at 1116 is a separate site about twelve
  * meters away, which is close enough that the two markers collide at most zoom
@@ -8,6 +8,11 @@
  *
  * THIS CONTENT IS INVENTED, including the business names. The street and the
  * coordinates are real. There were no such shops and there are no such people.
+ *
+ * The name is the descriptor and never the house number (sponsor, 4
+ * December): locals can find "Hays Shoe Repair" and a stranger across the
+ * country can't. The house number stays in `address`, which no public route
+ * returns.
  *
  * WHAT THIS PAIR IS FOR
  *
@@ -37,7 +42,8 @@ export const events: ContributionEvent[] = [
     kind: 'site_created',
     siteId: SITE,
     slug: 'hays-1114',
-    name: '1114 Hays Street',
+    name: 'Hays Shoe Repair',
+    type: 'business',
     aka: ['the shoe repair', "Vasile's"],
     coordinates: [-116.20644, 43.62211],
     address: '1114 Hays St',
@@ -88,7 +94,7 @@ export const events: ContributionEvent[] = [
   {
     id: 'ha-006', at: '2026-06-17T12:40:00Z', actorId: 'c-priya',
     kind: 'passover_recorded',
-    passoverId: 'aff-ha-priya',
+    passoverId: 'aff-ha-priya', sessionId: 'ses-priya-20260617', step: 1,
     passoverKind: 'sounds_right',
     claimId: 'cl-hays-shoes',
   },

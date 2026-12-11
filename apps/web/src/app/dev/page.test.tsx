@@ -6,8 +6,8 @@ vi.mock('@/lib/queries', async () => {
   return {
     DEFAULT_SITE: 'corner-shop',
     FIXTURE_STATES: ['t0', 't1', 't2', 't3'],
-    getSiteState: (_slug: string, stateId: 't0' | 't1' | 't2' | 't3') =>
-      loadSiteState('corner-shop', stateId),
+    getSiteState: (slug: string, stateId: 't0' | 't1' | 't2' | 't3') =>
+      loadSiteState(slug, stateId),
     listSites: (stateId: 't0' | 't1' | 't2' | 't3') => [loadSiteState('corner-shop', stateId).site],
   };
 });
@@ -17,9 +17,9 @@ import DevPage from './page';
 beforeEach(() => vi.stubEnv('NEXT_PUBLIC_MAPBOX_TOKEN', undefined));
 afterEach(() => vi.unstubAllEnvs());
 
-async function renderDevPage(state: string) {
+async function renderDevPage(state: string, site = 'corner-shop') {
   const page = await DevPage({
-    searchParams: Promise.resolve({ site: 'corner-shop', state }),
+    searchParams: Promise.resolve({ site, state }),
   });
   return renderToStaticMarkup(page);
 }
@@ -88,5 +88,19 @@ describe('/dev fixture history', () => {
     expect(t3).toContain('The shop on the corner');
     expect(t3).toContain('The shop stood');
     expect(t0).not.toContain('The shop on the corner');
+  });
+
+  it('renders the freight depot article at every fixture moment', async () => {
+    for (const state of ['t0', 't1', 't2', 't3']) {
+      const html = await renderDevPage(state, 'freight-depot');
+      expect(html).toContain('href="/dev?site=freight-depot&amp;state=t0"');
+      expect(html).toContain(`Viewing ${state}`);
+      expect(html).toContain('The Freight Depot');
+      expect(html).toContain('Records');
+      if (state === 't1') {
+        expect(html).toContain('Waiting for an English translation.');
+        expect(html).toContain('Waiting for a transcript of the cited part.');
+      }
+    }
   });
 });

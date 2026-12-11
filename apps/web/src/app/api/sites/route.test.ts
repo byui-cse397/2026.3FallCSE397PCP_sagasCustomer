@@ -58,8 +58,13 @@ describe("public site responses", () => {
           ...body.collections.map(({ note }) => note),
         ]);
         expect(withoutSiteAddress(descriptions, state.site.address)).toBe(descriptions);
-        expect(body.claims.map(({ claim }) => claim)).toEqual(
-          state.claims.map(({ claim }) => ({ ...claim, siteId: id })),
+        const publicClaims = body.claims.map(({ claim }) => claim);
+        expect(publicClaims.map(({ id: claimId, siteId }) => [claimId, siteId])).toEqual(
+          state.claims.map(({ claim }) => [claim.id, id]),
+        );
+        const serializedClaims = JSON.stringify(publicClaims);
+        expect(withoutSiteAddress(serializedClaims, state.site.address)).toBe(
+          serializedClaims,
         );
         expect(body.compositions).toEqual(state.compositions);
         expect(body.claims.map(({ sourceRecord }) => sourceRecord.id)).toEqual(
@@ -74,10 +79,10 @@ describe("public site responses", () => {
     expect(json).not.toMatch(/coordinatePrecision|"address"|"coordinates"/);
     const { sites } = JSON.parse(json) as { sites: DiscoverySite[] };
     expect(sites.find(({ slug }) => slug === "shoe-repair")).toMatchObject({
-      name: "1114 Hays Street", id: "site-shoe-repair",
+      name: "Hays Shoe Repair", id: "site-shoe-repair",
     });
     expect(sites.find(({ slug }) => slug === "bakery")).toMatchObject({
-      name: "1116 Hays Street", id: "site-bakery",
+      name: "Hays Bakery", id: "site-bakery",
     });
     const response = await detail(
       new Request("https://example.test/api/sites/hays-1114"),

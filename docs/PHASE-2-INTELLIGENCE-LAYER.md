@@ -80,7 +80,7 @@ after this phase gets its own list when we get there.
 | Similarity | Finding where another thread says the same thing as a detail | Complete |
 | Terms | Splitting a score into named terms | Complete |
 | Independence | Same person, same source, copies | Complete. I've offered the counting as S5 |
-| Swarm damping | Many similar claims landing together count close to once | Later |
+| Swarm damping | When many people post the same thing in a short span, it's a fair guess the information came from one source, so those claims count close to once. It's a stand-in for where the information came from, which we usually can't see. The claims still matter. They're just less likely to be separate sources | Later |
 | Evidence extraction | What can be drawn from a record: its kind, its metadata, where it was made | Partial |
 | Profile behavior | What a track record is made of | Later |
 | Resolution | What a resolution points at, and what it does to the disagreement | Later |
@@ -347,7 +347,8 @@ support. For this semester it counts straight away, and that's a temporary choic
   each of the three pieces is a term. Your formula will look different.
 - Terms come in two families: **content** (what the claim and its records
   carry) and **behavior** (what the people involved have done). You name the
-  terms and decide how they combine.
+  terms and decide how to work out each one, and the score is the terms added
+  up.
 - The terms come from several places: the claim's details, its place in the
   graph, the evidence attached, independent support from other branches, and
   behavior. Only some of that lives on details.
@@ -516,7 +517,6 @@ named by their heading there.
 
 - **"How do you tell a good source from a bad one?"** The headline question
   for your layer.
-- **"How to tell silence from doubt."** What a pile of "don't know" should do.
 - **"Does a late dispute count for less?"** Periods, and whether time changes
   a dispute's weight.
 - **"How should a resolution be recorded?"** What a resolution points at, and

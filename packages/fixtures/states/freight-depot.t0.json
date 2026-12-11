@@ -6,6 +6,7 @@
     "id": "site-freight-depot",
     "slug": "freight-depot",
     "name": "The Freight Depot",
+    "type": "industry",
     "aka": [
       "the depot",
       "the old warehouse"

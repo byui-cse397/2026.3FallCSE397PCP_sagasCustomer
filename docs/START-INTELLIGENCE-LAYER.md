@@ -18,6 +18,21 @@ cooked in a boarding house from 1922, somebody else says the register shows
 war. Your layer is what decides how much any of that is worth, from what
 people have done and never from who they are.
 
+### Why this layer exists
+
+Records are the content Sagas keeps: a recording, a photo, a document about a
+place. Keeping them is half the work. The other half is what people say about
+them. Claims are a discussion, and like any discussion they get messy. Some of it
+is noise, and sometimes the most important detail gets buried under what
+everyone repeats.
+
+Your layer reads that discussion and works out what's best supported. It looks
+across many sources, weighs the clues each one gives (what backs it up, and
+whether it's independent of the others), and needs a fair, consistent way to
+tell what holds up from what doesn't. The result is a well-supported story of
+the place, built from what many people contributed, and it's how history from
+outside the usual sources comes to the surface. Scoring is how you get there.
+
 You own one app, which has a scorer stub, the rules it answers to, and one
 working endpoint:
 
@@ -297,7 +312,8 @@ The scorer reads the graph for one place and returns a score for every claim
 and every detail, each with the terms it's made of. A claim's score is a
 composite: its details, its place in the graph, the evidence it carries,
 independent support from other branches, and behavior (out of scope this
-semester, so it's a stretch goal). How those combine is yours.
+semester, so it's a stretch goal). You decide how to work out each term, and the
+score is the terms added up.
 
 Almost every rule compares one graph with another, and none pins a score. Some are
 placeholders with their context written above them. The focus summary at the

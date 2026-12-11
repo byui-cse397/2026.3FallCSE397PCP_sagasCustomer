@@ -35,14 +35,33 @@ export interface DiscoverySite {
   displayCoordinates?: Position | null;
 }
 
-// Keep the approved archive names and use neutral public URL identifiers.
+// Keep neutral public URLs and apply the approved names while fixtures catch up.
 const publicSiteOverrides = new Map([
-  ["hays-1114", { slug: "shoe-repair", id: "site-shoe-repair" }],
-  ["hays-1116", { slug: "bakery", id: "site-bakery" }],
+  ["hays-1114", { slug: "shoe-repair", id: "site-shoe-repair", name: "Hays Shoe Repair" }],
+  ["hays-1116", { slug: "bakery", id: "site-bakery", name: "Hays Bakery" }],
 ]);
 
 export function publicSiteIdentity({ id, slug, name }: Pick<Site, "id" | "slug" | "name">) {
   return { id, slug, name, ...publicSiteOverrides.get(slug) };
+}
+
+/** Resolve collisions across the full catalogue, before any discovery filters. */
+export function publicSiteIdentities(sites: readonly Pick<Site, "id" | "slug" | "name">[]) {
+  const identities = sites.map(publicSiteIdentity);
+  const groups = new Map<string, typeof identities>();
+  for (const identity of identities) {
+    const group = groups.get(identity.name) ?? [];
+    group.push(identity);
+    groups.set(identity.name, group);
+  }
+  for (const [name, group] of groups) {
+    if (group.length < 2) continue;
+    group.sort((a, b) => (a.slug < b.slug ? -1 : a.slug > b.slug ? 1 : 0));
+    group.forEach((identity, index) => {
+      identity.name = `${name} (${index + 1})`;
+    });
+  }
+  return identities;
 }
 
 export function internalSiteSlug(slug: string) {
@@ -231,7 +250,7 @@ export function displayPositions(geometry: BoundaryGeometry, count: number) {
 }
 
 export function discoverSites(
-  sites: (Omit<Site, "coordinates"> & { coordinates?: Position | null })[],
+  sites: readonly (Omit<Site, "coordinates"> & { coordinates?: Position | null })[],
   boundaries: Boundary[],
 ) {
   const groups = new Map<
@@ -242,10 +261,15 @@ export function discoverSites(
     siteId: string;
     kind: "invalid" | "unmatched" | "ambiguous" | "unplaced";
   }[] = [];
+  const identities = new Map(publicSiteIdentities(sites).map((site) => [site.slug, site]));
   const entries = sites.map(
     ({ id, slug, name, aka, coordinates }): DiscoverySite => {
       const identity = publicSiteIdentity({ id, slug, name });
-      const entry: DiscoverySite = { ...identity, aka };
+      const entry: DiscoverySite = {
+        ...identity,
+        name: identities.get(identity.slug)?.name ?? identity.name,
+        aka,
+      };
       if (
         !coordinates ||
         !Number.isFinite(coordinates[0]) ||
@@ -298,7 +322,26 @@ export function withoutSiteAddress(text: string, address: string) {
     : text;
 }
 
-export function publicNarrativeState(state: GraphState) {
+function maskAddressInValue<T>(value: T, pattern: RegExp): T {
+  if (typeof value === 'string') {
+    return value.replace(pattern, (match) => "\u2588".repeat(match.length)) as T;
+  }
+  if (Array.isArray(value)) {
+    return value.map((item: unknown) => maskAddressInValue(item, pattern)) as T;
+  }
+  if (typeof value === 'object' && value !== null) {
+    const objectValue = value as Record<string, unknown>;
+    return Object.fromEntries(
+      Object.keys(objectValue).map((key) => [
+        key,
+        maskAddressInValue(objectValue[key], pattern),
+      ]),
+    ) as T;
+  }
+  return value;
+}
+
+export function publicNarrativeState(state: GraphState, displayName?: string) {
   const site = publicSiteIdentity(state.site);
   const address = state.site.address;
   const pattern = address.trim() ? addressPattern(address) : undefined;
@@ -325,5 +368,18 @@ export function publicNarrativeState(state: GraphState) {
       ? { ...collection, note: withoutSiteAddress(collection.note, address) }
       : collection,
   );
-  return { ...state, site: { name: site.name }, records, claims, sections, collections };
+  const publicState = {
+    ...state,
+    site: { name: displayName ?? site.name },
+    records,
+    claims,
+    sections,
+    collections,
+  };
+  if (!pattern) return publicState;
+  const { site: publicIdentity, ...narrative } = publicState;
+  return {
+    ...maskAddressInValue(narrative, pattern),
+    site: publicIdentity,
+  };
 }

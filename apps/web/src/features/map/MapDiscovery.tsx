@@ -31,6 +31,7 @@ export function MapDiscovery({
   const [selectedSlug, setSelectedSlug] = useState<string>();
   const [ready, setReady] = useState(false);
   const discoveryRef = useRef<HTMLDivElement>(null);
+  const listHeadingRef = useRef<HTMLHeadingElement>(null);
   const camera = useRef<MapCamera | undefined>(undefined);
   const restoreFocus = useRef(false);
 
@@ -132,7 +133,7 @@ export function MapDiscovery({
         discoveryRef.current?.querySelector<HTMLInputElement>(
           'input[data-archive-search]',
         )
-      )?.focus({ preventScroll: true });
+      )?.focus({ preventScroll: !window.matchMedia('(max-width: 1023px)').matches });
     });
     return () => cancelAnimationFrame(frame);
   }, [visit, showMap, viewport]);
@@ -145,6 +146,15 @@ export function MapDiscovery({
 
   return (
     <div ref={discoveryRef} className="space-y-4 rounded border border-brand-ink/25 bg-brand-paper p-3 font-sans text-brand-ink sm:p-4">
+      {showMap && (
+        <button
+          type="button"
+          onClick={() => listHeadingRef.current?.focus()}
+          className="inline-flex min-h-11 items-center rounded border border-brand-ink px-3 text-sm focus-visible:ring-2 focus-visible:ring-brand-ink lg:hidden"
+        >
+          Find a place in the list
+        </button>
+      )}
       {ready && showMap && token && (
         <MapCanvas
           sites={sites}
@@ -166,6 +176,13 @@ export function MapDiscovery({
         Pins show approximate neighbourhood locations.
       </p>
       {!showMap && boundaryCredit}
+      <h3
+        ref={listHeadingRef}
+        tabIndex={-1}
+        className="font-serif font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-ink lg:sr-only lg:focus:not-sr-only"
+      >
+        Place list
+      </h3>
       <MapUnavailable
         sites={visibleSites}
         query={query}

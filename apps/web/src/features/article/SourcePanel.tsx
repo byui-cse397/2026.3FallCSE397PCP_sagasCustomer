@@ -15,9 +15,19 @@ import type { ClaimState } from '@sagas/contracts';
  */
 export function SourcePanel({ claim }: { claim: ClaimState }) {
   return (
-    <div>
-      TODO: {claim.contributor.displayName}, {claim.claim.sourceType}
-      {claim.contributor.fictional ? ' (invented, development data)' : ''}
-    </div>
+    <p className="text-xs text-neutral-600">
+      Given by {claim.contributor.displayName}
+      {claim.contributor.fictional && !claim.contributor.displayName.endsWith('(invented)')
+        ? ' (invented)'
+        : ''} · {claim.claim.sourceType}.{' '}
+      <a className="underline" href={`#record-${claim.claim.sourceRecordId}`}>
+        Source record
+      </a>
+      {claim.claim.evidence.map(({ recordId }) => (
+        <span key={recordId}>
+          {' '}· <a className="underline" href={`#record-${recordId}`}>Evidence record</a>
+        </span>
+      ))}
+    </p>
   );
 }

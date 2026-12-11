@@ -6,6 +6,12 @@ This app takes everything the archive holds about a place and works out how
 much support each claim has, what is contested, what is missing, and what the
 narrative page should look like right now.
 
+Records are the content Sagas keeps, and claims are the discussion about them,
+which gets messy and can bury what matters. This layer works out what's best
+supported across many sources, so a place's page can tell a well-supported
+story and history from outside the usual sources can surface.
+`docs/START-INTELLIGENCE-LAYER.md` ("Why this layer exists") says more.
+
 ## What goes here, roughly
 
 - Reading the graph for a place

@@ -1,11 +1,18 @@
 import { notFound } from 'next/navigation';
 
 import { getSiteState, listSites } from '@sagas/read-model';
-import { boiseDiscovery } from '@sagas/read-model/boise';
+import { cachedBoiseDiscovery } from '@sagas/read-model/boise';
 import { internalSiteSlug, publicNarrativeState } from '@sagas/read-model/discovery';
 
 import { ArticleView } from '@/features/article/ArticleView';
 import { BackToMap } from '@/features/map/BackToMap';
+
+export const dynamicParams = false;
+
+/** Build each public place page ahead of time from the loaded snapshot. */
+export function generateStaticParams() {
+  return cachedBoiseDiscovery(listSites()).entries.map(({ slug }) => ({ slug }));
+}
 
 export default async function SitePage({
   params,
@@ -13,7 +20,7 @@ export default async function SitePage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const { entries } = boiseDiscovery(listSites());
+  const { entries } = cachedBoiseDiscovery(listSites());
   const site = entries.find((entry) => entry.slug === slug);
   if (!site) notFound();
 
@@ -27,7 +34,7 @@ export default async function SitePage({
         show it to anyone as though it were testimony.
       </p>
       <ArticleView
-        state={publicNarrativeState(state)}
+        state={publicNarrativeState(state, site.name)}
         neighbourhood={site.neighbourhood?.name}
       />
     </div>

@@ -132,7 +132,7 @@ export function MapUnavailable({
           value={query}
           onChange={(event) => onQueryChange(event.target.value)}
           placeholder="Search by name or alternate name"
-          className="min-w-0 flex-1 rounded border border-brand-ink bg-brand-paper min-h-11 px-3 py-2 text-sm text-brand-ink placeholder:text-brand-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-ink"
+          className="min-w-0 flex-1 rounded border border-brand-ink bg-brand-paper min-h-11 px-3 py-2 text-base lg:text-sm text-brand-ink placeholder:text-brand-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-ink"
         />
         {query && (
           <button

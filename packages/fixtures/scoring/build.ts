@@ -101,6 +101,7 @@ export class GraphBuilder {
   }[] = [];
   private readonly passoverList: Passover[] = [];
   private readonly profiles = new Map<string, Profile>();
+  private location?: { lat: number; lng: number };
 
   constructor(
     private readonly siteId: string,
@@ -115,6 +116,12 @@ export class GraphBuilder {
   private person(id: string): string {
     if (!this.profiles.has(id)) this.profiles.set(id, { id, guest: true });
     return id;
+  }
+
+  /** Where the place truly is. Only the scorer sees it. */
+  siteAt(lat: number, lng: number): this {
+    this.location = { lat, lng };
+    return this;
   }
 
   record(id: string, o: RecordOptions): this {
@@ -292,6 +299,7 @@ export class GraphBuilder {
     }
     return scoringGraph.parse({
       siteId: this.siteId,
+      ...(this.location !== undefined && { siteLocation: this.location }),
       asOf:
         this.asOf ??
         new Date(START + (this.minute + 60) * MINUTE).toISOString(),

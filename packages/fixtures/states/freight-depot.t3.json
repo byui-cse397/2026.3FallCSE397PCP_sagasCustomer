@@ -6,6 +6,7 @@
     "id": "site-freight-depot",
     "slug": "freight-depot",
     "name": "The Freight Depot",
+    "type": "industry",
     "aka": [
       "the depot",
       "the old warehouse"
@@ -795,9 +796,9 @@
             "kind": "audio",
             "storageKey": "records/rec-fd-04/med-fd-04/grand-pere.m4a",
             "contentType": "audio/mp4",
-            "byteSize": 28400000,
+            "byteSize": 352433,
             "processing": "ready",
-            "durationSeconds": 1800,
+            "durationSeconds": 80,
             "derivatives": [],
             "createdAt": "2026-02-10T19:10:00Z"
           }
@@ -978,10 +979,10 @@
             "kind": "image",
             "storageKey": "records/rec-fd-03/med-fd-03/office.jpg",
             "contentType": "image/jpeg",
-            "byteSize": 2310000,
+            "byteSize": 269582,
             "processing": "ready",
-            "width": 3024,
-            "height": 2016,
+            "width": 1024,
+            "height": 786,
             "derivatives": [],
             "createdAt": "2026-02-03T17:10:00Z"
           }
@@ -1225,10 +1226,10 @@
             "kind": "image",
             "storageKey": "records/rec-fd-03/med-fd-03/office.jpg",
             "contentType": "image/jpeg",
-            "byteSize": 2310000,
+            "byteSize": 269582,
             "processing": "ready",
-            "width": 3024,
-            "height": 2016,
+            "width": 1024,
+            "height": 786,
             "derivatives": [],
             "createdAt": "2026-02-03T17:10:00Z"
           }
@@ -1655,10 +1656,10 @@
           "kind": "image",
           "storageKey": "records/rec-fd-03/med-fd-03/office.jpg",
           "contentType": "image/jpeg",
-          "byteSize": 2310000,
+          "byteSize": 269582,
           "processing": "ready",
-          "width": 3024,
-          "height": 2016,
+          "width": 1024,
+          "height": 786,
           "derivatives": [],
           "createdAt": "2026-02-03T17:10:00Z"
         }
@@ -1688,9 +1689,9 @@
           "kind": "audio",
           "storageKey": "records/rec-fd-04/med-fd-04/grand-pere.m4a",
           "contentType": "audio/mp4",
-          "byteSize": 28400000,
+          "byteSize": 352433,
           "processing": "ready",
-          "durationSeconds": 1800,
+          "durationSeconds": 80,
           "derivatives": [],
           "createdAt": "2026-02-10T19:10:00Z"
         }
@@ -1761,10 +1762,10 @@
           "kind": "image",
           "storageKey": "records/rec-fd-08/med-fd-08/dock.jpg",
           "contentType": "image/jpeg",
-          "byteSize": 1980000,
+          "byteSize": 280410,
           "processing": "ready",
-          "width": 2800,
-          "height": 1900,
+          "width": 1024,
+          "height": 789,
           "derivatives": [],
           "createdAt": "2026-04-08T19:00:00Z"
         }
@@ -1957,7 +1958,7 @@
     {
       "contributorId": "c-pau",
       "firstContributionAt": "2026-03-08T20:10:00Z",
-      "lastContributionAt": "2026-04-16T15:06:00Z",
+      "lastContributionAt": "2026-04-16T15:07:00Z",
       "recordsSubmitted": 1,
       "claimsAuthored": 1,
       "claimsCorroborated": 0,
@@ -2043,7 +2044,9 @@
     "fd-040",
     "fd-041",
     "fd-042",
-    "fd-043"
+    "fd-043",
+    "fd-044",
+    "fd-045"
   ],
   "eventIdsSincePrevious": [
     "fd-030",
@@ -2059,6 +2062,8 @@
     "fd-040",
     "fd-041",
     "fd-042",
-    "fd-043"
+    "fd-043",
+    "fd-044",
+    "fd-045"
   ]
 }

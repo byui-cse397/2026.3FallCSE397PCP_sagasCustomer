@@ -45,8 +45,8 @@ the mocks: stand-ins for the content layer's API and the intelligence layer's AP
 | When | What happens |
 | --- | --- |
 | Wednesday 2 December | Every layer opens its first release pull request, by the end of the day |
-| Wednesday 2 to Friday 4 December | Everyone reads the release pull requests and settles questions on them. The experience layer gets the site working on the mocks |
-| Friday 4 December | I merge each release pull request that runs and has no open questions |
+| Wednesday 2 to Saturday 5 December | Everyone reads the release pull requests and settles questions on them. The experience layer gets the site working on the mocks |
+| Sunday 6 December | I merge each release pull request that runs and has no open questions. This moved from Friday, so everyone had the weekend to answer the reviews |
 | Monday 7 December | The experience layer puts up the first version of the site with what I merged, and sends the content layer a guide to finding its screens on it |
 | Wednesday 9 December | Second release pull requests: fixes, and the scorer if it wasn't in the first |
 | Friday 11 December | I merge them, and the site picks them up by Monday 14 December |
@@ -75,11 +75,13 @@ we've settled its questions. A release runs when your app starts from the releas
 own tests pass. It doesn't have to be finished. The experience layer can try a release's branch
 before I merge it.
 
-**For the content layer, the first release is required and refining it is the stretch goal.** Open
-your release pull request by the end of Wednesday 2 December, with your app as it is, however
-unfinished, so your screens can be on the site before your semester ends. After that your course
-work comes first: polish, whatever your course asks of you at the end, and answering the experience
-layer's integration requests. Refining the release in the second one is a stretch goal.
+**For the content layer, both releases are required, and the second one is your final version.**
+Open your first release pull request by the end of Wednesday 2 December, with your app as it is,
+however unfinished, so the other layers can read it and your screens can be on the site. Your
+course work is due on Monday 7 December, so your second release is due then too, by midnight. It's
+the version you turn in for your course, with whatever you've addressed from the review of your
+first release. If your course's project handoff covers what H1 asks for, it counts as your handoff
+note.
 
 **For the intelligence layer, the first release has your scorer in it, however unfinished.** It
 doesn't have to pass every scoring rule. Having it upstream, where the other two layers can read it

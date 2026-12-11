@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { boiseDiscovery } from '@sagas/read-model/boise';
+import { cachedBoiseDiscovery } from '@sagas/read-model/boise';
 import { listSites } from '../../../lib/queries';
 
 /**
@@ -8,8 +8,8 @@ import { listSites } from '../../../lib/queries';
  * Every place, for the map.
  *
  * TODO: takes a bounding box, so the map asks for what's on screen instead of
- * everything. TODO: cache this. It changes rarely and gets hit constantly.
+ * everything.
  */
 export function GET() {
-  return NextResponse.json({ sites: boiseDiscovery(listSites()).entries });
+  return NextResponse.json({ sites: cachedBoiseDiscovery(listSites()).entries });
 }

@@ -35,6 +35,37 @@ export const boiseBounds: Bounds = [
   [east + horizontalPadding, north + verticalPadding],
 ];
 
-export function boiseDiscovery(sites: Site[]) {
+export function boiseDiscovery(sites: readonly Site[]) {
   return discoverSites(sites, neighbourhoodBoundaries.features);
+}
+
+type BoiseDiscovery = ReturnType<typeof boiseDiscovery>;
+const discoveryBySnapshot = new WeakMap<
+  readonly Site[],
+  {
+    readonly entries: Readonly<BoiseDiscovery["entries"]>;
+    readonly issues: Readonly<BoiseDiscovery["issues"]>;
+  }
+>();
+
+/** Use the immutable site array from listSites() as the loaded-state key. */
+export function cachedBoiseDiscovery(snapshot: readonly Site[]) {
+  const existing = discoveryBySnapshot.get(snapshot);
+  if (existing) return existing;
+
+  const { entries, issues } = boiseDiscovery(snapshot);
+  for (const entry of entries) {
+    if (entry.aka) entry.aka = [...entry.aka];
+    Object.freeze(entry.aka);
+    Object.freeze(entry.neighbourhood);
+    Object.freeze(entry.displayCoordinates);
+    Object.freeze(entry);
+  }
+  for (const issue of issues) Object.freeze(issue);
+  const result = Object.freeze({
+    entries: Object.freeze(entries),
+    issues: Object.freeze(issues),
+  });
+  discoveryBySnapshot.set(snapshot, result);
+  return result;
 }
