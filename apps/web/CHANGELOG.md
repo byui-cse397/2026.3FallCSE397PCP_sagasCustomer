@@ -33,6 +33,7 @@ conflict on a later pull.
 - The map, list and place pages use Hays Shoe Repair and Hays Bakery, with numbered labels for places that share a public name. (#101, Sam)
 - Boise map and place requests reuse neighbourhood discovery for each loaded state. (#101, Sam)
 - The full app is online as a preview at https://sagas-app-preview.stanton-5e3.workers.dev, with fixture data only, and every merge to main publishes it again. (#93, Ema)
+- The preview also answers at https://test.sagasproject.org, the address the sponsor attached to it. (#35, Ema)
 
 ## 2026-12-03
 
@@ -43,7 +44,7 @@ conflict on a later pull.
 - M8 places pins within their neighbourhoods and shows neighbourhood names in the list and narrative. (#90, Sam)
 - M3 and De13 give the map and list matching engraved icons, readable record labels and the Sagas palette. (#90, Sam)
 
-## 2026-12-1
+## 2026-12-01
 
 - N4–N5: Records link to their collections, and the narrative graph reading is documented. (#80, Canon)
 
