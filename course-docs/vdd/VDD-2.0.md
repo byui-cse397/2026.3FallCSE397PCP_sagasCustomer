@@ -79,9 +79,9 @@ point the seed at any Postgres database.
 
 ### 3.5 Related documents
 
-[P4 proposal](../proposals/P4-full-app-hosting-proposal.md);
-decisions [0002](../decisions/0002-full-app-home.md) and
-[0003](../decisions/0003-move-to-nextjs-16.md); `DE7-COMPONENT-DESIGN.md` (updated),
+[P4 proposal](../../apps/web/docs/proposals/P4-full-app-hosting-proposal.md);
+decisions [0002](../../apps/web/docs/decisions/0002-full-app-home.md) and
+[0003](../../apps/web/docs/decisions/0003-move-to-nextjs-16.md); `DE7-COMPONENT-DESIGN.md` (updated),
 `DE8-OLDER-READER-REVIEW.md`, `DE9-FULL-APP-LINK-DRAFT.md`.
 
 ### 3.6 Installation instructions

@@ -89,8 +89,8 @@ its sections, records and both readings of the disputed date (23 Oct).
 
 ### 3.5 Related documents
 
-Decision [0001](../decisions/0001-landing-page-as-static-html.md);
-[P2 proposal](../proposals/P2-hosting-and-domain-proposal.md); SRS v0.1.
+Decision [0001](../../apps/web/docs/decisions/0001-landing-page-as-static-html.md);
+[P2 proposal](../../apps/web/docs/proposals/P2-hosting-and-domain-proposal.md); SRS v0.1.
 
 ### 3.6 Installation instructions
 

@@ -125,7 +125,7 @@ Already in place in the fork. A new fork or a new team needs the same.
 
 ## 5. The landing page
 
-Full steps: "Deploying" in [`apps/landing/README.md`](../../landing/README.md).
+Full steps: "Deploying" in [`apps/landing/README.md`](../apps/landing/README.md).
 
 - **Installed:** Worker `sagas-landing` (static assets from `apps/landing/dist`),
   connected by the sponsor to `sagasproject.org`, with `www` redirecting.
@@ -170,7 +170,7 @@ Full steps: "Deploying" in [`apps/landing/README.md`](../../landing/README.md).
 
 ## 7. The database warmer
 
-Full steps: [`apps/db-warmer/README.md`](../../db-warmer/README.md).
+Full steps: [`apps/db-warmer/README.md`](../apps/db-warmer/README.md).
 
 - **Installed:** Worker `sagas-db-warmer`, no public address, Cron Trigger
   `17 */6 * * *` (UTC), bound to `sagas-supabase`. It has no secret of its own.

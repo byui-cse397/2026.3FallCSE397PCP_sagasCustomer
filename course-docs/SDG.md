@@ -53,15 +53,16 @@ should be fixed.
 
 ## 2. The repository
 
-| Folder                                                                                               | Owner                                            | You may                                                                      |
-| ---------------------------------------------------------------------------------------------------- | ------------------------------------------------ | ---------------------------------------------------------------------------- |
-| `apps/web`, `apps/landing`, `apps/ui-api`, `apps/db-warmer`, `packages/read-model`, `packages/terms` | This layer                                       | Change through pull requests; these are what a release carries               |
-| `apps/web/docs/`                                                                                     | This team                                        | Add decisions, proposals and these course documents; upstream never edits it |
-| `packages/contracts`, `packages/fixtures`, `packages/mock-apis`, `packages/brand`                    | The sponsor                                      | Use as they are; send changes upstream as a pull request                     |
-| `apps/capture-api`, `apps/capture-web`                                                               | Content layer                                    | Do not touch                                                                 |
-| `apps/graph-api`                                                                                     | Intelligence layer                               | Do not touch                                                                 |
-| `docs/` (root), root `CHANGELOG.md`, `README.md`, `SETUP.md`                                         | The sponsor                                      | Do not edit in the fork; point out a mismatch in your pull request           |
-| `.github/workflows/`                                                                                 | This team (except `ci.yml`, which is upstream's) | Change through pull requests                                                 |
+| Folder                                                                                               | Owner                                            | You may                                                            |
+| ---------------------------------------------------------------------------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------ |
+| `apps/web`, `apps/landing`, `apps/ui-api`, `apps/db-warmer`, `packages/read-model`, `packages/terms` | This layer                                       | Change through pull requests; these are what a release carries     |
+| `apps/web/docs/`                                                                                     | This team                                        | Add decisions and proposals; upstream never edits it               |
+| `course-docs/`                                                                                       | This team                                        | Keep these course documents; fork only, never sent upstream        |
+| `packages/contracts`, `packages/fixtures`, `packages/mock-apis`, `packages/brand`                    | The sponsor                                      | Use as they are; send changes upstream as a pull request           |
+| `apps/capture-api`, `apps/capture-web`                                                               | Content layer                                    | Do not touch                                                       |
+| `apps/graph-api`                                                                                     | Intelligence layer                               | Do not touch                                                       |
+| `docs/` (root), root `CHANGELOG.md`, `README.md`, `SETUP.md`                                         | The sponsor                                      | Do not edit in the fork; point out a mismatch in your pull request |
+| `.github/workflows/`                                                                                 | This team (except `ci.yml`, which is upstream's) | Change through pull requests                                       |
 
 The design of each part is in the [SDD](./SDD.md).
 

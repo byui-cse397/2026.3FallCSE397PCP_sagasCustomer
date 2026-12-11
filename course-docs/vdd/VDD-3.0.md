@@ -98,8 +98,8 @@ link on every page, including the not-found page (21 Nov).
 
 ### 3.5 Related documents
 
-Decision [0004](../decisions/0004-address-search.md);
-[`apps/db-warmer/README.md`](../../../db-warmer/README.md); P4 results on
+Decision [0004](../../apps/web/docs/decisions/0004-address-search.md);
+[`apps/db-warmer/README.md`](../../apps/db-warmer/README.md); P4 results on
 [#34](https://github.com/byui-cse397/2026.3FallCSE397PCP_sagasCustomer/issues/34);
 `DE13-BRAND-DESIGN.md`.
 
