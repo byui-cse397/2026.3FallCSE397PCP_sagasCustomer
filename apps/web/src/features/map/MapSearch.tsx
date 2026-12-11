@@ -244,7 +244,7 @@ export function MapSearch({
             updateQuery('');
           }
         }}
-        className="w-full rounded border border-brand-ink bg-brand-paper min-h-11 px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-brand-ink"
+        className="w-full rounded border border-brand-ink bg-brand-paper min-h-11 px-3 py-2 text-base lg:text-sm focus-visible:ring-2 focus-visible:ring-brand-ink"
       />
       <p
         role="status"
@@ -262,7 +262,7 @@ export function MapSearch({
               <button
                 type="button"
                 onClick={() => void select(suggestion)}
-                className="block min-h-11 w-full px-3 py-2 text-left text-sm hover:bg-brand-ink/10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-ink"
+                className="block min-h-11 w-full break-words px-3 py-2 text-left text-sm hover:bg-brand-ink/10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-ink"
               >
                 <span className="font-medium">{suggestion.name}</span>
                 <span className="block text-xs text-brand-ink">

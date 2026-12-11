@@ -40,10 +40,11 @@ import { MapView, summariseSites } from '@/features/map/MapView';
 
 export default function Page() {
   const sites = summariseSites(
-    listSites().map((site) => ({ site, integrity: getSiteState(site.slug, 't3').integrity })),
+    listSites(),
+    (slug) => getSiteState(slug, 't3').integrity,
   );
   const state = getSiteState(DEFAULT_SITE, 't3');
-  const neighbourhood = sites.find(({ site }) => site.id === state.site.id)?.site.neighbourhood?.name;
+  const site = sites.find(({ site }) => site.id === state.site.id)?.site;
 
   return (
     <div className="mx-auto max-w-3xl space-y-10 px-6 py-10">
@@ -67,7 +68,7 @@ export default function Page() {
         <MapView sites={sites} />
       </section>
 
-      <ArticleView state={publicNarrativeState(state)} neighbourhood={neighbourhood} />
+      <ArticleView state={publicNarrativeState(state, site?.name)} neighbourhood={site?.neighbourhood?.name} />
     </div>
   );
 }

@@ -63,6 +63,8 @@ for (const row of rows.rows) {
   statesBySlug.set(row.slug, states);
 }
 
+const siteSnapshots = new Map<FixtureStateId, readonly Site[]>();
+
 /**
  * Every place, for the map and for search.
  *
@@ -73,10 +75,23 @@ for (const row of rows.rows) {
  * Read `docs/GIS.md` before writing that query. "Everything within 2km" is not
  * a subtraction problem.
  */
-export function listSites(stateId: FixtureStateId = 't3'): Site[] {
-  return [...statesBySlug.values()]
+export function listSites(stateId: FixtureStateId = 't3'): readonly Site[] {
+  const loaded = siteSnapshots.get(stateId);
+  if (loaded) return loaded;
+
+  // A loaded snapshot supplies a stable discovery key for this process.
+  const sites = [...statesBySlug.values()]
     .map((states) => states.get(stateId)?.site)
-    .filter((site): site is Site => site !== undefined);
+    .filter((site): site is Site => site !== undefined)
+    .map((site) => {
+      const snapshot = structuredClone(site);
+      Object.freeze(snapshot.aka);
+      Object.freeze(snapshot.coordinates);
+      return Object.freeze(snapshot);
+    });
+  const snapshot = Object.freeze(sites);
+  siteSnapshots.set(stateId, snapshot);
+  return snapshot;
 }
 
 /** The flagship site's slug, which is what a page falls back to with no slug. */

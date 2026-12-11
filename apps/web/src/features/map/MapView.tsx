@@ -3,7 +3,7 @@ import { bandFor } from "@/features/site/IntegrityBadge";
 import type { IntegrityScore, Site } from "@sagas/contracts";
 import {
   boiseBounds,
-  boiseDiscovery,
+  cachedBoiseDiscovery,
   neighbourhoodBoundaries,
 } from "@sagas/read-model/boise";
 import { publicSiteIdentity } from "@sagas/read-model/discovery";
@@ -12,14 +12,18 @@ import type { SiteListEntry } from "./siteDiscovery";
 import { MapDiscovery } from "./MapDiscovery";
 
 export function summariseSites(
-  rows: { site: Site; integrity: IntegrityScore }[],
+  snapshot: readonly Site[],
+  getIntegrity: (slug: string) => IntegrityScore,
 ): SiteListEntry[] {
-  const { entries } = boiseDiscovery(rows.map(({ site }) => site));
+  const { entries } = cachedBoiseDiscovery(snapshot);
   const bands = new Map(
-    rows.map(({ site, integrity }) => [
-      publicSiteIdentity(site).id,
-      Number.isFinite(integrity.overall) ? bandFor(integrity.overall) : undefined,
-    ]),
+    snapshot.map((site) => {
+      const { overall } = getIntegrity(site.slug);
+      return [
+        publicSiteIdentity(site).id,
+        Number.isFinite(overall) ? bandFor(overall) : undefined,
+      ] as const;
+    }),
   );
   return entries.map((site) => {
     const band = bands.get(site.id);
