@@ -89,7 +89,7 @@ proposal is approved.
 
 **Not in this story.** A sign-up form or a changelog section. Both come later.
 
-### Da1 · The read model against a local database
+### Da1 · The read model against a local database (Zane)
 
 **Workstream:** Data. **Status:** Ready
 
@@ -490,7 +490,7 @@ S3 API the code already uses, so the `S3_` settings in `.env.example` work with 
 **Not in this story.** Real records: the production bucket, `sagas-media`, is the sponsor's.
 Processing files after upload. The content layer's own upload screens, beyond what P9 brings in.
 
-### Da8 · A schema for what the site saves
+### Da8 · A schema for what the site saves (Zane)
 
 **Workstream:** Data. **Status:** Ready. Replaces Da3.
 
@@ -568,7 +568,7 @@ back to the same spot on the map.
 **Done when** it works for every fixture site with a mouse, a keyboard and a
 phone.
 
-### M5 · The map on a phone
+### M5 · The map on a phone (Sam)
 
 **Workstream:** Map and discovery. **Status:** Later. Needs M1.
 
@@ -750,7 +750,7 @@ finish your current work.
 
 Some of these use the freight depot, which came with contract 2.4.0. Your fork has it.
 
-### M6 · Neighbourhood shapes on the map
+### M6 · Neighbourhood shapes on the map (Sam)
 
 **Workstream:** Map and discovery. **Status:** Ready. Needs M1. The boundary
 data is in `packages/fixtures/geo/`.
