@@ -832,7 +832,12 @@ agrees, disagrees or adds something.
   prompted, or the system suggests it and the contributor confirms. This part
   belongs to the intelligence layer. If claims carry references, relevance
   becomes comparing the references in a reply and its target, rather than
-  matching their words.
+  matching their words. One candidate (sponsor, 7 December): the person writing
+  a claim marks references themselves, by highlighting part of the text and
+  picking a type, and suggestions from `findReferences` show up for them to
+  confirm. Before they finish the claim, the screen checks whether it has any
+  references and, if it has none, prompts them to add some. Which layer builds
+  that screen is open.
 - Relevance is checked one link at a time, a reply against the detail it
   targets. Whether support should weaken as it passes through more links in a
   chain is open.

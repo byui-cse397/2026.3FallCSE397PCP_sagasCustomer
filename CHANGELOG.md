@@ -41,6 +41,67 @@ it. This is the most useful field in the entry.
 
 ---
 
+## 2026-12-08 — the capture mock answers the guest routes
+
+**Affects:** experience layer
+
+**What:** the content layer's mock in `packages/mock-apis/src/capture.ts` now answers the guest
+routes under `/users/guests` in the same shapes as the content layer's second release: start a
+guest, find it again by its token, log in with the token, complete the profile, rotate the token,
+end the session, and delete it. It keeps guests in memory like everything else it holds, and marks
+each one `fictional`.
+
+**Why:** the content layer's contributing screens start a guest profile before a record is handed
+over. Against the mock they stopped at "Could not start guest profile", because the mock didn't
+have those routes.
+
+**You need to:**
+- *experience layer* — nothing. Once you pull, adding a record through the content layer's screens
+  works against the mock.
+- *intelligence layer* — nothing.
+- *content layer* — nothing.
+
+## 2026-12-07 — a score is its terms added up, in the guides
+
+**Affects:** intelligence layer
+
+**What:** `docs/START-INTELLIGENCE-LAYER.md` and `docs/PHASE-2-INTELLIGENCE-LAYER.md` said how the
+terms combine was yours to decide. They now say you decide how to work out each term, and the score
+is the terms added up. `docs/DESIGN-QUESTIONS.md` adds one candidate answer under "How references
+get added": the person writing a claim highlights part of the text and picks a type, suggestions
+from `findReferences` show up for them to confirm, and the screen prompts them if the claim has no
+references. Which layer builds that screen is open.
+
+**Why:** the sponsor decided in November that a score is its terms added up, and the contract's
+comment on `claimScore` has said so since 2.7.2. The two guides still had the older wording. The
+reference candidate came up at the intelligence layer's meeting on 7 December.
+
+**You need to:**
+- *intelligence layer* — nothing. `findReferences` stays as it is.
+- *experience layer* — nothing.
+- *content layer* — nothing.
+
+## 2026-12-07 — the Hays places go by their descriptors
+
+**Affects:** experience layer
+
+**What:** the two Hays fixture places are named "Hays Shoe Repair" and "Hays Bakery" instead of
+"1114 Hays Street" and "1116 Hays Street". The slugs (`hays-1114`, `hays-1116`), the ids, the
+`aka` names and the private `address` stay as they were.
+
+**Why:** a place shows its descriptor and never its house number (sponsor, 4 December, answering
+the experience layer's naming question). Locals can find "Hays Bakery" and a stranger across the
+country can't. The sponsor said then that he'd rename the fixtures to match.
+
+**You need to:**
+- *experience layer* — sync from upstream. Two of your tests expect the old names:
+  `apps/web/src/app/page.test.tsx` searches for "1114 Hays Street" and "1116 Hays Street", and
+  `apps/web/src/app/api/sites/route.test.ts` expects them as names. Change both to the new names.
+  The `aka` searches ("the shoe repair", "the bakery") still work.
+- *intelligence layer* — nothing.
+- *content layer* — nothing. `apps/capture-web` keeps its own copy of these names in
+  `src/mocks/mapData.ts`, and it doesn't read the fixtures.
+
 ## 2026-12-06 — no agreement count on the page
 
 **Affects:** experience layer
