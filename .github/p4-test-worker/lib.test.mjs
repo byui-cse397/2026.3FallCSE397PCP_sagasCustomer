@@ -551,6 +551,16 @@ describe('devPageProblem', () => {
     const leaked = page(2, 2).replace('</h1>', `</h1><p>${escape("Ana's photo of the sign.")}</p>`);
     assert.match(devPageProblem(leaked, 2, fixtures), /1 records from a later state/);
   });
+
+  it("passes a later record's words that the state already holds elsewhere", () => {
+    // N7: at t1 a claim shows the words it was given in; t2's transcript repeats them.
+    const words = 'The dock burned in 1962.';
+    const shown = page(1, 1).replace('</h1>', `</h1><p>${words}</p>`);
+    assert.match(devPageProblem(shown, 1, fixtures), /1 records from a later state/);
+    const holds = structuredClone(fixtures);
+    holds.states[1].ownTexts = [words];
+    assert.equal(devPageProblem(shown, 1, holds), null);
+  });
 });
 
 describe('verifyFull', () => {
