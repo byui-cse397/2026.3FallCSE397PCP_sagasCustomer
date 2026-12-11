@@ -347,7 +347,8 @@ support. For this semester it counts straight away, and that's a temporary choic
   each of the three pieces is a term. Your formula will look different.
 - Terms come in two families: **content** (what the claim and its records
   carry) and **behavior** (what the people involved have done). You name the
-  terms and decide how they combine.
+  terms and decide how to work out each one, and the score is the terms added
+  up.
 - The terms come from several places: the claim's details, its place in the
   graph, the evidence attached, independent support from other branches, and
   behavior. Only some of that lives on details.

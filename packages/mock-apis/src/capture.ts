@@ -17,11 +17,14 @@
  * system (Workers) it answers an image with a labelled placeholder and anything else with a 404,
  * so pass `mediaBaseUrl` there and serve the files yourself.
  *
- * Not here yet: uploads and presigned URLs, the guest routes under `/users/guests`, the request
- * queues (C7, C8) and coverage (C4).
+ * It answers the guest routes under `/users/guests` the way the content layer's second release
+ * does, so their screens can start a guest profile and hand over a record. A guest the mock makes is
+ * marked `fictional`, since nothing made against a mock is real testimony.
+ *
+ * Not here yet: uploads and presigned URLs, the request queues (C7, C8) and coverage (C4).
  */
-import { languageCode, newSourceRecord, site } from '@sagas/contracts';
-import type { MediaRef, Site } from '@sagas/contracts';
+import { contributor, languageCode, newSourceRecord, site } from '@sagas/contracts';
+import type { Contributor, MediaRef, Site } from '@sagas/contracts';
 import { neighbourhoodAt, reduceToState, siteFixtures } from '@sagas/fixtures';
 
 import { json, readJson, Router } from './http';
@@ -86,6 +89,50 @@ export function createCaptureMock(options: CaptureMockOptions = {}): Handler {
     sites.set(state.site.id, state.site);
     for (const record of state.records) records.set(record.id, record);
   }
+
+  const guests = new Map<string, Guest>();
+
+  /** The guest a request's token belongs to, or the response that says why there isn't one. */
+  const guestFor = (
+    request: Request,
+    id: string | undefined,
+    body?: unknown,
+  ): { guest: Guest } | { response: Response } => {
+    const guest = guests.get(id ?? '');
+    if (!guest) return { response: json(404, { error: 'Guest user not found.' }) };
+    const token = tokenOf(request, body);
+    if (!token) return { response: json(401, { error: 'Login token is required.' }) };
+    if (token !== guest.loginToken) {
+      return { response: json(403, { error: 'Invalid login token for this guest profile.' }) };
+    }
+    return { guest };
+  };
+
+  const byToken = (token: string | undefined): Guest | undefined =>
+    token ? [...guests.values()].find((g) => g.loginToken === token) : undefined;
+
+  const hasRecords = (guest: Guest): boolean =>
+    [...records.values()].some((r) => r.contributorId === guest.contributor.id);
+
+  const update = async (request: Request, { id }: Record<string, string>): Promise<Response> => {
+    const read = await readJson(request);
+    if (!read.ok) return read.response;
+    const parsed = guestInput.safeParse(read.body);
+    if (!parsed.success) return json(400, { error: parsed.error.flatten() });
+    const found = guestFor(request, id);
+    if ('response' in found) return found.response;
+    const { guest } = found;
+    const { displayName, institution, termsAcceptedVersion } = parsed.data;
+    if (displayName !== undefined) {
+      guest.contributor.displayName = filled(displayName) ?? guest.contributor.displayName;
+    }
+    if (institution !== undefined) guest.contributor.institution = filled(institution);
+    if (termsAcceptedVersion !== undefined) {
+      guest.contributor.termsAcceptedVersion = filled(termsAcceptedVersion);
+    }
+    guest.completedAt ??= new Date().toISOString();
+    return json(200, sessionOf(guest, false));
+  };
 
   const basePath = options.basePath ?? '';
   const mediaUrl = (storageKey: string): string =>
@@ -275,6 +322,93 @@ export function createCaptureMock(options: CaptureMockOptions = {}): Handler {
       return json(200, { siteId: place.id, name: place.name, images });
     })
 
+    // The guest routes, in the content layer's shapes. `me` and `health` come before `:id`, so
+    // neither word is read as an id.
+    .on('GET', '/users/guests/health', () => json(200, { ok: true }))
+
+    .on('GET', '/users/guests/me', (request) => {
+      const token = tokenOf(request);
+      if (!token) return json(401, { error: 'Authentication token is required.' });
+      const guest = byToken(token);
+      if (!guest) return json(401, { error: 'Invalid or expired guest login token.' });
+      return json(200, sessionOf(guest, false));
+    })
+
+    .on('POST', '/users/guests/login', async (request) => {
+      const read = await readJson(request);
+      if (!read.ok) return read.response;
+      const token = tokenOf(request, read.body);
+      if (!token) return json(401, { error: 'Login token is required.' });
+      const guest = byToken(token);
+      if (!guest) return json(401, { error: 'Invalid or expired guest login token.' });
+      return json(200, sessionOf(guest, false));
+    })
+
+    // A guest is pending until it's given something of its own: a name, an institution or the
+    // terms it accepted.
+    .on('POST', '/users/guests', async (request) => {
+      const read = await readJson(request);
+      if (!read.ok) return read.response;
+      const parsed = guestInput.safeParse(read.body);
+      if (!parsed.success) return json(400, { error: parsed.error.flatten() });
+      const displayName = filled(parsed.data.displayName) ?? DEFAULT_GUEST_NAME;
+      const institution = filled(parsed.data.institution);
+      const termsAcceptedVersion = filled(parsed.data.termsAcceptedVersion);
+      const now = new Date().toISOString();
+      const guest: Guest = {
+        contributor: {
+          id: crypto.randomUUID(),
+          displayName,
+          institution,
+          joinedAt: now,
+          fictional: true,
+          verification: 'guest',
+          termsAcceptedVersion,
+        },
+        loginToken: newToken(),
+        tokenCreatedAt: now,
+        completedAt:
+          displayName !== DEFAULT_GUEST_NAME || institution || termsAcceptedVersion ? now : undefined,
+      };
+      guests.set(guest.contributor.id, guest);
+      return json(201, sessionOf(guest, true));
+    })
+
+    .on('GET', '/users/guests/:id', (_request, { id }) => {
+      const guest = guests.get(id ?? '');
+      return guest ? json(200, guest.contributor) : json(404, { error: 'Guest user not found.' });
+    })
+
+    .on('POST', '/users/guests/:id/token', async (request, { id }) => {
+      const read = await readJson(request);
+      const found = guestFor(request, id, read.ok ? read.body : undefined);
+      if ('response' in found) return found.response;
+      found.guest.loginToken = newToken();
+      found.guest.tokenCreatedAt = new Date().toISOString();
+      return json(200, sessionOf(found.guest, true));
+    })
+
+    // Leaving deletes a guest only if it's still pending and has handed nothing over.
+    .on('POST', '/users/guests/:id/end-session', async (request, { id }) => {
+      const read = await readJson(request);
+      const found = guestFor(request, id, read.ok ? read.body : undefined);
+      if ('response' in found) return found.response;
+      const { guest } = found;
+      const deleted = guest.completedAt === undefined && !hasRecords(guest);
+      if (deleted) guests.delete(guest.contributor.id);
+      return json(200, { ok: true, deleted });
+    })
+
+    .on('PATCH', '/users/guests/:id', update)
+    .on('PUT', '/users/guests/:id', update)
+
+    .on('DELETE', '/users/guests/:id', (request, { id }) => {
+      const found = guestFor(request, id);
+      if ('response' in found) return found.response;
+      guests.delete(found.guest.contributor.id);
+      return json(200, { ok: true, deletedId: found.guest.contributor.id });
+    })
+
     // The real file when the mock can read it from the repository, which it can under Node. On
     // a host with no file system (Workers), or for the one medium with no file, an image gets a
     // labelled placeholder and anything else a 404, so set `mediaBaseUrl` there. Only a storage
@@ -300,6 +434,53 @@ export function createCaptureMock(options: CaptureMockOptions = {}): Handler {
 
 /** The most images a map preview shows, the same limit the content layer's API sets. */
 const MAX_PREVIEW_IMAGES = 2;
+
+/** The name a guest has until it picks one, the same as the content layer's API gives. */
+const DEFAULT_GUEST_NAME = 'anonymous';
+
+/** What a guest can set about itself. */
+const guestInput = contributor
+  .pick({ displayName: true, institution: true, termsAcceptedVersion: true })
+  .partial();
+
+/** A guest profile, with the token its browser keeps and whether it's still pending. */
+interface Guest {
+  contributor: Contributor;
+  loginToken: string;
+  tokenCreatedAt: string;
+  completedAt?: string;
+}
+
+/** A guest as the content layer's API answers: the profile, and the token only when it's new. */
+function sessionOf(guest: Guest, withToken: boolean) {
+  return {
+    contributor: guest.contributor,
+    tokenCreatedAt: guest.tokenCreatedAt,
+    completed: guest.completedAt !== undefined,
+    completedAt: guest.completedAt,
+    ...(withToken ? { loginToken: guest.loginToken } : {}),
+  };
+}
+
+/** The token a request carries: a bearer header, `x-guest-token`, or `loginToken` in the body. */
+function tokenOf(request: Request, body?: unknown): string | undefined {
+  const bearer = /^Bearer\s+(.+)$/i.exec(request.headers.get('authorization')?.trim() ?? '')?.[1];
+  const fromBody =
+    typeof body === 'object' && body !== null && 'loginToken' in body
+      ? (body as { loginToken?: unknown }).loginToken
+      : undefined;
+  return (
+    filled(bearer) ??
+    filled(request.headers.get('x-guest-token') ?? undefined) ??
+    (typeof fromBody === 'string' ? filled(fromBody) : undefined)
+  );
+}
+
+function newToken(): string {
+  return [...crypto.getRandomValues(new Uint8Array(32))]
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
 
 interface Box {
   west: number;

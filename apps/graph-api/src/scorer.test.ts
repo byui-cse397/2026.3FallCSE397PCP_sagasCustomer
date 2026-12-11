@@ -19,6 +19,26 @@ import { scorer } from "./scorer";
 
 // Delete `.skip` once `similarity` exists. It's here so a red build means something is
 // broken rather than something is unwritten.
-describe.skip("until the scorer exists", () => {
-  runScoringRules("graph-api", scorer);
+
+describe("until the scorer exists", () => {
+  runScoringRules("graph-api", scorer, {
+    pending: [
+      "keeps a dispute of the whole claim off every detail, and makes no new detail",
+      "leaves the details inside a longer excerpt alone when someone replies to it",
+      'still orders claims that differ only in how many people said "sounds right"',
+      "counts a claim's relations only once the window it targets is transcribed",
+      "counts the same thing said in another thread by another person as support",
+      "values that independent thread above ten agreements inside one thread",
+      "gives a thread leaning on the same evidence less than one that brings its own",
+      "gives a word-for-word copy far less than an independent thread",
+      "keeps a well-supported detail ahead of one dispute without evidence",
+      "never lets disputes alone sink a supported detail below a detail nobody supports",
+      "proposes a match when a claim in another thread says the same thing",
+      "proposes a match when the same thing is worded differently",
+      "finds the same thing in a reply deeper in another thread, and counts it",
+      "values F, from a separate record, above ten agreements inside A's thread",
+      "leaves calico and the bird still forming, below the road",
+      "gives the fence, with a reason and no record, less than the road",
+    ],
+  });
 });

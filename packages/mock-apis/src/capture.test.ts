@@ -313,6 +313,105 @@ describe('fixture media', () => {
   });
 });
 
+describe('guest profiles, the way the contributing screens use them', () => {
+  interface Session {
+    contributor: { id: string; displayName: string; fictional: boolean; verification: string };
+    completed: boolean;
+    loginToken?: string;
+  }
+  const send = (
+    mock: ReturnType<typeof createCaptureMock>,
+    method: string,
+    path: string,
+    { token, body }: { token?: string; body?: unknown } = {},
+  ) =>
+    mock(
+      new Request(`http://mock${path}`, {
+        method,
+        headers: {
+          'content-type': 'application/json',
+          ...(token ? { authorization: `Bearer ${token}` } : {}),
+        },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      }),
+    );
+
+  it('starts a pending guest with a token, and knows it again by that token', async () => {
+    const mock = createCaptureMock();
+    const created = await send(mock, 'POST', '/users/guests', { body: {} });
+    expect(created.status).toBe(201);
+    const session = (await created.json()) as Session;
+    expect(session.completed).toBe(false);
+    expect(session.contributor).toMatchObject({
+      displayName: 'anonymous',
+      fictional: true,
+      verification: 'guest',
+    });
+    const token = session.loginToken!;
+
+    const me = (await (await send(mock, 'GET', '/users/guests/me', { token })).json()) as Session;
+    expect(me.contributor.id).toBe(session.contributor.id);
+    expect(me.loginToken).toBeUndefined();
+
+    const login = await send(mock, 'POST', '/users/guests/login', { body: { loginToken: token } });
+    expect(login.status).toBe(200);
+    expect((await send(mock, 'GET', '/users/guests/me', { token: 'wrong' })).status).toBe(401);
+  });
+
+  it('completes a profile with a name and the terms, and only with its own token', async () => {
+    const mock = createCaptureMock();
+    const session = (await (await send(mock, 'POST', '/users/guests', { body: {} })).json()) as Session;
+    const path = `/users/guests/${session.contributor.id}`;
+    const body = { displayName: 'Ada', termsAcceptedVersion: 'provisional-0.2' };
+
+    expect((await send(mock, 'PATCH', path, { token: 'wrong', body })).status).toBe(403);
+    expect((await send(mock, 'PATCH', path, { body })).status).toBe(401);
+    const done = (await (
+      await send(mock, 'PATCH', path, { token: session.loginToken, body })
+    ).json()) as Session;
+    expect(done.completed).toBe(true);
+    expect(done.contributor.displayName).toBe('Ada');
+  });
+
+  it('removes a guest that leaves while still pending, and keeps one that has handed something over', async () => {
+    const mock = createCaptureMock();
+    const start = async () =>
+      (await (await send(mock, 'POST', '/users/guests', { body: {} })).json()) as Session;
+    const leave = async (s: Session) =>
+      (await (
+        await send(mock, 'POST', `/users/guests/${s.contributor.id}/end-session`, {
+          body: { loginToken: s.loginToken },
+        })
+      ).json()) as { deleted: boolean };
+
+    const idle = await start();
+    expect((await leave(idle)).deleted).toBe(true);
+    expect((await send(mock, 'GET', `/users/guests/${idle.contributor.id}`)).status).toBe(404);
+
+    const busy = await start();
+    const record = await send(mock, 'POST', '/records/submit', {
+      body: {
+        siteId: 'site-corner-shop',
+        contributorId: busy.contributor.id,
+        text: 'I bought bread here.',
+        language: 'en',
+        submission: 'submitted',
+        choices: {
+          rightToShare: true,
+          studentAccess: false,
+          public: 'later',
+          location: 'remove',
+          mentionsPeople: 'not_sure',
+        },
+        termsVersion: 'provisional-0.2',
+        createdAt: new Date().toISOString(),
+      },
+    });
+    expect(record.status).toBe(201);
+    expect((await leave(busy)).deleted).toBe(false);
+  });
+});
+
 describe('mounting', () => {
   it('answers under a base path, the way the site mounts it', async () => {
     const mock = createCaptureMock({ basePath: '/api/mock/capture' });

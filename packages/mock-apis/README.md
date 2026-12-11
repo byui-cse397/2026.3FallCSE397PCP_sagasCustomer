@@ -46,7 +46,8 @@ neighbourhoods, `neighbourhood` is `null` and `bounds` is the square of about a 
 The mock matches the map's bounding box against those bounds, so narrowing it never finds a
 place's exact spot. Every place and map node also carries its `type`.
 
-The guest routes under `/users/guests` aren't mocked.
+It answers the guest routes under `/users/guests` in the content layer's shapes, so their screens
+can start a guest profile and hand over a record. It marks every guest it makes as `fictional`.
 
 It passes the same rules the real API has to pass: `src/capture.test.ts` runs
 `@sagas/fixtures/capture/rules` against it over HTTP.
