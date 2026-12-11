@@ -176,15 +176,15 @@ the map. The preview and the public site: [SIP §8](../SIP.md#8-the-full-app).
 ### 3.7 Possible problems and known errors
 
 Fixed in this version: **D-01** (search and the list no longer use a place's
-address: #89, #90), **K-01** (every pin and list entry opens a page: #89) and,
-in the code, **D-02** (only the neighbourhood and a position inside it reach
-the browser: #90, #101, #105). Release 1 upstream still has D-01 and D-02 until
-release 2 merges.
+address: #89, #90), **K-01** (every pin and list entry opens a page: #89) and
+**D-02** (only the neighbourhood and a position inside it reach the browser:
+#90, #101, #105; STP TC-MAP-09 passed on the preview on 11 Dec). Release 1
+upstream still has D-01 and D-02 until release 2 merges.
 
-- **D-02 is fixed in code but not re-checked by hand.** Automated tests assert
-  it on `/`, `/api/sites` and `/api/sites/[slug]` at t0 to t3 (STP §5); STP
-  TC-MAP-09 has not been re-run on the preview. Whether a record's own
-  location counts is still open (SRS G17).
+- **Contributors' words that match an address field are masked.** Gaskell's
+  contributors wrote "on the corner of 9th and Bannock", and "9th and Bannock"
+  is his address field, so his page shows block characters there. Whether
+  contributors' own words should be masked is still open (SRS G17).
 - **Workers Free CPU (P4 run 3, 10 Dec, 601 requests, all `ok`).** No request
   was cut off and none exceeded the CPU limit. A place's page uses about 2 ms
   of CPU per request (it was 22 ms). The home page has a 9 ms median, with 33
@@ -202,9 +202,10 @@ release 2 merges.
   still processing (questions on #11, 9 Dec, unanswered). Its three claims with
   a disputed detail, the office's opening year among them, each show C2's
   unfinished placeholder as visible text ("TODO: 1 contested detail(s), …"),
-  on the preview too (`DetailDisputes`, used by `ClaimView`). A claim's
-  `SourcePanel` names who gave it, its source type and its records, but not its
-  date; `VersionTimeline` is still an unused stub.
+  on the preview too (`DetailDisputes`, used by `ClaimView`; seen 11 Dec). A
+  claim's `SourcePanel` shows its source type as a raw value
+  (`community_oral`, `family_oral`, `firsthand`) and not its date;
+  `VersionTimeline` is still an unused stub.
 - **Map icons** are chosen by place, not by the site's `type` that contract
   2.9.0 adds (#99's follow-ups).
 - **`/contribute`:** the content layer's own map shows no pins against the mock
@@ -228,15 +229,16 @@ release 2 merges.
 
 ## 4. Verification
 
-| Check                        | Result                                                                                                                                                              |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| CI at the commit             | Passed (fixture drift, typecheck, lint, acceptance, tests), 10 Dec 23:33                                                                                            |
-| Landing deploy at the commit | Passed                                                                                                                                                              |
-| Preview deploy at the commit | Passed twice, automatically (23:36) and by hand (23:48): HTTP 200 and `noindex` on both addresses, `/dev` 200, all 25 data responses match the fixtures (TC-PLT-10) |
-| Release 1 branch (TC-PLT-09) | CI checks passed (93 web tests); route walkthrough reported as passed, routes not listed (#87, 2 Dec)                                                               |
-| Place pages (TC-MAP-07)      | Passed on 3 Dec, recorded in Ema's reviews of #89: all six places by mouse, keyboard and tap, on a laptop and an Android phone                                      |
-| Workers CPU (TC-NFR-01)      | Recorded 7 Dec (twice) and 10 Dec on #34; see §3.7                                                                                                                  |
-| Other STP manual cases       | Not run as a set: the version was cut early. Run them on the preview for 5.0                                                                                        |
+| Check                                 | Result                                                                                                                                                              |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CI at the commit                      | Passed (fixture drift, typecheck, lint, acceptance, tests), 10 Dec 23:33                                                                                            |
+| Landing deploy at the commit          | Passed                                                                                                                                                              |
+| Preview deploy at the commit          | Passed twice, automatically (23:36) and by hand (23:48): HTTP 200 and `noindex` on both addresses, `/dev` 200, all 25 data responses match the fixtures (TC-PLT-10) |
+| Release 1 branch (TC-PLT-09)          | CI checks passed (93 web tests); route walkthrough reported as passed, routes not listed (#87, 2 Dec)                                                               |
+| Place pages (TC-MAP-07)               | Passed on 3 Dec, recorded in Ema's reviews of #89: all six places by mouse, keyboard and tap, on a laptop and an Android phone                                      |
+| Place data in the browser (TC-MAP-09) | Passed on the preview on 11 Dec, serving this commit (run after the cut): eight answers and a browser capture hold no address, coordinates or record location       |
+| Workers CPU (TC-NFR-01)               | Recorded 7 Dec (twice) and 10 Dec on #34; see §3.7                                                                                                                  |
+| Other STP manual cases                | Not run as a set: the version was cut early. Run them on the preview for 5.0                                                                                        |
 
 ## 5. Change record
 
@@ -245,3 +247,4 @@ release 2 merges.
 | 2026-12-02 | Opened with what had merged by 1 December                                                                    |
 | 2026-12-02 | #83 moved from upstream syncs to release documentation; release results split                                |
 | 2026-12-11 | Cut early at `05e6603` because the course documents are due 12 December; every section completed for the cut |
+| 2026-12-11 | TC-MAP-09 passed on the preview, so D-02 is closed; raw source types added to the known problems             |

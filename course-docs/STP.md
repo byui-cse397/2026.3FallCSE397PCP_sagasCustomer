@@ -5,7 +5,7 @@
 | Document control | Value                                                                                                                       |
 | ---------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | Course / team    | CSE 397; BYU–Idaho Experience team                                                                                          |
-| Version          | 0.6 — draft for team review                                                                                                 |
+| Version          | 0.7 — draft for team review                                                                                                 |
 | Prepared         | 2026-12-02; updated 2026-12-11                                                                                              |
 | Test baseline    | Fork `main` at `05e6603` (10 December 2026; course version 4.0), contract 2.9.0                                             |
 | Standard         | ISO/IEC/IEEE 29119-3:2021, test documentation (test plan, test design, test cases; adapted, see §1.2)                       |
@@ -449,67 +449,90 @@ count as "nothing found".
 #### TC-MAP-09 · Nothing more precise than the neighbourhood reaches the browser
 
 - **Requirement:** EXP-CON-12 (derived), EXP-MAP-12 · **Story:** M8 and the D-02 fix · **Version:** 4.0; required before real place data
-- **Preconditions:** local, seeded; your own public Mapbox token (`pk.…`) in
-  `.env` as `NEXT_PUBLIC_MAPBOX_TOKEN` **before** the build, because the value
-  is built into the page and setting it afterwards does nothing; then a
-  production build running (`pnpm --filter @sagas/web build`, then
-  `pnpm --filter @sagas/web start`).
-  Two fixture places to look for (from `packages/fixtures/states/*.t3.json`):
-  the corner shop, coordinates `[-116.2016, 43.6149]`; Gaskell's Lunch
-  Counter, coordinates `[-116.20087, 43.61759]`. The check looks for the
-  `address` field and the coordinates, not for street names: contributors'
-  own words can name a street (a Gaskell's claim says "on the corner of 9th
-  and Bannock"), and that is their text, not the place's address field.
-  The same steps work against the preview: replace `http://localhost:3000`
-  with `https://test.sagasproject.org`, which is built with a token.
+- **Preconditions:** the preview, `https://test.sagasproject.org`, which is
+  built with a Mapbox token; check which commit it serves in the latest "Deploy
+  app" run. To run it locally instead, put your own public token (`pk.…`) in
+  `.env` as `NEXT_PUBLIC_MAPBOX_TOKEN` **before** a production build
+  (`pnpm --filter @sagas/web build`, then `start`), and use
+  `http://localhost:3000`. What to look for, from
+  `packages/fixtures/states/*.json`:
+
+  | Place or record                | Coordinates              | Address field            |
+  | ------------------------------ | ------------------------ | ------------------------ |
+  | The corner shop                | `[-116.2016, 43.6149]`   | `N 4th St and W Main St` |
+  | Gaskell's Lunch Counter        | `[-116.20087, 43.61759]` | `9th and Bannock`        |
+  | The freight depot              | `[-116.2089, 43.6141]`   | `1 Depot Row (invented)` |
+  | `rec-fd-03` (depot, t1), photo | `[-116.2094, 43.6145]`   | — (`capturedLocation`)   |
+
+  The searches look for the fields as data (`"address":`,
+  `"capturedLocation":`) and the exact coordinate values. The site's
+  JavaScript names `capturedLocation` in the contract's validation code, which
+  is not data, so the bare word is not a finding.
+
 - **Steps:**
-  1. Fetch every route that can carry place data, saving each response and
+  1. Fetch every answer that can carry place data, saving each one and
      printing its status and type:
 
      ```bash
-     curl -sS -o home.html -w '%{http_code} %{content_type}\n' http://localhost:3000/
-     curl -sS -o sites.json -w '%{http_code} %{content_type}\n' http://localhost:3000/api/sites
-     curl -sS -o corner.json -w '%{http_code} %{content_type}\n' 'http://localhost:3000/api/sites/corner-shop?state=t3'
-     curl -sS -o gaskells.json -w '%{http_code} %{content_type}\n' 'http://localhost:3000/api/sites/gaskells-lunch-counter?state=t3'
+     B=https://test.sagasproject.org
+     curl -sS -o home.html          -w '%{http_code} %{content_type} home\n'          "$B/"
+     curl -sS -o sites.json         -w '%{http_code} %{content_type} sites\n'         "$B/api/sites"
+     curl -sS -o corner.json        -w '%{http_code} %{content_type} corner\n'        "$B/api/sites/corner-shop?state=t3"
+     curl -sS -o gaskells.json      -w '%{http_code} %{content_type} gaskells\n'      "$B/api/sites/gaskells-lunch-counter?state=t3"
+     curl -sS -o depot-t1.json      -w '%{http_code} %{content_type} depot-t1\n'      "$B/api/sites/freight-depot?state=t1"
+     curl -sS -o page-corner.html   -w '%{http_code} %{content_type} page-corner\n'   "$B/sites/corner-shop"
+     curl -sS -o page-gaskells.html -w '%{http_code} %{content_type} page-gaskells\n' "$B/sites/gaskells-lunch-counter"
+     curl -sS -o page-depot.html    -w '%{http_code} %{content_type} page-depot\n'    "$B/sites/freight-depot"
      ```
 
-  2. Confirm each response is the real one before looking for anything in it:
-     each line printed `200`, with `text/html` for `home.html` and
+  2. Confirm each answer is the real one before searching it: every line
+     printed `200`, with `text/html` for the `.html` files and
      `application/json` for the others; `grep -c 'The corner shop' home.html`
      is at least 1; `grep -o '"slug"' sites.json | wc -l` is 6;
-     `grep -c '"claims"' corner.json gaskells.json` is at least 1 for each.
-     If any check fails, stop: the case is **Blocked**, not passed.
-  3. Look for the address field (plain, or escaped as `\"address\":` inside
-     the page's embedded data) and the coordinates in all four files:
+     `grep -c '"claims"' corner.json gaskells.json depot-t1.json` is at least
+     1 for each. If any check fails, stop: the case is **Blocked**, not passed.
+  3. Search all eight files for the fields, the coordinates and the address
+     text:
 
      ```bash
-     grep -cE 'address\\?":|116\.2016|43\.6149|116\.20087|43\.61759' home.html sites.json corner.json gaskells.json
+     grep -cE 'address\\*":|capturedLocation\\*":|116\.2016[],]|43\.6149[],]|116\.20087[],]|43\.61759[],]|116\.2089[],]|43\.6141[],]|116\.2094[],]|43\.6145[],]' *.html *.json
+     grep -cF -e 'N 4th St and W Main St' -e '9th and Bannock' -e '1 Depot Row' *.html *.json
      ```
 
-  4. In the browser's developer tools (Network), reload `/` and check that the
-     map draws with its pins and the list shows six places. Then use the list
-     and the map, and search every response, including the `?_rsc=` requests,
-     for `address":` and the four coordinate values. Without a token, or if
-     Mapbox fails to load, the app shows only the list: mark step 4
-     **Blocked** and record steps 1–3 on their own.
-  5. Records carry their own location too (`capturedLocation`, for example the
-     freight depot's `rec-fd-03` at `[-116.2094, 43.6145]`). Search
-     `/api/sites/freight-depot?state=t1` for it the same way, after checking
-     the response as in step 2. Whether EXP-CON-12 covers record locations is
-     part of SRS G17, as is whether a contributor's words naming a street
-     should be treated differently; record the result either way.
-- **Expected:** step 2 passes; step 3 prints 0 for every file; step 4 finds
-  none of the strings and the map and list still work from the
-  neighbourhood-based positions; step 5 as decided under G17.
-- **Status:** Not re-run by hand since the fix; expected to pass by code
-  inspection at `05e6603`. The home page passes only discovery entries (name,
-  other names, neighbourhood, display position) to the browser; `/api/sites`
-  returns the same entries; `/api/sites/[slug]` returns the public narrative,
-  with no record `capturedLocation` and the address hidden in claim text; pins
-  sit at display positions inside the neighbourhood (#90, #101, #105).
-  `route.test.ts` and `page.test.tsx` assert it (pass in CI), and Ema's local
-  check on #101 (10 Dec) found Gaskell's address in neither his page nor his
-  API answer. Run all five steps on the preview to close D-02.
+  4. In the browser: open the address in Chrome, press F12, and in the
+     Network tab tick "Preserve log" and "Disable cache"; reload. Check that
+     the map draws with its pins and the list shows six places (without a map
+     this step is **Blocked**). Open Gaskell's Lunch Counter from the list and
+     go "Back to map"; open the freight depot from its pin and go back. Export
+     the capture (the download arrow, "Export HAR (sanitized)…") and search
+     it, first checking that it holds the answers:
+
+     ```bash
+     H="/path/to/test.sagasproject.org.har"
+     grep -c 'Hays Bakery' "$H"                                     # 1 or more
+     grep -c 'sagasproject.org/sites/gaskells-lunch-counter' "$H"   # 1 or more
+     grep -cE 'address\\*":|capturedLocation\\*":|116\.2016[],]|43\.6149[],]|116\.20087[],]|43\.61759[],]|116\.2089[],]|43\.6141[],]|116\.2094[],]|43\.6145[],]' "$H"
+     grep -cF -e 'N 4th St and W Main St' -e '9th and Bannock' -e '1 Depot Row' "$H"
+     ```
+
+     Keep the capture to yourself: its request addresses hold the preview's
+     Mapbox token. Record the counts.
+
+- **Expected:** step 2 passes; steps 3 and 4 print 0 for every search, and
+  the map and list work from the neighbourhood-based positions. Gaskell's
+  contributors wrote his address field's words ("on the corner of 9th and
+  Bannock"), so his page shows them masked; whether that is wanted is part of
+  SRS G17.
+- **Status:** **Passed on the preview on 11 Dec**, serving `05e6603`, run by
+  Ema. Step 1: all eight answers `200` with the right type. Step 2: passed (1;
+  6; 1, 1, 1). Step 3: 0 in every file for both searches. Step 4: the capture
+  held the answers (`Hays Bakery` 3, Gaskell's page 32) and both searches
+  printed 0; the map and list worked. A first search of the capture, with the
+  bare word `capturedLocation`, counted 3: one script file
+  (`/_next/static/chunks/2n7qqjviyy348.js`, loaded three times) naming the
+  field in the contract's validation code, not data; the case now searches for
+  the field as data. Gaskell's address appears as block characters. D-02 is
+  closed.
 
 #### TC-MAP-10 · The place list on a phone
 
@@ -786,7 +809,7 @@ or on an issue, and linked from its case in §6.
 | EXP-MAP-09  | Partly verified   | Phone emulation at 320–430 px, reported by the author (#101)                                                                                                                                   | TC-MAP-10           | A physical-phone run by someone new to the app   |
 | EXP-MAP-10  | Partly verified   | `MapDiscovery.test.tsx`, `boiseDiscovery.test.ts` (CI): boundary layers drawn, each place inside its shape; the credit in the code                                                             | TC-MAP-11           | A physical-phone run, with and without a token   |
 | EXP-MAP-11  | Partly verified   | `MapDiscovery.test.tsx` (CI): the camera kept on Boise                                                                                                                                         | TC-MAP-12           | Run TC-MAP-12                                    |
-| EXP-MAP-12  | Partly verified   | `boiseDiscovery.test.ts` (CI): inside the shape, the same spot on every load; `route.test.ts`, `page.test.tsx` (CI): no coordinates sent                                                       | TC-MAP-08, -09      | Run TC-MAP-08 and TC-MAP-09 on the preview       |
+| EXP-MAP-12  | Partly verified   | `boiseDiscovery.test.ts` (CI): inside the shape, the same spot on every load; TC-MAP-09 passed on the preview (11 Dec): no coordinates sent                                                    | TC-MAP-08, -09      | Run TC-MAP-08                                    |
 | EXP-MAP-13  | Partly verified   | `MapDiscovery.test.tsx` (CI): the map's state restored after a place's page; Back and Back to map recorded in TC-MAP-07                                                                        | TC-MAP-07           | List and map selection together (Da5, not taken) |
 
 ### 7.2 Narrative page, references and suggestions
@@ -852,25 +875,25 @@ or on an issue, and linked from its case in §6.
 
 ### 7.5 Quality and constraints
 
-| Requirement | Disposition       | Evidence at the baseline                                                                                                                                                    | Case                 | To close                                                    |
-| ----------- | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- | ----------------------------------------------------------- |
-| EXP-QUA-01  | Partly verified   | Landing contrast and structure tests, `mapContrast.test.ts`, keyboard tests on the map and phrases (CI); one automated scan reported in #90                                 | TC-NFR-02            | Run TC-NFR-02; automated accessibility checks in CI         |
-| EXP-QUA-02  | Partly verified   | Landing viewport test (CI); place pages on an Android phone (TC-MAP-07); phone emulation (#90, #101)                                                                        | TC-PLT-03, TC-MAP-10 | A physical-phone run of TC-MAP-10                           |
-| EXP-QUA-03  | Partly verified   | `tokens.test.ts` (CI) for the landing page; the app's palette in its Tailwind settings (#90)                                                                                | SRS                  | Tokens across the app (De13)                                |
-| EXP-QUA-04  | Awaiting evidence | Pages read through the read model (code review)                                                                                                                             | —                    | Record the review in a pull request                         |
-| EXP-QUA-05  | Verified          | TC-NFR-01, run 3 (10 Dec): no request cut off, a place's page about 2 ms; the sponsor's sizing; P4 closed (#34)                                                             | TC-NFR-01            | — (repeat after a route changes)                            |
-| EXP-CON-01  | Partly verified   | `ConfidenceIndicator` (no agreement count), `IntegrityBadge` tests (CI)                                                                                                     | TC-NAR-03, -07       | Check each place's page by hand                             |
-| EXP-CON-02  | Awaiting evidence | "Development data" notice on `/` and every place's page (code); no test                                                                                                     | TC-NAR-01            | Run TC-NAR-01                                               |
-| EXP-CON-03  | Verified          | The hosted database holds the fixtures only (TC-DAT-03; reloaded 7 Dec)                                                                                                     | TC-DAT-03            | —                                                           |
-| EXP-CON-04  | Verified          | Landing content, copy and approval tests (CI) for the current page                                                                                                          | TC-UI-02, TC-PLT-04  | — (repeat for each newly approved copy)                     |
-| EXP-CON-05  | Verified          | Record: the sponsor made every sign-up and purchase (#11); nothing was bought for P4 (#34)                                                                                  | —                    | —                                                           |
-| EXP-CON-06  | Verified          | Git history: only upstream syncs touch `packages/contracts` and `packages/fixtures`                                                                                         | —                    | —                                                           |
-| EXP-CON-07  | Verified          | `MapUnavailable.test.ts`, `boiseDiscovery.test.ts`, `sitePresentation.test.ts` (CI); TC-MAP-04 recorded on #89 (3 Dec)                                                      | TC-MAP-04, -08       | — (D-01 fixed)                                              |
-| EXP-CON-08  | Verified          | `layer-apis.test.ts`, `captureCalls.test.ts` (CI)                                                                                                                           | TC-PLT-08            | —                                                           |
-| EXP-CON-09  | Partly verified   | Warmer and `database-env` tests (CI); the preview's Worker has no database secret (`deploy-app.yml`)                                                                        | TC-NFR-03            | Run TC-NFR-03                                               |
-| EXP-CON-10  | Verified          | `dev/page.setting.test.tsx` (CI); `/dev` on for the preview (TC-PLT-10) and off in `wrangler.public.jsonc`                                                                  | TC-UI-03, TC-PLT-10  | — (check it is off on the public site, TC-PLT-11)           |
-| EXP-CON-11  | Verified          | `warm.test.ts` (CI); call count rose by one per run (TC-PLT-06, 22 Nov)                                                                                                     | TC-PLT-06            | —                                                           |
-| EXP-CON-12  | Partly verified   | `route.test.ts`, `page.test.tsx` (CI): no address or coordinates from `/`, `/api/sites` or `/api/sites/[slug]`; Ema's check on #101 (10 Dec); derived requirement (SRS G17) | TC-MAP-09            | Run TC-MAP-09 on the preview (D-02); record locations (G17) |
+| Requirement | Disposition       | Evidence at the baseline                                                                                                                                                                   | Case                 | To close                                            |
+| ----------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------- | --------------------------------------------------- |
+| EXP-QUA-01  | Partly verified   | Landing contrast and structure tests, `mapContrast.test.ts`, keyboard tests on the map and phrases (CI); one automated scan reported in #90                                                | TC-NFR-02            | Run TC-NFR-02; automated accessibility checks in CI |
+| EXP-QUA-02  | Partly verified   | Landing viewport test (CI); place pages on an Android phone (TC-MAP-07); phone emulation (#90, #101)                                                                                       | TC-PLT-03, TC-MAP-10 | A physical-phone run of TC-MAP-10                   |
+| EXP-QUA-03  | Partly verified   | `tokens.test.ts` (CI) for the landing page; the app's palette in its Tailwind settings (#90)                                                                                               | SRS                  | Tokens across the app (De13)                        |
+| EXP-QUA-04  | Awaiting evidence | Pages read through the read model (code review)                                                                                                                                            | —                    | Record the review in a pull request                 |
+| EXP-QUA-05  | Verified          | TC-NFR-01, run 3 (10 Dec): no request cut off, a place's page about 2 ms; the sponsor's sizing; P4 closed (#34)                                                                            | TC-NFR-01            | — (repeat after a route changes)                    |
+| EXP-CON-01  | Partly verified   | `ConfidenceIndicator` (no agreement count), `IntegrityBadge` tests (CI)                                                                                                                    | TC-NAR-03, -07       | Check each place's page by hand                     |
+| EXP-CON-02  | Awaiting evidence | "Development data" notice on `/` and every place's page (code); no test                                                                                                                    | TC-NAR-01            | Run TC-NAR-01                                       |
+| EXP-CON-03  | Verified          | The hosted database holds the fixtures only (TC-DAT-03; reloaded 7 Dec)                                                                                                                    | TC-DAT-03            | —                                                   |
+| EXP-CON-04  | Verified          | Landing content, copy and approval tests (CI) for the current page                                                                                                                         | TC-UI-02, TC-PLT-04  | — (repeat for each newly approved copy)             |
+| EXP-CON-05  | Verified          | Record: the sponsor made every sign-up and purchase (#11); nothing was bought for P4 (#34)                                                                                                 | —                    | —                                                   |
+| EXP-CON-06  | Verified          | Git history: only upstream syncs touch `packages/contracts` and `packages/fixtures`                                                                                                        | —                    | —                                                   |
+| EXP-CON-07  | Verified          | `MapUnavailable.test.ts`, `boiseDiscovery.test.ts`, `sitePresentation.test.ts` (CI); TC-MAP-04 recorded on #89 (3 Dec)                                                                     | TC-MAP-04, -08       | — (D-01 fixed)                                      |
+| EXP-CON-08  | Verified          | `layer-apis.test.ts`, `captureCalls.test.ts` (CI)                                                                                                                                          | TC-PLT-08            | —                                                   |
+| EXP-CON-09  | Partly verified   | Warmer and `database-env` tests (CI); the preview's Worker has no database secret (`deploy-app.yml`)                                                                                       | TC-NFR-03            | Run TC-NFR-03                                       |
+| EXP-CON-10  | Verified          | `dev/page.setting.test.tsx` (CI); `/dev` on for the preview (TC-PLT-10) and off in `wrangler.public.jsonc`                                                                                 | TC-UI-03, TC-PLT-10  | — (check it is off on the public site, TC-PLT-11)   |
+| EXP-CON-11  | Verified          | `warm.test.ts` (CI); call count rose by one per run (TC-PLT-06, 22 Nov)                                                                                                                    | TC-PLT-06            | —                                                   |
+| EXP-CON-12  | Verified          | TC-MAP-09 passed on the preview (11 Dec): no address, coordinates or record location in any answer or in the browser; `route.test.ts`, `page.test.tsx` (CI); derived requirement (SRS G17) | TC-MAP-09            | — (the sponsor's confirmation, G17)                 |
 
 ### 7.6 Delivery obligations
 
@@ -896,21 +919,21 @@ or on an issue, and linked from its case in §6.
 | EXP-DEL-18  | Partly verified   | De7 drafts merged (#40, #47)                                                                                              | SRS                  | De11 (Michael)                                       |
 | EXP-DEL-19  | Planned           | This documentation set, in review; due 12 Dec                                                                             | —                    | Team review and approval                             |
 
-**Totals at the baseline** (95 requirements): Verified 31 · Partly verified 30 · Fails 0 · Awaiting evidence 8 · Planned 10 · Not delivered 15 · Superseded 1. Recount when a row changes.
+**Totals at the baseline** (95 requirements): Verified 32 · Partly verified 29 · Fails 0 · Awaiting evidence 8 · Planned 10 · Not delivered 15 · Superseded 1. Recount when a row changes.
 v0.5's totals at `c0cbc4e` were Verified 16 · Partly verified 26 · Fails 3 ·
 Awaiting evidence 8 · Planned 16 · Not delivered 25 · Superseded 1.
 
 ## 8. Defects and known issues
 
-| ID   | Summary                                                                                                                                                                                                                                                                                                                                                     | Requirement                      | Found                                     | Owner                  | Status                                                                                                                                                                                                          |
-| ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- | ----------------------------------------- | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| D-01 | The list's search matched a place's address and the list showed it; the placeholder offered address search.                                                                                                                                                                                                                                                 | EXP-MAP-03, EXP-CON-07           | Sponsor, #67, 20 Nov; code at `c0cbc4e`   | Sam                    | **Fixed in 4.0** (#89, #90); TC-MAP-04 passed on `1f66813` (3 Dec). Release 1 upstream keeps it until release 2 merges                                                                                          |
-| D-02 | At `c0cbc4e`, full place records reached the browser: each `Site`, with its `address` and `coordinates`, went to the client component `MapDiscovery`; `/api/sites` returned full `Site` objects and `/api/sites/[slug]` the whole state, records' `capturedLocation` included; pins were drawn at `site.coordinates`.                                       | EXP-CON-12 (derived), EXP-MAP-12 | Document review, 2 Dec; code at `c0cbc4e` | Sam (M8), Canon (#105) | **Fixed in code** (#90, #101, #105): only discovery entries and the public narrative reach the browser, and automated tests assert it. Close when TC-MAP-09 passes on the preview; record locations are SRS G17 |
-| K-01 | Pins and list entries linked to `/sites/<slug>`, which did not exist.                                                                                                                                                                                                                                                                                       | EXP-MAP-01, EXP-MAP-08           | Sponsor, #59, 12 Nov                      | Sam                    | **Closed in 4.0** by M4 (#89)                                                                                                                                                                                   |
-| K-02 | Unfinished panels. `DetailDisputes` shows C2's placeholder text ("TODO: 1 contested detail(s), …") under every claim with a disputed detail that `ClaimView` shows, so it is visible on the freight depot's page, the preview included. `SourcePanel` does not show the claim's date. `VersionTimeline` is an unused stub. `TranslationPanel` is done (N7). | EXP-NAR-05, EXP-REF-01           | Code at `05e6603`                         | —                      | Known; C2 and C3 not taken                                                                                                                                                                                      |
-| K-03 | Map icons are chosen per place (`siteIllustration(slug)`), not from the optional `site.type` that contract 2.9.0 adds.                                                                                                                                                                                                                                      | EXP-MAP-04                       | #99's follow-ups, 7 Dec                   | Sam (M3)               | Known                                                                                                                                                                                                           |
-| K-04 | The freight depot's page shows neither an unreviewed report nor an upload still processing.                                                                                                                                                                                                                                                                 | EXP-REF-06, EXP-REF-07           | N6 (#105); questions on #11, 9 Dec        | —                      | Waits on the sponsor's answer                                                                                                                                                                                   |
-| K-05 | At `/contribute`, the content layer's own map shows no pins against the mock, and their audio demo's files are not served.                                                                                                                                                                                                                                  | EXP-UI-07                        | #104, 8 Dec                               | —                      | Waits on the content layer's release (Civum/sagas#13)                                                                                                                                                           |
+| ID   | Summary                                                                                                                                                                                                                                                                                                                                                                                                                                              | Requirement                      | Found                                     | Owner                  | Status                                                                                                                                                                         |
+| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- | ----------------------------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| D-01 | The list's search matched a place's address and the list showed it; the placeholder offered address search.                                                                                                                                                                                                                                                                                                                                          | EXP-MAP-03, EXP-CON-07           | Sponsor, #67, 20 Nov; code at `c0cbc4e`   | Sam                    | **Fixed in 4.0** (#89, #90); TC-MAP-04 passed on `1f66813` (3 Dec). Release 1 upstream keeps it until release 2 merges                                                         |
+| D-02 | At `c0cbc4e`, full place records reached the browser: each `Site`, with its `address` and `coordinates`, went to the client component `MapDiscovery`; `/api/sites` returned full `Site` objects and `/api/sites/[slug]` the whole state, records' `capturedLocation` included; pins were drawn at `site.coordinates`.                                                                                                                                | EXP-CON-12 (derived), EXP-MAP-12 | Document review, 2 Dec; code at `c0cbc4e` | Sam (M8), Canon (#105) | **Closed in 4.0**: fixed by #90, #101 and #105; TC-MAP-09 passed on the preview on 11 Dec (`05e6603`). Whether contributors' words that match an address are masked is SRS G17 |
+| K-01 | Pins and list entries linked to `/sites/<slug>`, which did not exist.                                                                                                                                                                                                                                                                                                                                                                                | EXP-MAP-01, EXP-MAP-08           | Sponsor, #59, 12 Nov                      | Sam                    | **Closed in 4.0** by M4 (#89)                                                                                                                                                  |
+| K-02 | Unfinished panels. `DetailDisputes` shows C2's placeholder text ("TODO: 1 contested detail(s), …") under every claim with a disputed detail that `ClaimView` shows, so it is visible on the freight depot's page, the preview included (seen 11 Dec). `SourcePanel` shows the source type's raw value (`community_oral`, `family_oral`, `firsthand`) and not the claim's date. `VersionTimeline` is an unused stub. `TranslationPanel` is done (N7). | EXP-NAR-05, EXP-REF-01           | Code at `05e6603`; the preview, 11 Dec    | —                      | Known; C2 and C3 not taken                                                                                                                                                     |
+| K-03 | Map icons are chosen per place (`siteIllustration(slug)`), not from the optional `site.type` that contract 2.9.0 adds.                                                                                                                                                                                                                                                                                                                               | EXP-MAP-04                       | #99's follow-ups, 7 Dec                   | Sam (M3)               | Known                                                                                                                                                                          |
+| K-04 | The freight depot's page shows neither an unreviewed report nor an upload still processing.                                                                                                                                                                                                                                                                                                                                                          | EXP-REF-06, EXP-REF-07           | N6 (#105); questions on #11, 9 Dec        | —                      | Waits on the sponsor's answer                                                                                                                                                  |
+| K-05 | At `/contribute`, the content layer's own map shows no pins against the mock, and their audio demo's files are not served.                                                                                                                                                                                                                                                                                                                           | EXP-UI-07                        | #104, 8 Dec                               | —                      | Waits on the content layer's release (Civum/sagas#13)                                                                                                                          |
 
 Raise a new defect as an issue in the fork, add it here with its ID, and link
 the fixing pull request when it closes.
@@ -924,10 +947,10 @@ the fixing pull request when it closes.
 | Preview deploy on `05e6603` (TC-PLT-10)                             | Passed twice, automatically and by hand: HTTP 200 and `noindex` on both addresses, `/dev` answering, all 25 data responses matching the fixtures |
 | Release 1 branch (TC-PLT-09)                                        | CI checks passed, 93 web tests; route walkthrough reported as passed, routes not listed (#87, 2 Dec)                                             |
 | Hosted cases (TC-PLT-05, TC-PLT-06, TC-DAT-03, TC-NFR-01)           | Passed 21 Nov to 10 Dec                                                                                                                          |
-| Recorded manual runs                                                | TC-DAT-01 (#20), TC-DAT-02 (#45), TC-UI-01 (#71), TC-MAP-04 and TC-MAP-07 (#89)                                                                  |
+| Recorded manual runs                                                | TC-DAT-01 (#20), TC-DAT-02 (#45), TC-UI-01 (#71), TC-MAP-04 and TC-MAP-07 (#89); TC-MAP-09 on the preview (11 Dec, after the cut)                |
 | Manual cases at the 4.0 cut                                         | Not run as a set: 4.0 was cut early because the documents are due 12 Dec. Run them on the preview for 5.0 and record each result in VDD 5.0      |
-| Expected failures                                                   | None. TC-MAP-09 is expected to pass but has not been re-run since the D-02 fix                                                                   |
-| Requirement acceptance                                              | Separate from the CI results above: see §7 (31 verified, 30 partly verified, 0 failing of 95)                                                    |
+| Expected failures                                                   | None. TC-MAP-09 passed on the preview on 11 Dec, so D-02 is closed                                                                               |
+| Requirement acceptance                                              | Separate from the CI results above: see §7 (32 verified, 29 partly verified, 0 failing of 95)                                                    |
 
 ## 10. Change record
 
@@ -939,3 +962,4 @@ the fixing pull request when it closes.
 | 0.4     | 2026-12-02 | TC-MAP-09 needs a Mapbox token at build time and marks the map step Blocked without it; TC-PLT-10 checks routes the preview serves before M4                                                                                                                                                                                                                   | Pending  |
 | 0.5     | 2026-12-02 | Vocabulary: "account" replaced with the service or ownership meant (Michael's review, #88)                                                                                                                                                                                                                                                                     | Pending  |
 | 0.6     | 2026-12-11 | Rebased on `05e6603` (course version 4.0, cut early) and contract 2.9.0: cases for M4–M8, N6–N9, P7 and P9 (TC-MAP-07, -08, -10 to -12, TC-NAR-08 to -11, TC-PLT-10, TC-UI-05); TC-PLT-11 follows the README; recorded review runs added; automated inventory recounted; D-01 and K-01 closed, D-02 fixed in code, K-03 to K-05 added; dispositions reassessed | Pending  |
+| 0.7     | 2026-12-11 | TC-MAP-09 run on the preview and passed: the case now covers the place pages and the freight depot at t1, searches a browser capture, and looks for fields as data; D-02 closed; EXP-CON-12 verified; raw source types added to K-02                                                                                                                           | Pending  |
