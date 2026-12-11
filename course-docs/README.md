@@ -29,5 +29,11 @@ approval. The SDG says which one to update when something changes.
 | [Developer Guide](./SDG.md)             | How a developer works on the layer, start to finish                                 | None dedicated; task-based, after 26514  |
 | [Version descriptions](./vdd/README.md) | One per course version (1.0 to 5.0): what each contained and changed                | MIL-STD-498 Software Version Description |
 
+**Baseline.** The documents describe the fork's `main` at `05e6603`, course
+version 4.0, cut early on Thursday 10 December because they are due Saturday
+12 December. Anything merged after it belongs to version 5.0, which is written
+when the semester ends on Wednesday 16 December
+([VDD index](./vdd/README.md)).
+
 To add a document, put it in this folder and open a pull request; one
 teammate's approval merges it, as for any change.

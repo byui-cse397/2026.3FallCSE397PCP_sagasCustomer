@@ -5,9 +5,9 @@
 | Document control | Value                                                                                                               |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------- |
 | Course / team    | CSE 397; BYU–Idaho Experience team                                                                                  |
-| Version          | 0.3 — draft for team review                                                                                         |
-| Prepared         | 2026-12-02                                                                                                          |
-| Baseline         | Fork `main` at `c0cbc4e` (1 December 2026), contract 2.8.0                                                          |
+| Version          | 0.4 — draft for team review                                                                                         |
+| Prepared         | 2026-12-02; updated 2026-12-11                                                                                      |
+| Baseline         | Fork `main` at `05e6603` (10 December 2026; course version 4.0), contract 2.9.0                                     |
 | Standard         | No dedicated IEEE standard; organized as task-based information for developers, after ISO/IEC/IEEE 26514:2022       |
 | Related          | [SDD](./SDD.md) · [SIP](./SIP.md) · [STP](./STP.md) · [SRS](./Sagas-Experience-SRS-draft.md) · [Index](./README.md) |
 
@@ -42,27 +42,28 @@ should be fixed.
    - `README.md` (root): the problem, the terms, the three layers.
    - `docs/START-EXPERIENCE-LAYER.md`: the layer's guide.
    - `apps/web/STATEMENT-OF-WORK.md`: scope, limits, how the work is judged. It wins over the start guide.
-   - `AGENTS.md` (root): current vocabulary (contract 2.8.0) and the rules below. Read it even if you never use an AI tool.
+   - `AGENTS.md` (root): current vocabulary (contract 2.9.0) and the rules below. Read it even if you never use an AI tool.
    - `apps/web/BACKLOG.md`: the stories.
    - `packages/fixtures/README.md`: the situations your interface has to handle.
    - `docs/GIS.md`: before any map or spatial work.
-3. Run the app, open `/` and `/dev`, and step through t0 to t3.
+3. Run the app, open `/`, a place's page from the list, `/contribute` and
+   `/dev`, and step through t0 to t3.
 4. Read the finished examples the sponsor left: `src/app/page.tsx`,
    `features/site/IntegrityBadge.tsx`, `features/article/ConfidenceIndicator.tsx`
    and `features/map/MapUnavailable.tsx`.
 
 ## 2. The repository
 
-| Folder                                                                                               | Owner                                            | You may                                                            |
-| ---------------------------------------------------------------------------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------ |
-| `apps/web`, `apps/landing`, `apps/ui-api`, `apps/db-warmer`, `packages/read-model`, `packages/terms` | This layer                                       | Change through pull requests; these are what a release carries     |
-| `apps/web/docs/`                                                                                     | This team                                        | Add decisions and proposals; upstream never edits it               |
-| `course-docs/`                                                                                       | This team                                        | Keep these course documents; fork only, never sent upstream        |
-| `packages/contracts`, `packages/fixtures`, `packages/mock-apis`, `packages/brand`                    | The sponsor                                      | Use as they are; send changes upstream as a pull request           |
-| `apps/capture-api`, `apps/capture-web`                                                               | Content layer                                    | Do not touch                                                       |
-| `apps/graph-api`                                                                                     | Intelligence layer                               | Do not touch                                                       |
-| `docs/` (root), root `CHANGELOG.md`, `README.md`, `SETUP.md`                                         | The sponsor                                      | Do not edit in the fork; point out a mismatch in your pull request |
-| `.github/workflows/`                                                                                 | This team (except `ci.yml`, which is upstream's) | Change through pull requests                                       |
+| Folder                                                                                               | Owner                                            | You may                                                                                                                                                           |
+| ---------------------------------------------------------------------------------------------------- | ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `apps/web`, `apps/landing`, `apps/ui-api`, `apps/db-warmer`, `packages/read-model`, `packages/terms` | This layer                                       | Change through pull requests; these are what a release carries                                                                                                    |
+| `apps/web/docs/`                                                                                     | This team                                        | Add decisions and proposals; upstream never edits it                                                                                                              |
+| `course-docs/`                                                                                       | This team                                        | Keep these course documents; fork only, never sent upstream                                                                                                       |
+| `packages/contracts`, `packages/fixtures`, `packages/mock-apis`, `packages/brand`                    | The sponsor                                      | Use as they are; send changes upstream as a pull request                                                                                                          |
+| `apps/capture-api`, `apps/capture-web`                                                               | Content layer                                    | Do not touch. The one exception: the two export lines P9 added to `apps/capture-web/src/index.ts`, which release 2 names in its description (sponsor, #11, 8 Dec) |
+| `apps/graph-api`                                                                                     | Intelligence layer                               | Do not touch                                                                                                                                                      |
+| `docs/` (root), root `CHANGELOG.md`, `README.md`, `SETUP.md`                                         | The sponsor                                      | Do not edit in the fork; point out a mismatch in your pull request                                                                                                |
+| `.github/workflows/`                                                                                 | This team (except `ci.yml`, which is upstream's) | Change through pull requests                                                                                                                                      |
 
 The design of each part is in the [SDD](./SDD.md).
 
@@ -136,10 +137,17 @@ The ones that break most often:
   `callLayerApi()` on the server; never write a mock's path into a page, and
   never fall back to a mock when a real call fails.
 - Coordinates are `[longitude, latitude]`.
-- Never show or search a place's address; show the neighbourhood (M2, M8).
-  Before real place data, don't send the address or exact coordinates to the
-  browser either, not even in props to a client component (proposed SRS
-  EXP-CON-12; STP D-02).
+- Show a place by its neighbourhood: never show or search its address, and
+  never send its address, its coordinates or a record's location to the
+  browser, not even as props to a client component. Pages and API routes hand
+  the browser the discovery entries and `publicNarrativeState()` from
+  `@sagas/read-model/discovery` ([SDD §6.4](./SDD.md#64-public-place-data);
+  SRS EXP-CON-07, EXP-CON-12).
+- Readers never see a passover count, not even with a qualifier beside it.
+  A page shows a claim's confidence label and how many independent records
+  back it (contract 2.9.0).
+- A map marker's icon comes from the optional `site.type`, a missing type read
+  as `other` (contract 2.9.0). The map does not do this yet (SDD §14, K-03).
 - Never show a score, a vote tally or a winner. Agreement is not
   corroboration. A thin record is not a failed one. An untranslated claim is
   never sorted lower. Attribution is never optional.
@@ -154,7 +162,9 @@ The ones that break most often:
 
 - **Where it comes from.** `packages/read-model` reads the table
   `experience_read_model`: one JSON row per site per fixture state. It loads
-  every row when the server starts.
+  every row when the server starts. `discovery.ts` and `boise.ts` turn the
+  sites into what the browser may see: public names, the neighbourhood and a
+  position inside it, computed once per loaded state.
 - **After a seed or an upstream sync,** run
   `pnpm --filter @sagas/ui-api db:seed` and restart `pnpm dev:web`.
 - **The fixtures** are the test data: six sites, four moments each. The
@@ -165,11 +175,13 @@ The ones that break most often:
 - **The hosted database** is shared by three layers. Loading it is a
   deliberate step a person takes ([SIP §6](./SIP.md#6-the-hosted-database-and-hyperdrive));
   an AI agent never does it. Never save its connection string in `.env` or
-  export it in a shell.
+  export it in a shell. When an upstream sync changes `packages/fixtures`, it
+  needs reloading before the next deploy of the app, whose check compares the
+  data with the commit's fixtures.
 
 ## 7. Building a story, start to finish
 
-Using M4 ("a pin opens its site") as the example:
+Using M4 ("a pin opens its site", built in #89) as the example:
 
 1. Read the story in `BACKLOG.md`, its "Read first" documents, and the
    fixture cases that touch the screen. Add your name and open an issue.
@@ -201,7 +213,10 @@ Using M4 ("a pin opens its site") as the example:
 Web tests render with `react-dom/server` and happy-dom; there are no browser
 end-to-end tests and no automated accessibility checks yet, so the manual
 cases in the [STP](./STP.md#6-test-cases) matter. When you fix a defect, change
-any test that asserted the wrong behaviour (STP D-01 is an example).
+any test that asserted the wrong behaviour: D-01's fix changed
+`MapUnavailable.test.ts`, which had asserted address search. Record a manual
+check in the pull request with what you ran, on which commit and what you saw,
+so the STP can cite it.
 
 ## 9. Upstream: syncs and releases
 
@@ -219,17 +234,21 @@ fork to `Civum/sagas`, carrying only `apps/web`, `apps/landing`, `apps/ui-api`,
 `apps/db-warmer`, `packages/read-model` and `packages/terms`, plus
 `pnpm-lock.yaml`. A person sends it, following "Sending a release" in
 `docs/GIT.md`. This semester: release 1 on 2 December
-([Civum/sagas#10](https://github.com/Civum/sagas/pull/10)), release 2 on
-9 December. Changes to `packages/contracts` or `packages/fixtures` never ride
-in a release; they go as their own pull request.
+([Civum/sagas#10](https://github.com/Civum/sagas/pull/10), merged by the
+sponsor on 6 December); release 2 is built from course version 4.0
+(`05e6603`) and carries P12's deploy workflows. Changes to
+`packages/contracts` or `packages/fixtures` never ride in a release; they go
+as their own pull request. Anything outside the six folders, such as
+`course-docs/`, stays in the fork.
 
 ## 10. Deploying
 
 Everything about where the site runs and how to deploy, check and roll back
-each part is in the [SIP](./SIP.md). In short: the landing page deploys on
-every merge after CI; the warmer deploys by hand from Actions; the full app's
-preview deploys from P7's workflow; the public site deploys from upstream
-(P12). Only the pipeline publishes; Cloudflare's own Git publishing stays off.
+each part is in the [SIP](./SIP.md). In short: the landing page and the full
+app's preview (`deploy-app.yml`) deploy on every merge after CI, and each
+"Deploy app" run checks the site it published; the warmer deploys by hand from
+Actions; the public site deploys from upstream with the same workflows (P12).
+Only the pipeline publishes; Cloudflare's own Git publishing stays off.
 
 ## 11. Secrets and AI tools
 
@@ -252,7 +271,7 @@ preview deploys from P7's workflow; the public site deploys from upstream
 | A design choice is made                          | A decision record; [SDD §12](./SDD.md#12-design-decisions)                                                                      |
 | Something is installed or redeployed differently | [SIP](./SIP.md) and the part's README                                                                                           |
 | A reader can do something new                    | [User guide](./USR.md)                                                                                                          |
-| A course week ends a version                     | A new [VDD](./vdd/README.md)                                                                                                    |
+| A version is cut (normally at its week's end)    | A new [VDD](./vdd/README.md)                                                                                                    |
 | The semester ends                                | Your section of `apps/web/HANDOFF.md` (H1), pointing here for what is already written                                           |
 
 ## 13. When something goes wrong
@@ -266,8 +285,9 @@ preview deploys from P7's workflow; the public site deploys from upstream
 
 ## 14. Change record
 
-| Version | Date       | Change                                                                                                                                                                 | Approval |
-| ------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| 0.1     | 2026-12-02 | First developer guide                                                                                                                                                  | Pending  |
-| 0.2     | 2026-12-02 | Rule on place data sent to the browser                                                                                                                                 | Pending  |
-| 0.3     | 2026-12-02 | Vocabulary: "account" replaced with the service or ownership meant (Michael's review, #88); the sign-up rule covers shared project services, with the Mapbox exception | Pending  |
+| Version | Date       | Change                                                                                                                                                                                                                                                                  | Approval |
+| ------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| 0.1     | 2026-12-02 | First developer guide                                                                                                                                                                                                                                                   | Pending  |
+| 0.2     | 2026-12-02 | Rule on place data sent to the browser                                                                                                                                                                                                                                  | Pending  |
+| 0.3     | 2026-12-02 | Vocabulary: "account" replaced with the service or ownership meant (Michael's review, #88); the sign-up rule covers shared project services, with the Mapbox exception                                                                                                  | Pending  |
+| 0.4     | 2026-12-11 | Rebased on `05e6603` (course version 4.0) and contract 2.9.0: public place data, passover counts and site type rules; reloading the hosted database after a sync; recording manual checks; releases and deploys as they now run; the P9 exception in `apps/capture-web` | Pending  |

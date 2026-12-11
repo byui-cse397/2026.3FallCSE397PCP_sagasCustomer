@@ -5,9 +5,9 @@
 | Document control | Value                                                                                                               |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------- |
 | Course / team    | CSE 397; BYU–Idaho Experience team                                                                                  |
-| Version          | 0.4 — draft for team review                                                                                         |
-| Prepared         | 2026-12-02                                                                                                          |
-| Design baseline  | Fork `main` at `c0cbc4e` (1 December 2026), contract 2.8.0, Next.js 16                                              |
+| Version          | 0.5 — draft for team review                                                                                         |
+| Prepared         | 2026-12-02; updated 2026-12-11                                                                                      |
+| Design baseline  | Fork `main` at `05e6603` (10 December 2026; course version 4.0), contract 2.9.0, Next.js 16                         |
 | Standard         | IEEE 1016-2009, Software Design Descriptions (design viewpoints; adapted, see §1.2)                                 |
 | Related          | [SRS](./Sagas-Experience-SRS-draft.md) · [STP](./STP.md) · [SIP](./SIP.md) · [SDG](./SDG.md) · [Index](./README.md) |
 
@@ -96,7 +96,7 @@ flowchart LR
   reader([Reader's browser])
   subgraph cf[Cloudflare, sponsor's]
     landing[sagas-landing Worker<br/>sagasproject.org]
-    app[Full app Worker<br/>test.sagasproject.org, planned P7]
+    app[sagas-app-preview Worker<br/>test.sagasproject.org]
     warmer[sagas-db-warmer Worker<br/>cron every 6 h]
     hd[(Hyperdrive<br/>sagas-supabase)]
   end
@@ -126,36 +126,45 @@ Boundaries that shape the design:
   Workers (SRS EXP-CON-05, EXP-CON-09).
 - Until the sponsor merges another layer's release, the site calls that
   layer's mock (SRS EXP-INT-01).
+- The fork's deployment is the preview. From P12, `Civum/sagas` runs the same
+  workflows and publishes the public site as the Worker `sagas-app` at
+  `app.sagasproject.org` (§11).
 
 ## 4. Composition view
 
 ### 4.1 Packages and apps
 
-| Part                  | Responsibility                                                                                                      | Runs as                                      |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| `apps/web`            | The full app: map and list, narrative pages, terms page, `/dev` sandbox, read API routes, mock routes               | Next.js 16 server; a Worker through OpenNext |
-| `apps/landing`        | The landing page: copy in `src/content.ts` rendered by a build script into one HTML and one CSS file; no JavaScript | Static assets on the `sagas-landing` Worker  |
-| `apps/ui-api`         | The read API's future home, the local database (`docker-compose.yml`, port 5435) and its init SQL                   | Local Docker; API not yet built              |
-| `apps/db-warmer`      | A scheduled read-only query that keeps the free Supabase project from pausing                                       | Worker `sagas-db-warmer`, Cron Trigger       |
-| `packages/read-model` | Every read of this layer's data: `listSites()`, `getSiteState()`; the seed script                                   | Library imported by `apps/web`               |
-| `packages/terms`      | Renders the contributor terms (`docs/TERMS.md`) safely, for the app and the landing page                            | Library                                      |
+| Part                  | Responsibility                                                                                                                                                                    | Runs as                                      |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| `apps/web`            | The full app: map and list, a page per place, the content layer's screens at `/contribute`, terms page, `/dev` sandbox, read API routes, mock routes                              | Next.js 16 server; a Worker through OpenNext |
+| `apps/landing`        | The landing page: copy in `src/content.ts` rendered by a build script into one HTML and one CSS file; no JavaScript                                                               | Static assets on the `sagas-landing` Worker  |
+| `apps/ui-api`         | The read API's future home, the local database (`docker-compose.yml`, port 5435) and its init SQL                                                                                 | Local Docker; API not yet built              |
+| `apps/db-warmer`      | A scheduled read-only query that keeps the free Supabase project from pausing                                                                                                     | Worker `sagas-db-warmer`, Cron Trigger       |
+| `packages/read-model` | Every read of this layer's data: `listSites()`, `getSiteState()`; public discovery (`discovery.ts`) and the Boise boundaries with a per-state cache (`boise.ts`); the seed script | Library imported by `apps/web`               |
+| `packages/terms`      | Renders the contributor terms (`docs/TERMS.md`) safely, for the app and the landing page                                                                                          | Library                                      |
 
 Consumed, not owned: `packages/contracts` (types, `pointsAt()`),
 `packages/fixtures` (t0–t3 states, acceptance cases, neighbourhood shapes),
 `packages/mock-apis` (the other layers' stand-ins), `packages/brand` (logo,
-palette, type).
+palette, type), and `apps/capture-web`'s `App` and `GuestAuthProvider`, which
+`/contribute` shows (P9).
 
 ### 4.2 Inside `apps/web/src`
 
-| Folder              | Holds                                                                                                                                                           |
-| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `app/`              | Routes. `page.tsx` (`/`), `dev/` (sandbox), `terms/`, `api/sites` (read API), `api/mock/[layer]/[[...path]]`, `api/test-worker/connection` (temporary)          |
-| `features/map/`     | `MapView`, `MapDiscovery`, `MapCanvas` (Mapbox GL), `MapSearch` (address search), `MapUnavailable` (the list), `siteDiscovery` (filtering), `SiteIcon`          |
-| `features/article/` | `ArticleView`, `ClaimView`, `PhraseClaims`, `ConfidenceIndicator`; stubs still to build: `SourcePanel`, `TranslationPanel`, `VersionTimeline`, `DetailDisputes` |
-| `features/site/`    | `IntegrityBadge`; `SiteHeader` (stub)                                                                                                                           |
-| `components/ui/`    | Generic pieces that know nothing about Sagas                                                                                                                    |
-| `lib/`              | `queries.ts` (re-exports the read model), `layer-apis.ts` and `mocks.ts` (other layers), `dev-sandbox.ts` (the `/dev` switch)                                   |
-| `cloudflare/`       | The Worker entry (`worker.ts`) and `database-env.ts`, which give the app Hyperdrive's connection string                                                         |
+| Folder                 | Holds                                                                                                                                                                                                                                                    |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `app/`                 | Routes. `page.tsx` (`/`), `sites/[slug]` (a place's page), `contribute/[[...path]]` (the content layer's screens), `dev/` (sandbox), `terms/`, `api/sites`, `api/sites/[slug]`, `api/mock/[layer]/[[...path]]`, `api/test-worker/connection` (temporary) |
+| `features/map/`        | `MapView`, `MapDiscovery`, `MapCanvas` (Mapbox GL, neighbourhood layers), `MapSearch` (address search), `MapUnavailable` (the list), `BackToMap` and `discoveryHistory` (the saved map view), `siteDiscovery` (filtering), `SiteIcon` (engraved icons)   |
+| `features/article/`    | `ArticleView`, `ClaimView`, `PhraseClaims`, `ConfidenceIndicator`, `TranslationPanel`, `SourcePanel` (no date yet); unfinished: `DetailDisputes` (placeholder text), `VersionTimeline` (unused)                                                          |
+| `features/site/`       | `IntegrityBadge`, `SiteHeader` (name, neighbourhood, band), `sitePresentation` (hides an address in text)                                                                                                                                                |
+| `features/contribute/` | `ContributeScreens` (their `App` inside the site), `captureCalls` (sends their requests to `SAGAS_CAPTURE_API`), `contribute.css` (their styles, kept inside their screens)                                                                              |
+| `components/ui/`       | Generic pieces that know nothing about Sagas                                                                                                                                                                                                             |
+| `lib/`                 | `queries.ts` (re-exports the read model), `layer-apis.ts`, `layer-addresses.ts` and `mocks.ts` (other layers), `dev-sandbox.ts` (the `/dev` switch)                                                                                                      |
+| `cloudflare/`          | The Worker entry (`worker.ts`), `database-env.ts` (Hyperdrive's connection string as `DATABASE_URL`) and `search-engines.ts` (`X-Robots-Tag: noindex`)                                                                                                   |
+
+The fixtures' media files are copied into `public/fixture-media` each time
+Next.js starts (`fixture-media.mjs`, not committed), so the content mock's
+photos and recordings load on Workers too (P9).
 
 ## 5. Dependency and logical view
 
@@ -170,7 +179,9 @@ flowchart TD
   pages --> la[lib/layer-apis<br/>callLayerApi]
   la --> mocks[lib/mocks → packages/mock-apis]
   la -. setting names a real API .-> real[Other layer's API]
-  apiroutes[app/api/* route handlers] --> rm
+  rm --> disc[read-model discovery<br/>public names, neighbourhoods, positions]
+  pages --> disc
+  apiroutes[app/api/* route handlers] --> disc
   browser[Client components in the browser] --> apiroutes
 ```
 
@@ -189,26 +200,30 @@ Rules the design depends on (from `AGENTS.md` and `apps/web/README.md`):
    No page writes a mock's path, and nothing falls back to a mock when a real
    call fails.
 6. **The judgment lives in pure functions** (`bandFor`, `supportSummary`,
-   `filterSites`), separate from markup, so it can be tested without rendering.
+   `filterSites`, `displayPositions`), separate from markup, so it can be
+   tested without rendering.
+7. **Only public place data leaves the server.** Pages and API routes give the
+   browser discovery entries and the public narrative (§6.4), never a `Site`,
+   its address or a record's location (SRS EXP-CON-07, EXP-CON-12).
 
 ## 6. Information view
 
 ### 6.1 Shared model
 
-The types come from `packages/contracts/src/model.ts` (contract 2.8.0). The
+The types come from `packages/contracts/src/model.ts` (contract 2.9.0). The
 ones this layer reads most:
 
-| Type                             | What the layer uses it for                                                                           |
-| -------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `Site`                           | Map pins, the list, search (`name`, `aka`), pin position from `coordinates`, `[longitude, latitude]` |
-| `GraphState`                     | Everything known about a site as of a time (`asOf`): claims, records, contributors, sections         |
-| Claim                            | Text, `relation` (`extension` or `dispute`), `target` with `details`, source and evidence records    |
-| `Section`, `Composition`, `Span` | The narrative passages and the phrases that lead back to claims                                      |
-| Passover                         | `{ id, claimId, contributorId, kind, createdAt }`; only counts appear in a claim's state             |
+| Type                             | What the layer uses it for                                                                                                                                                  |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Site`                           | Names and other names (`name`, `aka`); `coordinates` only on the server, to find the neighbourhood; optional `type` (2.9.0), not used yet (§14, K-03)                       |
+| `GraphState`                     | Everything known about a site as of a time (`asOf`): claims, records, contributors, sections                                                                                |
+| Claim                            | Text, `relation` (`extension` or `dispute`), `target` with `details`, source and evidence records                                                                           |
+| `Section`, `Composition`, `Span` | The narrative passages and the phrases that lead back to claims                                                                                                             |
+| Passover                         | `{ id, claimId, contributorId, kind, createdAt, sessionId, step, undoneAt? }` (2.9.0), about a whole claim; only counts appear in a claim's state, and they are never shown |
 
-Both `site.address` and `site.coordinates` are in the contract. The design
-must never show or search the address (§14, D-01), and, before real place data,
-must not send either one to the browser (§14, D-02; proposed SRS EXP-CON-12).
+Both `site.address` and `site.coordinates` are in the contract. The server
+uses the coordinates only to find a place's neighbourhood; nothing sent to the
+browser carries either one (§6.4; SRS EXP-CON-07, EXP-CON-12).
 
 ### 6.2 The read model's storage
 
@@ -229,36 +244,60 @@ CREATE TABLE IF NOT EXISTS experience_read_model (
 One row per site per fixture state: six sites times four states. The seed
 (`packages/read-model/scripts/seed.ts`, run by `pnpm --filter @sagas/ui-api db:seed`)
 empties and reloads the table in one transaction, using `DATABASE_URL`. On
-24 November the same seed loaded the hosted database (24 rows in `public`).
+24 November the same seed loaded the hosted database (24 rows in `public`),
+and on 7 December it was reloaded after the 2.9.0 sync.
 
 The read model reads every row once, when the server process starts, and keeps
 them in memory, so its functions stay synchronous. Consequences:
 the server and `next build` need the database; a re-seed needs a restart (and
-a rebuild for pages rendered at build time).
+a rebuild for pages rendered at build time). The six place pages are built
+ahead of time, so a place added after a deploy appears only after the next
+deploy.
 
 ### 6.3 Data the layer does not hold yet
 
-| Data                     | Planned design                                                                                        | Story |
-| ------------------------ | ----------------------------------------------------------------------------------------------------- | ----- |
-| Passovers                | A first migration in `apps/ui-api` creates a passovers table in the experience layer's own schema     | Da8   |
-| Contributions with times | Replace per-state rows with contributions; `getSiteState(slug, asOf)` folds them with `reduceToState` | Da11  |
-| Neighbourhoods per site  | Read model returns each site's containing neighbourhood from `packages/fixtures/geo/`                 | Da9   |
-| Uploaded files           | Only the file's key is stored; links are made fresh each time                                         | P13   |
+| Data                     | Planned design                                                                                                                                       | Story     |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
+| Passovers                | A first migration in `apps/ui-api` creates a `passovers` table with the 2.9.0 fields (`session_id`, `step`, `undone_at`), and two routes write to it | Da8, Da10 |
+| Contributions with times | Replace per-state rows with contributions; `getSiteState(slug, asOf)` folds them with `reduceToState`                                                | Da11      |
+| Uploaded files           | Only the file's key is stored; links are made fresh each time                                                                                        | P13       |
+
+### 6.4 Public place data
+
+`packages/read-model/src/discovery.ts` turns the read model's sites into what
+the browser may see. `cachedBoiseDiscovery()` (`boise.ts`) computes it once per
+loaded state and freezes it.
+
+| Field                | Where it comes from                                                                                                                                       |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`, `slug`, `name` | The place's public identity: the fixtures' own, except the Hays places (`shoe-repair`, Hays Shoe Repair; `bakery`, Hays Bakery); equal names get (1), (2) |
+| `aka`                | The place's other names                                                                                                                                   |
+| `neighbourhood`      | The Boise neighbourhood whose shape contains the place's coordinates (`packages/fixtures/geo/`)                                                           |
+| `displayCoordinates` | A spot inside that shape from `displayPositions()`: spread out from the places in it, the same on every load, never the place's own coordinates           |
+
+`publicNarrativeState(state, name)` gives a page or `/api/sites/[slug]` the
+narrative with only the place's public name, without each record's
+`capturedLocation`, and with the place's address masked wherever it appears in
+the text.
 
 ## 7. Interface view
 
 ### 7.1 Routes the app serves
 
-| Route                                      | Kind              | What it does                                                                                                                           |
-| ------------------------------------------ | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `/`                                        | Page, prerendered | The map with its list (all six sites) and the corner shop's article at t3                                                              |
-| `/dev`                                     | Page, dynamic     | All components against t0–t3, with acceptance criteria; 404 unless `SAGAS_DEV_SANDBOX` allows it                                       |
-| `/terms`                                   | Page, prerendered | The contributor terms from `docs/TERMS.md`                                                                                             |
-| `/api/sites`, `/api/sites/[slug]`          | JSON, GET         | The read API for the browser, over the same read-model functions; returns full `Site` objects, address and coordinates included (D-02) |
-| `/api/mock/capture/*`, `/api/mock/graph/*` | JSON              | The shared mocks of the other two layers                                                                                               |
-| `/api/test-worker/connection`              | JSON, temporary   | The P4 test Worker's database check; removed with the test Worker's clean-up                                                           |
+| Route                                      | Kind                    | What it does                                                                                                  |
+| ------------------------------------------ | ----------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `/`                                        | Page, prerendered       | The map with its list (all six places) and the corner shop's article at t3                                    |
+| `/sites/[slug]`                            | Page, prerendered (six) | A place's page at t3, with its neighbourhood and "Back to map"; any other slug is a 404                       |
+| `/contribute/[[...path]]`                  | Page, per request       | The content layer's screens; their router takes the rest of the path; `SAGAS_CAPTURE_API` is read per request |
+| `/dev`                                     | Page, dynamic           | All components against t0–t3, with acceptance criteria; 404 unless `SAGAS_DEV_SANDBOX` allows it              |
+| `/terms`                                   | Page, prerendered       | The contributor terms from `docs/TERMS.md`                                                                    |
+| `/api/sites`, `/api/sites/[slug]`          | JSON, GET               | The read API for the browser: discovery entries, and a place's public narrative (§6.4)                        |
+| `/api/mock/capture/*`, `/api/mock/graph/*` | JSON                    | The shared mocks of the other two layers                                                                      |
+| `/fixture-media/*`                         | Static files            | The fixtures' photos and recordings, for the content mock's links                                             |
+| `/api/test-worker/connection`              | JSON, temporary         | The P4 test Worker's database check; removed with the test Worker's clean-up                                  |
 
-Pins and list entries link to `/sites/<slug>`, which does not exist yet (M4).
+Pins and list entries open `/sites/<slug>`; "Back to map" and the browser's
+Back return to the saved map view.
 
 ### 7.2 Settings
 
@@ -268,6 +307,7 @@ Pins and list entries link to `/sites/<slug>`, which does not exist yet (M4).
 | `NEXT_PUBLIC_MAPBOX_TOKEN`                                                    | Map components (browser)           | A public `pk.` token. Without it, the map area shows the list                                                          |
 | `SAGAS_CAPTURE_API`, `SAGAS_GRAPH_API`                                        | `lib/layer-apis.ts`                | The other layers' API addresses; unset means the mounted mock                                                          |
 | `SAGAS_DEV_SANDBOX`                                                           | `lib/dev-sandbox.ts`               | `/dev` on or off; off in production builds unless set to `on`                                                          |
+| `SAGAS_SEARCH_ENGINES`                                                        | `cloudflare/search-engines.ts`     | `index` lets search engines index a deployment; anything else, or unset, sends `noindex`                               |
 | `SAGAS_CONNECTION_CHECK`, `SAGAS_DIRECT_DATABASE_URL`, `SAGAS_DATABASE_ROUTE` | Test Worker route and Worker entry | P4 test only; removed with the test Worker's clean-up                                                                  |
 
 ### 7.3 External interfaces
@@ -301,8 +341,10 @@ sequenceDiagram
   O-->>B: HTML rendered from props
 ```
 
-Prerendered pages (`/`, `/terms`) are served from OpenNext's static-assets
-cache and do not query the database per request.
+Prerendered pages (`/`, `/terms` and the six place pages) are served from
+OpenNext's cache, with cache interception on (`open-next.config.ts`), and do
+not query the database per request. `worker.ts` adds `X-Robots-Tag: noindex`
+to every response unless `SAGAS_SEARCH_ENGINES` is `index`.
 
 ### 8.2 Landing page publication
 
@@ -319,7 +361,15 @@ Cron `17 */6 * * *` (UTC) → the Worker's scheduled handler → one query,
 through Hyperdrive → one `warmed` log line with the database's own time, or a
 `warm-failed` line with a kind and a hint, never the connection string.
 
-### 8.4 A phrase opens its claims
+### 8.4 From the map to a place and back
+
+The reader chooses a pin or a list entry → `discoveryHistory` saves the map's
+camera, the place chosen, the search text and the area filter in this tab's
+session storage → the browser opens `/sites/<slug>` → "Back to map" (a link to
+`/#places`) or the browser's Back returns to `/`, which restores the saved
+view and puts focus back on the place.
+
+### 8.5 A phrase opens its claims
 
 The reader selects an underlined phrase (a native button) → `PhraseClaims`
 lists the claims behind its span, ordered by supplied weight, with extensions
@@ -334,6 +384,7 @@ phrase.
 | Landing copy         | `draft` (draft banner, `noindex`, release build refused) → `approved` with a link, a date and a copy fingerprint; any visible wording change after approval invalidates the fingerprint and needs a new approval |
 | Landing deploys      | Off (dry run on every merge) ↔ on (`LANDING_DEPLOY_ENABLED=true`)                                                                                                                                                |
 | Map search session   | New token → suggests (up to 50, with less than 120 s between them) → retrieve, clear or token change → new token                                                                                                 |
+| Saved map view       | None → saved when a place is opened from the map or list → restored on return to `/`; kept in the tab's session storage                                                                                          |
 | List area filter     | Anywhere on the map ↔ visible map area ("Filter to map area" / "Show all places"); the text filter is kept across both                                                                                           |
 | Phrase panel         | Closed ↔ open; closing returns focus to the phrase                                                                                                                                                               |
 | `/dev` fixture state | t0 → t1 → t2 → t3, the selected one marked; the article re-renders, including t0 without sections                                                                                                                |
@@ -346,7 +397,9 @@ phrase.
 | ------------------------------ | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `bandFor`                      | `features/site/IntegrityBadge.tsx`                    | A place's documentation band (Thin, Growing, Well documented, Richly documented) and an invitation, never a failure word, never decreasing as the record improves |
 | `supportSummary`               | `features/article/ConfidenceIndicator.tsx`            | Describes support by independent records, never by agreement; silence is not doubt                                                                                |
-| `filterSites`, viewport filter | `features/map/siteDiscovery.ts`, `MapUnavailable.tsx` | Case-insensitive text match and the visible-area filter, including wrapped longitudes. **Defect:** matches `site.address` (D-01)                                  |
+| `filterSites`, viewport filter | `features/map/siteDiscovery.ts`, `MapUnavailable.tsx` | Case-insensitive match on name and other names, never the address or city, and the visible-area filter, including wrapped longitudes                              |
+| `displayPositions`             | `packages/read-model/src/discovery.ts`                | Spots inside a neighbourhood's shape for the places in it: the first nearest the middle, each next one as far as possible from the others, the same on every load |
+| `publicSiteIdentity`           | `packages/read-model/src/discovery.ts`                | The public name and slug of a place; equal names numbered                                                                                                         |
 | Phrase ordering                | `features/article/PhraseClaims.tsx`                   | Claims by supplied weight; extension chains nested once each; the weight itself never shown                                                                       |
 | Detail highlighting            | `features/article/ClaimView.tsx`                      | Highlights a detail at its own position; merges nested or overlapping details; tells repeated words apart                                                         |
 | `copyHash`                     | `apps/landing/src/approval.ts`                        | Fingerprint of every visible word on the landing page, for approval                                                                                               |
@@ -355,96 +408,111 @@ phrase.
 
 ## 11. Deployment and resource view
 
-| Deployed part     | Worker            | Address                              | Deployed by                                      | Status                              |
-| ----------------- | ----------------- | ------------------------------------ | ------------------------------------------------ | ----------------------------------- |
-| Landing page      | `sagas-landing`   | `sagasproject.org` (`www` redirects) | `deploy-landing.yml`, after CI, every merge      | Live since 19 Oct                   |
-| Database warmer   | `sagas-db-warmer` | none (no `workers.dev`, no route)    | `db-warmer.yml`, manual                          | Running since 21 Nov                |
-| P4 test Worker    | `sagas-app-test`  | `workers.dev` only                   | `p4-test-worker.yml`, manual (`test` / `delete`) | Tested and deleted; files to remove |
-| Full app, preview | planned           | `test.sagasproject.org`              | a P7 workflow                                    | Planned for 7 Dec                   |
-| Full app, public  | planned           | `app.sagasproject.org`               | upstream workflows (P12)                         | Week of 14 Dec                      |
+| Deployed part     | Worker              | Address                                                              | Deployed by                                                        | Status                                      |
+| ----------------- | ------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------- |
+| Landing page      | `sagas-landing`     | `sagasproject.org` (`www` redirects)                                 | `deploy-landing.yml`, after CI, every merge                        | Live since 19 Oct                           |
+| Database warmer   | `sagas-db-warmer`   | none (no `workers.dev`, no route)                                    | `db-warmer.yml`, manual                                            | Running since 21 Nov                        |
+| Full app, preview | `sagas-app-preview` | `test.sagasproject.org`; `sagas-app-preview.stanton-5e3.workers.dev` | `deploy-app.yml`, after CI, every merge (`wrangler.preview.jsonc`) | Live since 7 Dec                            |
+| Full app, public  | `sagas-app`         | `app.sagasproject.org`                                               | `deploy-app.yml` run in `Civum/sagas` (`wrangler.public.jsonc`)    | Workflows ready (#107); week of 14 Dec      |
+| P4 test Worker    | `sagas-app-test`    | `workers.dev` only                                                   | `p4-test-worker.yml`, manual (`test` / `delete`)                   | Deleted after the last run; files to remove |
+
+"Deploy app" builds against a throwaway database, publishes, then checks the
+site: HTTP 200 and `noindex` on each address, `/dev` as the settings say, and
+the deployment's 25 read-model responses against the commit's fixtures
+(`.github/deploy-app/snapshot.mjs`). Each run's summary names its commit and
+Cloudflare version, for rollback.
 
 Resources:
 
-- **Plan:** Workers Free. The CPU limit is 10 ms per request. The P4 test
-  measured about 7 ms median for `/` and about 14 ms for `/dev`, which renders
-  every site at once (#11, 25 and 27 Nov). The sponsor chose to stay on Free and
-  size for a handful of visitors; OpenNext's cache interception is the next
-  thing to try (SRS EXP-QUA-05).
+- **Plan:** Workers Free. The CPU limit is 10 ms per request. With cache
+  interception and the place pages built ahead of time, a place's page uses
+  about 2 ms of CPU, the home page 9 ms (median) and `/dev`, which renders
+  every site, 26 ms; no request has been cut off (#34, 10 Dec). The sponsor
+  chose to stay on Free, sized for a handful of visitors (SRS EXP-QUA-05).
 - **Database:** Supabase Free, one project shared by three layers (500 MB),
   PostGIS in `extensions`, SSL enforced. A Worker cannot connect directly,
   because the certificate chains to Supabase's own CA; Hyperdrive connects to
   the Direct connection host with SSL mode Require, caching off.
 - **Secrets:** `CLOUDFLARE_API_TOKEN` (Workers only; expires at the end of the
-  semester) and `SUPABASE_DATABASE_URL` as repository secrets. The warmer has
-  no secret: it uses the Hyperdrive binding. The Cloudflare `account_id` in the Wrangler
-  files is not a secret.
+  semester), `NEXT_PUBLIC_MAPBOX_TOKEN` (a public token, for the preview's
+  build) and `SUPABASE_DATABASE_URL` (the test Worker only) as repository
+  secrets. The app's Workers and the warmer have no database secret: they use
+  the Hyperdrive binding. The Cloudflare `account_id` in the Wrangler files is
+  not a secret.
 
 ## 12. Design decisions
 
-| Decision                                                               | Status                                                                                                                     | Record                                                                         |
-| ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| Landing page is static HTML in its own app, no JavaScript              | Decided by the team, 14 Oct                                                                                                | [0001](../apps/web/docs/decisions/0001-landing-page-as-static-html.md)         |
-| The full app opens on the map and its list                             | Proposed, 3 Nov; team review pending                                                                                       | [0002](../apps/web/docs/decisions/0002-full-app-home.md)                       |
-| Move to Next.js 16 before publishing the app                           | Approved by the sponsor (6 and 8 Nov); merged #62                                                                          | [0003](../apps/web/docs/decisions/0003-move-to-nextjs-16.md)                   |
-| Mapbox Search Box for address search                                   | The record says "sponsor decision pending"; the sponsor answered on #67 (20 Nov): free tier, own tokens, no stored results | [0004](../apps/web/docs/decisions/0004-address-search.md)                      |
-| Landing page on Cloudflare Workers Free, owned by the sponsor          | Approved 9 Oct (the proposal's header still says draft)                                                                    | [P2 proposal](../apps/web/docs/proposals/P2-hosting-and-domain-proposal.md)    |
-| Full app on Cloudflare Workers; Render as fallback                     | Approved 8 Nov                                                                                                             | [P4 proposal](../apps/web/docs/proposals/P4-full-app-hosting-proposal.md); #11 |
-| Reach Postgres through Hyperdrive, not directly                        | Forced by Supabase's CA (14 and 21 Nov)                                                                                    | #34; #11, 20 Nov                                                               |
-| Read model as JSON snapshots per fixture state, loaded at start        | Delivered in Da1; events versus snapshots still to be written up                                                           | #20; #26                                                                       |
-| Warmer on a Cloudflare Cron Trigger, read-only, every six hours        | Delivered in P8                                                                                                            | #74; `apps/db-warmer/README.md`                                                |
-| Other layers behind settings with mounted mocks, no automatic fallback | Delivered in Da12                                                                                                          | #81; `apps/web/README.md`                                                      |
+| Decision                                                                    | Status                                                                                                          | Record                                                                         |
+| --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Landing page is static HTML in its own app, no JavaScript                   | Decided by the team, 14 Oct                                                                                     | [0001](../apps/web/docs/decisions/0001-landing-page-as-static-html.md)         |
+| The full app opens on the map and its list                                  | Proposed, 3 Nov; team review pending                                                                            | [0002](../apps/web/docs/decisions/0002-full-app-home.md)                       |
+| Move to Next.js 16 before publishing the app                                | Approved by the sponsor (6 and 8 Nov); merged #62                                                               | [0003](../apps/web/docs/decisions/0003-move-to-nextjs-16.md)                   |
+| Mapbox Search Box for address search                                        | Approved by the sponsor on #67 (20 Nov): free tier, own tokens, no stored results; the record says so since #90 | [0004](../apps/web/docs/decisions/0004-address-search.md)                      |
+| Landing page on Cloudflare Workers Free, owned by the sponsor               | Approved 9 Oct (the proposal's header still says draft)                                                         | [P2 proposal](../apps/web/docs/proposals/P2-hosting-and-domain-proposal.md)    |
+| Full app on Cloudflare Workers; Render as fallback                          | Approved 8 Nov                                                                                                  | [P4 proposal](../apps/web/docs/proposals/P4-full-app-hosting-proposal.md); #11 |
+| Reach Postgres through Hyperdrive, not directly                             | Forced by Supabase's CA (14 and 21 Nov)                                                                         | #34; #11, 20 Nov                                                               |
+| Read model as JSON snapshots per fixture state, loaded at start             | Delivered in Da1; events versus snapshots still to be written up                                                | #20; #26                                                                       |
+| Warmer on a Cloudflare Cron Trigger, read-only, every six hours             | Delivered in P8                                                                                                 | #74; `apps/db-warmer/README.md`                                                |
+| Other layers behind settings with mounted mocks, no automatic fallback      | Delivered in Da12                                                                                               | #81; `apps/web/README.md`                                                      |
+| Places shown by neighbourhood, never by address or coordinates              | Sponsor's rule (M2, M8, #67); delivered in #89, #90; public names for the Hays places (#11, 4 Dec; #101)        | `AGENTS.md`; #90; #101                                                         |
+| The fork's deployment is the preview; the public site deploys from upstream | Sponsor, 22 Nov; delivered in P7 (#93) and P12's workflows (#107)                                               | #92; `apps/web/README.md`                                                      |
+| Cache interception and prebuilt place pages instead of an R2 or tag cache   | Measured on #34; enough while the site shows fixture data (#11, 10 Dec)                                         | #94; #101; #34                                                                 |
 
 ## 13. Planned designs
 
 What the backlog asks for and how it is expected to fit this design. None of
-it is built at the baseline.
+it is built at the baseline. M4, M6–M8, P6, P7 and P9, planned here in v0.4,
+are built (§4, §6.4, §7, §11).
 
-| Story   | Design notes                                                                                                                                                                       | Undecided                                                  |
-| ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| M4      | A page route `app/sites/[slug]/page.tsx` that calls `getSiteState(slug, …)`; the pins and list already link there                                                                  | Which state a public page shows                            |
-| M8      | Place each pin at a deterministic spot inside its neighbourhood, computed from the shape and the places in it, never from the site's coordinates; the list names the neighbourhood | Spacing rule; places outside every shape go to the sponsor |
-| M6, Da9 | Draw shapes from `packages/fixtures/geo/` with source and licence credited on the map; the read model returns each site's neighbourhood                                            | —                                                          |
-| Da8     | A first migration in `apps/ui-api`; a passovers table in the experience layer's own schema; the list of what else needs saving                                                     | Migration tool; write route                                |
-| Da11    | Store contributions with times; `getSiteState(slug, asOf)` folds them with `reduceToState`                                                                                         | Whether to keep the in-memory load                         |
-| D2      | Explore mode from a site's page; passovers held for the visit until Da8                                                                                                            | Interaction design for extend and dispute                  |
-| P7, P6  | A deploy workflow like the landing page's for the full app, using `worker.ts` and the Hyperdrive binding, with the sponsor attaching `test.sagasproject.org`                       | Cache interception; which team member's Mapbox token       |
-| P12     | Move the deploy workflows upstream in release 2, secrets listed by name                                                                                                            | —                                                          |
-| P13     | Upload and read links against `sagas-media-test` from S3 settings; store only keys                                                                                                 | `S3_FORCE_PATH_STYLE` for R2                               |
-| P9      | Bring the content layer's screens under `/contribute`, calling `SAGAS_CAPTURE_API`                                                                                                 | Waits for the content layer's `App` export                 |
+| Story | Design notes                                                                                                                                                     | Undecided                               |
+| ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| Da8   | A first migration in `apps/ui-api`; a `passovers` table in the experience layer's own schema; the list of what else needs saving (open as #96)                   | Migration tool                          |
+| Da10  | The 2.9.0 passover: `POST /passovers` and `POST /passovers/:id/undo`; undoing sets `undone_at`; only the reader who left a passover can undo it (rewritten, #97) | Stretch goal                            |
+| Da11  | Store contributions with times; `getSiteState(slug, asOf)` folds them with `reduceToState`                                                                       | Whether to keep the in-memory load      |
+| D2    | Explore mode from a site's page: moving on leaves a passover, going back undoes it, leaving records nothing (rewritten for 2.9.0, #97)                           | Stretch goal                            |
+| M3    | Pick each icon from the optional `site.type`, reading a missing type as `other` (K-03)                                                                           | —                                       |
+| P12   | The deploy workflows go up with release 2; the sponsor adds the secrets and turns the switches on; first deploy from `Civum/sagas` (#106)                        | When the fork's landing switch goes off |
+| P13   | Upload and read links against `sagas-media-test` from S3 settings; store only keys                                                                               | `S3_FORCE_PATH_STYLE` for R2            |
 
 ## 14. Known design issues
 
-| ID   | Issue                                                                                                                                                                                                                                                                                                                 | Effect                                                                                                  | Fix                                                                                                                                       |
-| ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| D-01 | `siteDiscovery.ts` includes `site.address` in the searchable text, and `MapUnavailable.tsx` shows it and says "Search by name, alternate name, or address"                                                                                                                                                            | Against SRS EXP-MAP-03 and EXP-CON-07; went upstream in release 1                                       | Match on `name` and `aka` only; show the city, not the address (#67, 20 Nov)                                                              |
-| D-02 | `MapView.tsx` hands each full `Site` to the client component `MapDiscovery`, so its `address` and `coordinates` are serialized into the page; `/api/sites` returns them too, and `/api/sites/[slug]` returns the whole state with each record's `capturedLocation`; `MapCanvas.tsx` places pins at `site.coordinates` | Proposed SRS EXP-CON-12 and EXP-MAP-12 not met; harmless with invented fixtures, blocks real place data | Pass the browser only what it shows (name, other names, neighbourhood, a neighbourhood-based position) and trim the API to match, with M8 |
-| I-02 | The read model loads every row at start-up                                                                                                                                                                                                                                                                            | Restart after a seed; `next build` needs a database; whole-site memory                                  | Da11 and a bounding-box query (B4)                                                                                                        |
-| I-03 | `/dev` renders every site at once                                                                                                                                                                                                                                                                                     | About 14 ms CPU on Workers Free                                                                         | Measure a single site page once M4 exists; keep `/dev` off the public site                                                                |
-| I-04 | `SourcePanel`, `TranslationPanel`, `VersionTimeline`, `DetailDisputes` and `SiteHeader` are still stubs                                                                                                                                                                                                               | Attribution and translation requirements not met                                                        | C3, C4, N7 and the page work                                                                                                              |
-| I-05 | The P4 test Worker's files are still in the fork                                                                                                                                                                                                                                                                      | Unused route and settings                                                                               | The clean-up pull request listed at the top of `p4-test-worker.yml`                                                                       |
-| I-06 | A mock keeps what it is sent in memory, and pages and route handlers get separate copies                                                                                                                                                                                                                              | A write through one is not visible through the other                                                    | Build on the fixture data; treat a write's response as its only answer (`lib/mocks.ts`)                                                   |
+| ID   | Issue                                                                                                                                                                                                              | Effect                                                                          |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------- |
+| D-01 | Search matched and the list showed a place's address. **Fixed in 4.0** (#89, #90): search uses names and other names only                                                                                          | Release 1 upstream keeps it until release 2 merges                              |
+| D-02 | Full `Site` objects, and records' `capturedLocation`, reached the browser. **Fixed in code in 4.0** (#90, #101, #105): only §6.4's public data leaves the server                                                   | STP TC-MAP-09 still to re-run on the preview                                    |
+| I-02 | The read model loads every row at start-up                                                                                                                                                                         | Restart after a seed; `next build` needs a database; whole-site memory          |
+| I-03 | `/dev` renders every site at once                                                                                                                                                                                  | About 26 ms CPU on Workers Free (#34); only the preview serves it               |
+| I-04 | `DetailDisputes` still renders C2's placeholder ("TODO: … contested detail(s)…") under every claim with a disputed detail that `ClaimView` shows; `SourcePanel` shows no date; `VersionTimeline` is an unused stub | Visible on the freight depot's page; EXP-NAR-05, EXP-REF-01 not fully met       |
+| I-05 | The P4 test Worker's files are still in the fork                                                                                                                                                                   | Unused route and settings                                                       |
+| I-06 | A mock keeps what it is sent in memory, and pages and route handlers get separate copies                                                                                                                           | A write through one is not visible through the other                            |
+| I-07 | Place pages and the discovery cache are built per deploy                                                                                                                                                           | A place added to the database after a deploy appears only after the next deploy |
+| K-03 | Icons are chosen per place (`siteIllustration(slug)`), not from `site.type` (2.9.0)                                                                                                                                | A new place gets no icon of its own kind                                        |
 
 ## 15. Traceability
 
-| Design element                                                                    | SRS requirements                                           |
-| --------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| `features/map/*`                                                                  | EXP-MAP-01 to -05, EXP-QUA-01, EXP-CON-07, EXP-CON-12      |
-| `features/article/*`                                                              | EXP-NAR-01 to -08, EXP-REF-01 to -07, EXP-CON-01           |
-| `features/site/IntegrityBadge`                                                    | EXP-MAP-04, EXP-NAR-06                                     |
-| `packages/read-model`, seed                                                       | EXP-DAT-01 to -04, EXP-DAT-10, EXP-QUA-04                  |
-| `lib/layer-apis.ts`, `lib/mocks.ts`, mock route                                   | EXP-INT-01, EXP-CON-08                                     |
-| `lib/dev-sandbox.ts`                                                              | EXP-NAR-07, EXP-CON-10                                     |
-| `cloudflare/worker.ts`, `database-env.ts`                                         | EXP-DAT-10, EXP-QUA-05, EXP-CON-09                         |
-| `apps/landing`                                                                    | EXP-DEL-03, EXP-CON-04, EXP-UI-01, EXP-UI-03, EXP-UI-04    |
-| `apps/db-warmer`                                                                  | EXP-DEL-12, EXP-CON-11                                     |
-| `packages/terms`, `app/terms`, layout footer                                      | EXP-UI-01                                                  |
-| Workflows (`ci.yml`, `deploy-landing.yml`, `db-warmer.yml`, `p4-test-worker.yml`) | EXP-DEL-01, EXP-DEL-03, EXP-DEL-10, EXP-DEL-12, EXP-CON-09 |
+| Design element                                                                                      | SRS requirements                                                                   |
+| --------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `features/map/*`                                                                                    | EXP-MAP-01 to -05, EXP-MAP-08 to -13, EXP-QUA-01, EXP-CON-07, EXP-CON-12           |
+| `features/article/*`                                                                                | EXP-NAR-01 to -12, EXP-REF-01 to -07, EXP-CON-01                                   |
+| `packages/read-model` discovery, `boise.ts`                                                         | EXP-MAP-03, EXP-MAP-10, EXP-MAP-12, EXP-CON-07, EXP-CON-12, EXP-QUA-05             |
+| `app/sites/[slug]`, `features/map/BackToMap`                                                        | EXP-MAP-08, EXP-MAP-13, EXP-NAR-01                                                 |
+| `app/contribute`, `features/contribute/*`, `fixture-media.mjs`                                      | EXP-UI-07, EXP-INT-01                                                              |
+| `features/site/IntegrityBadge`                                                                      | EXP-MAP-04, EXP-NAR-06                                                             |
+| `packages/read-model`, seed                                                                         | EXP-DAT-01 to -04, EXP-DAT-10, EXP-QUA-04                                          |
+| `lib/layer-apis.ts`, `lib/mocks.ts`, mock route                                                     | EXP-INT-01, EXP-CON-08                                                             |
+| `lib/dev-sandbox.ts`                                                                                | EXP-NAR-07, EXP-CON-10                                                             |
+| `cloudflare/worker.ts`, `database-env.ts`, `search-engines.ts`                                      | EXP-DAT-10, EXP-QUA-05, EXP-CON-09, EXP-DEL-11                                     |
+| `apps/landing`                                                                                      | EXP-DEL-03, EXP-CON-04, EXP-UI-01, EXP-UI-03, EXP-UI-04                            |
+| `apps/db-warmer`                                                                                    | EXP-DEL-12, EXP-CON-11                                                             |
+| `packages/terms`, `app/terms`, layout footer                                                        | EXP-UI-01                                                                          |
+| Workflows (`ci.yml`, `deploy-landing.yml`, `deploy-app.yml`, `db-warmer.yml`, `p4-test-worker.yml`) | EXP-DEL-01, EXP-DEL-03, EXP-DEL-10, EXP-DEL-11, EXP-DEL-12, EXP-DEL-14, EXP-CON-09 |
 
 ## 16. Change record
 
-| Version | Date       | Change                                                                                             | Approval |
-| ------- | ---------- | -------------------------------------------------------------------------------------------------- | -------- |
-| 0.1     | 2026-12-02 | First design description, at `c0cbc4e`                                                             | Pending  |
-| 0.2     | 2026-12-02 | After document review: D-02 (place data reaching the browser); `coordinates` field named correctly | Pending  |
-| 0.3     | 2026-12-02 | D-02 names the per-site route and record locations                                                 | Pending  |
-| 0.4     | 2026-12-02 | Vocabulary: "account" replaced with the service or ownership meant (Michael's review, #88)         | Pending  |
+| Version | Date       | Change                                                                                                                                                                                                                                                                                        | Approval |
+| ------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| 0.1     | 2026-12-02 | First design description, at `c0cbc4e`                                                                                                                                                                                                                                                        | Pending  |
+| 0.2     | 2026-12-02 | After document review: D-02 (place data reaching the browser); `coordinates` field named correctly                                                                                                                                                                                            | Pending  |
+| 0.3     | 2026-12-02 | D-02 names the per-site route and record locations                                                                                                                                                                                                                                            | Pending  |
+| 0.4     | 2026-12-02 | Vocabulary: "account" replaced with the service or ownership meant (Michael's review, #88)                                                                                                                                                                                                    | Pending  |
+| 0.5     | 2026-12-11 | Rebased on `05e6603` (course version 4.0) and contract 2.9.0: place pages, neighbourhoods and public place data (§6.4), `/contribute`, the preview and the public site's deploy (§11), the map-to-place interaction; D-01 and D-02 fixed; planned designs and known issues brought up to date | Pending  |
