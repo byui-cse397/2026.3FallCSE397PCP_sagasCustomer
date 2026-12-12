@@ -20,9 +20,9 @@ import type { LandingContent } from './model';
 export const content: LandingContent = {
   status: 'approved',
   approval: {
-    link: 'https://github.com/byui-cse397/2026.3FallCSE397PCP_sagasCustomer/issues/11#issuecomment-6278318879',
-    date: '2026-10-19',
-    copySha256: '3c870c03dd60b5e1997086526eb81c776c38dd625c5b50731d0e9c5497c908da',
+    link: 'https://github.com/Civum/sagas/pull/15#issuecomment-7656094251',
+    date: '2026-12-12',
+    copySha256: '8178bb8cf3e985bbbd4ad894c91480590ea20918e08557c2167f8ca7a45c0b1d',
   },
   // De4 through De6 are sponsor-approved design passages, but remain outside
   // `copy` until the separate publication follow-up updates PageCopy, the
@@ -72,6 +72,7 @@ export const content: LandingContent = {
       headline: 'Every place has more than one story.',
       supporting:
         'Buildings outlast the people who remember them. Sagas keeps those stories with the places, like a digital plaque, so someone who comes looking later can still find them.',
+      open: { label: 'Explore the map', href: 'https://app.sagasproject.org' },
       action: { label: 'Why Sagas exists', href: '#why' },
       illustration: { name: 'Corner shop', invented: 'illustration' },
     },
@@ -109,8 +110,8 @@ export const content: LandingContent = {
     stands: {
       id: 'stands',
       label: 'Where Sagas stands',
-      heading: 'This is an early project, and the site is not open yet.',
-      text: 'Sagas is being built by student teams at Idaho universities. We are sharing the idea and the work in progress while we learn from the people who remember these places.',
+      heading: 'This is an early project, and a first version is open.',
+      text: 'Sagas is being built by student teams at Idaho universities. The places and stories in it are invented examples for now, while we learn from the people who remember these places.',
       // The sponsor's address, at his request (brief in the questions issue,
       // #11). It is the one organisation name the page may show; see
       // content.test.ts.
@@ -119,6 +120,6 @@ export const content: LandingContent = {
         email: 'info@civum.io',
       },
     },
-    footer: { wordmark: 'Sagas', status: 'Early project - not open yet' },
+    footer: { wordmark: 'Sagas', status: 'Early project - examples are invented' },
   },
 };

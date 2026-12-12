@@ -51,6 +51,12 @@ The link scrolls to the explanation section on this page.
 
 **Primary action**
 
+> Explore the map
+
+The button opens the app at https://app.sagasproject.org.
+
+**Secondary action**
+
 > Why Sagas exists
 
 **Worked example**
@@ -104,13 +110,13 @@ be mistaken for real testimony.
 
 **Heading**
 
-> This is an early project, and the site is not open yet.
+> This is an early project, and a first version is open.
 
 **Copy**
 
-> Sagas is being built by student teams at Idaho universities. We are sharing
-> the idea and the work in progress while we learn from the people who remember
-> these places.
+> Sagas is being built by student teams at Idaho universities. The places and
+> stories in it are invented examples for now, while we learn from the people
+> who remember these places.
 
 **Contact**
 
@@ -118,7 +124,7 @@ be mistaken for real testimony.
 
 ### Footer
 
-**Status text:** Early project - not open yet
+**Status text:** Early project - examples are invented
 
 The footer should not name an organisation, imply sponsorship, or suggest that
 the site is ready for public contribution.
@@ -152,8 +158,9 @@ banner alone.
   version of a place.
 - **Why show sources beside stories:** Readers should be able to see where a
   story came from and decide what to make of it.
-- **Why say the site is not open:** It prevents the page from sounding like a
-  live service and sets an honest expectation for early conversations.
+- **Why say the examples are invented:** The first version is open, but its
+  places and stories are invented, and the page says so before anyone mistakes
+  them for real testimony.
 - **Why the corner shop:** It is the project's worked example, and labelling it
   protects readers from mistaking the draft for testimony.
 

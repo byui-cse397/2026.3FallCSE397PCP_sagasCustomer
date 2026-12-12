@@ -35,6 +35,12 @@ export interface Action {
   href: `#${string}`;
 }
 
+/** A link to the app itself, which lives at its own address. */
+export interface AppLink {
+  label: string;
+  href: `https://${string}`;
+}
+
 export interface Step {
   title: string;
   text: string;
@@ -57,6 +63,8 @@ export interface PageCopy {
     eyebrow: string;
     headline: string;
     supporting: string;
+    /** The main button: opens the app. */
+    open: AppLink;
     action: Action;
     /**
      * The worked example shown beside the headline. It is always invented, so

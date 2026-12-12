@@ -65,6 +65,11 @@ describe('landing page copy', () => {
     }
   });
 
+  it('opens the app from the main button', () => {
+    expect(copy.hero.open.href).toBe('https://app.sagasproject.org');
+    expect(html).toContain(`href="${copy.hero.open.href}"`);
+  });
+
   it('says why Sagas exists before how it works', () => {
     expect(html.indexOf(`id="${copy.why.id}"`)).toBeGreaterThan(0);
     expect(html.indexOf(`id="${copy.why.id}"`)).toBeLessThan(html.indexOf(`id="${copy.how.id}"`));
@@ -167,6 +172,7 @@ const placements: [field: string, text: string, where: Region][] = [
   ['hero.eyebrow', copy.hero.eyebrow, 'hero'],
   ['hero.headline', copy.hero.headline, 'hero'],
   ['hero.supporting', copy.hero.supporting, 'hero'],
+  ['hero.open.label', copy.hero.open.label, 'hero'],
   ['hero.action.label', copy.hero.action.label, 'hero'],
   ['hero.illustration.name', copy.hero.illustration.name, 'hero'],
   ['invented label', INVENTED_LABELS[copy.hero.illustration.invented], 'hero'],

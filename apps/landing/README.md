@@ -3,11 +3,11 @@
 A small public page for Sagas (backlog story **P3**). Static HTML and one CSS
 file, with no JavaScript sent to the browser.
 
-**Status: draft.** The page follows the Design wireframe
-(`landing-page-wireframe.html`) and uses the draft copy from
-`LANDING-PAGE-COPY.md` (story De2). The copy is not approved, a banner says so,
-and nothing is published: until the sponsor approves the copy, each merge runs
-the deploy as a dry run (see "Deploying" below).
+**Status: live** at https://sagasproject.org. The page follows the Design
+wireframe (`landing-page-wireframe.html`) and uses the copy from
+`LANDING-PAGE-COPY.md` (story De2). The sponsor approved the current copy on 12
+December 2026, and each merge to main in `Civum/sagas` publishes it (see
+"Deploying" below).
 
 ## Run it
 
