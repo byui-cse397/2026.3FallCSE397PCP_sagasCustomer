@@ -34,7 +34,7 @@ below, and the table "Where the earlier stories went" says where each one went.
 
 ### P1 · The pipeline on GitHub Actions (Ema)
 
-**Workstream:** Platform. **Status:** Ready
+**Workstream:** Platform. **Status:** Done (#7).
 
 **Goal.** The checks that already exist run in the fork, block a merge when they
 fail, and are ready to deploy from.
@@ -75,8 +75,7 @@ proposal is approved.
 
 ### P3 · The landing page (Ema, Canon)
 
-**Workstream:** Platform, with the copy from Design (De2). **Status:** Ready to
-build. P2 is approved. Deploying waits for the copy to be approved.
+**Workstream:** Platform, with the copy from Design (De2). **Status:** Done (#12, #19, #22, #25).
 
 **Goal.** A small public page for Sagas, deployed by the team's own pipeline.
 
@@ -90,7 +89,7 @@ build. P2 is approved. Deploying waits for the copy to be approved.
 
 **Not in this story.** A sign-up form or a changelog section. Both come later.
 
-### Da1 · The read model against a local database
+### Da1 · The read model against a local database (Zane)
 
 **Workstream:** Data. **Status:** Ready
 
@@ -114,9 +113,9 @@ and nothing that calls it has to change.
 A5 now models sections from the shared contract and groups claims by source
 record.
 
-### Da2 · A seed script for any database
+### Da2 · A seed script for any database (Zane)
 
-**Workstream:** Data. **Status:** Later. Needs Da1.
+**Workstream:** Data. **Status:** Done (#45).
 
 **Goal.** Loading the fixtures into a database is one command, so moving to a
 hosted database later only means a new connection string.
@@ -138,7 +137,7 @@ reason.
 
 ### M1 · The map and the list(Sam)
 
-**Workstream:** Map and discovery. **Status:** Ready
+**Workstream:** Map and discovery. **Status:** Done (#56).
 
 **Goal.** Old stories B1 and B3 together: a real map with the fixture sites as
 pins, and a list view that has everything the map has.
@@ -148,7 +147,7 @@ Mapbox token.
 
 ### M2 · Search by name and by map area (Sam)
 
-**Workstream:** Map and discovery. **Status:** Later. Needs M1.
+**Workstream:** Map and discovery. **Status:** Done (#56, #89, #90).
 
 **Goal.** Somebody can find a site by typing part of its name, or by moving the
 map.
@@ -182,7 +181,7 @@ motion.
 
 ### N1 · The corner shop at t3 as a page (Canon)
 
-**Workstream:** Narrative page. **Status:** Ready.
+**Workstream:** Narrative page. **Status:** Done (#31).
 
 **Goal.** The site page from `PAGE-MODEL.md`, built in the app.
 
@@ -198,7 +197,7 @@ motion.
 
 ### N2 · A phrase opens the claims behind it (Canon)
 
-**Workstream:** Narrative page. **Status:** Ready.
+**Workstream:** Narrative page. **Status:** Done (#33).
 
 **Goal.** Selecting a phrase in a passage shows the claims it rests on.
 
@@ -211,7 +210,7 @@ motion.
 
 ### N3 · Step from t0 to t3 (Canon)
 
-**Workstream:** Narrative page. **Status:** Ready.
+**Workstream:** Narrative page. **Status:** Done (#33).
 
 **Goal.** Watch the page change as the site's history arrives.
 
@@ -221,7 +220,7 @@ live on `/dev`.
 
 ### De1 · Wireframes for the landing page and the map (Michael)
 
-**Workstream:** Design. **Status:** Ready
+**Workstream:** Design. **Status:** Done (#9).
 
 **Goal.** The other main screens, built on the page model.
 
@@ -238,7 +237,7 @@ live on `/dev`.
 
 ### De2 · Landing page copy (Michael)
 
-**Workstream:** Design. **Status:** Ready
+**Workstream:** Design. **Status:** Done (#9, #18, #24).
 
 **Goal.** The words on the landing page, ready for the sponsor to approve.
 
@@ -296,7 +295,7 @@ nobody runs out.
 
 ### P4 · Host the full app, free, and not on Vercel (Ema)
 
-**Workstream:** Platform. **Status:** Ready
+**Workstream:** Platform. **Status:** Done (#42, #66; results on #34).
 
 **Goal.** The full app, `apps/web`, needs a home that's free while it's being
 built, low-cost and sustainable for an open source project after that, and
@@ -326,7 +325,7 @@ page says what's new, with the copy approved the same way as before.
 
 ### P6 · An address for the full app (Ema)
 
-**Workstream:** Platform. **Status:** Ready. Decided 22 November.
+**Workstream:** Platform. **Status:** Done (#35).
 
 **Goal.** The sponsor chose the addresses. Your fork publishes the app to
 `test.sagasproject.org`, the preview, with fixture data only. `app.sagasproject.org`, the public
@@ -338,8 +337,7 @@ questions issue and he attaches the subdomain to your Worker.
 
 ### P7 · Publish the full app, and decide on staging (Ema)
 
-**Workstream:** Platform. **Status:** Later. Needs the sponsor's agreement on
-P4.
+**Workstream:** Platform. **Status:** Done (#93, #102).
 
 **Goal.** Publish `apps/web` from the pipeline to `test.sagasproject.org` (P6),
 which search engines skip, using fixture data only. The staging question is
@@ -359,7 +357,7 @@ own token there, and you keep using yours.
 
 ### P8 · Keep the hosted database awake (Ema)
 
-**Workstream:** Platform. **Status:** Ready once you have database access.
+**Workstream:** Platform. **Status:** Done (#74).
 
 **Goal.** A free Supabase project pauses after a week with no activity, and between semesters or
 in a quiet week, nobody would notice until the site stopped loading. Write a small scheduled job
@@ -373,10 +371,9 @@ what it does and how to turn it off.
 **Not in this story.** Anything else to do with keeping the database up, like backups or
 monitoring.
 
-### P9 · Bring the contributing screens into the site
+### P9 · Bring the contributing screens into the site (Ema)
 
-**Workstream:** Platform. **Status:** Ready once the content layer's release pull request is open
-(Wednesday 2 December). Added 18 November.
+**Workstream:** Platform. **Status:** Done (#104).
 
 **Goal.** The live site is one app, so the content layer's screens for handing something over
 (`apps/capture-web`, React with Vite and `react-router`) need to open inside `apps/web`. The
@@ -452,7 +449,8 @@ on it.
 
 ### P12 · Deploy the landing page and the app from upstream (Ema)
 
-**Workstream:** Platform. **Status:** Later. Needs P7. Added 22 November.
+**Workstream:** Platform. **Status:** Ready. The workflows are in the fork (#107) and go upstream
+with release 2; the first deploy from upstream is tracked in #106.
 
 **Goal.** Your fork belongs to your course and its deploy key ends with the semester, so the public
 site has to deploy from `Civum/sagas` before you finish. Your fork keeps deploying
@@ -492,7 +490,7 @@ S3 API the code already uses, so the `S3_` settings in `.env.example` work with 
 **Not in this story.** Real records: the production bucket, `sagas-media`, is the sponsor's.
 Processing files after upload. The content layer's own upload screens, beyond what P9 brings in.
 
-### Da8 · A schema for what the site saves
+### Da8 · A schema for what the site saves (Zane)
 
 **Workstream:** Data. **Status:** Ready. Replaces Da3.
 
@@ -542,10 +540,10 @@ on its own too.
 **Done when** it works with the back button, and a shared link opens the
 right site.
 
-### Da4 · The hosted database, when the app needs one
+### Da4 · The hosted database, when the app needs one (Ema)
 
-**Workstream:** Data, with Platform. **Status:** Later. Starts when the app
-needs it.
+**Workstream:** Data, with Platform. **Status:** Done (#93). The hosted database holds the
+fixtures, loaded with Da2's seed, and the preview reads it.
 
 **Goal.** Da1 puts the read model on a local database. When the published app
 needs a hosted one, connect it to the project's hosted Postgres, which exists
@@ -570,7 +568,7 @@ back to the same spot on the map.
 **Done when** it works for every fixture site with a mouse, a keyboard and a
 phone.
 
-### M5 · The map on a phone
+### M5 · The map on a phone (Sam)
 
 **Workstream:** Map and discovery. **Status:** Later. Needs M1.
 
@@ -604,7 +602,7 @@ it and treats it as open.
 
 ### N4 · Show where a record came from (Canon)
 
-**Workstream:** Narrative page. **Status:** Ready.
+**Workstream:** Narrative page. **Status:** Done (#80).
 
 **Goal.** The archivists said where a record came from is what matters most
 to them. On a narrative page, each record shows the profile that handed it
@@ -752,7 +750,7 @@ finish your current work.
 
 Some of these use the freight depot, which came with contract 2.4.0. Your fork has it.
 
-### M6 · Neighbourhood shapes on the map
+### M6 · Neighbourhood shapes on the map (Sam)
 
 **Workstream:** Map and discovery. **Status:** Ready. Needs M1. The boundary
 data is in `packages/fixtures/geo/`.
@@ -770,10 +768,9 @@ Mapbox token, like M1.
 **Not in this story.** Moving a place's pin into its neighbourhood, which is
 M8. The boundary data is in `packages/fixtures/geo/`.
 
-### M8 · Show each place inside its neighbourhood
+### M8 · Show each place inside its neighbourhood (Sam)
 
-**Workstream:** Map and discovery. **Status:** Ready. Added 18 November. Goes
-with M6 and De11.
+**Workstream:** Map and discovery. **Status:** Done (#90).
 
 **Goal.** For now, the map never puts a pin on a place's real coordinates. It
 shows each place inside the neighbourhood it's in, with the places in one
@@ -913,9 +910,9 @@ checking whether the link still works.
 Added 12 November, after the sponsor saw the app running for the first time. Tag me on any of
 them in your issues.
 
-### M7 · Keep the map on Boise
+### M7 · Keep the map on Boise (Sam)
 
-**Workstream:** Map and discovery. **Status:** Ready. Needs M1.
+**Workstream:** Map and discovery. **Status:** Done (#90).
 
 **Goal.** The map opens fitted to the places. Today it opens so far out that
 every fixture site sits on one dot, and it can pan and zoom out past Idaho.
@@ -949,9 +946,9 @@ brand's colours and type, through your design tokens, so a change happens in one
 **Done when** the tokens carry the brand, the map and the pages use them, and the contrast still
 meets your accessibility rule.
 
-### R1 · Your first release
+### R1 · Your first release (Ema)
 
-**Workstream:** Platform. **Status:** Ready. The pull request is open by the end of Wednesday 2 December.
+**Workstream:** Platform. **Status:** Done (Civum/sagas#10).
 
 **Goal.** The site's code goes upstream as it is, so it's in one place with the other two layers'
 releases, and P12 can deploy `app.sagasproject.org` from upstream. `docs/WORKING-TOGETHER.md`
@@ -1121,7 +1118,7 @@ components.
 
 ### B1 · Mapbox map with the fixture sites as pins(Sam)
 
-**Status:** Ready
+**Status:** Done in M1 (#56) and M4 (#89).
 
 **Goal.** Replace the TODO in `src/features/map/MapView.tsx` with a real map.
 
@@ -1165,7 +1162,7 @@ is not part of this layer's work.
 
 ### B3 · The list view has everything the map has(Sam)
 
-**Status:** Ready
+**Status:** Done in M1 (#56).
 
 **Goal.** Somebody who cannot use the map loses nothing.
 
@@ -1358,7 +1355,7 @@ the same shape.
 
 ### Da12 · Mount the shared mocks (Ema)
 
-**Workstream:** Data. **Status:** Ready. Added 18 November, rewritten 22 November.
+**Workstream:** Data. **Status:** Done (#81).
 
 **Goal.** Your pages shouldn't wait on another layer. Upstream now has `packages/mock-apis`:
 stand-ins for the content layer's API and the intelligence layer's API, on the routes upstream
