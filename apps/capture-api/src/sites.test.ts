@@ -38,6 +38,20 @@ describe("Sites API Schema Validation", () => {
     expect(parsed.success).toBe(false);
   });
 
+  it("accepts a place's type and refuses one that isn't on the list", () => {
+    const place = {
+      name: "Corner Market",
+      aka: [],
+      coordinates: [-116.2016, 43.6149] as [number, number],
+      address: "",
+      city: "Boise",
+      coordinatePrecision: "approximate" as const,
+    };
+    expect(newSiteSchema.safeParse({ ...place, type: "business" }).success).toBe(true);
+    expect(newSiteSchema.safeParse(place).success).toBe(true);
+    expect(newSiteSchema.safeParse({ ...place, type: "castle" }).success).toBe(false);
+  });
+
   it("rejects missing name", () => {
     const missingName = {
       aka: [],
@@ -63,6 +77,7 @@ describe.skipIf(!base)("Sites API against a running server", () => {
     address: "Eastside Rail Yards",
     city: "Boise",
     coordinatePrecision: "approximate" as const,
+    type: "transport" as const,
   };
 
   it("creates a new site via POST /sites", async () => {
@@ -73,11 +88,23 @@ describe.skipIf(!base)("Sites API against a running server", () => {
     });
 
     expect(res.status).toBe(201);
-    const data = (await res.json()) as { id: string; slug: string; name: string; coordinates: [number, number] };
+    const data = (await res.json()) as {
+      id: string;
+      slug: string;
+      name: string;
+      type?: string;
+      neighbourhood: string | null;
+      bounds: [number, number, number, number];
+    };
     expect(data.id).toBeDefined();
+    expect(data.type).toBe("transport");
     expect(data.slug).toContain("historic-freight-depot");
     expect(data.name).toBe("Historic Freight Depot");
-    expect(data.coordinates).toEqual([-116.215, 43.608]);
+    // A public route gives the neighbourhood and its bounds, never the true point or the address.
+    expect(data).not.toHaveProperty("coordinates");
+    expect(data).not.toHaveProperty("address");
+    const [west, south, east, north] = data.bounds;
+    expect(west <= -116.215 && -116.215 <= east && south <= 43.608 && 43.608 <= north).toBe(true);
 
     createdId = data.id;
     createdSlug = data.slug;

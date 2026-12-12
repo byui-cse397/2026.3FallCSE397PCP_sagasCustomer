@@ -1,7 +1,7 @@
 /**
  * Media types supported by the storage service, corresponding to the media record subroutes.
  */
-export type MediaType = 'written' | 'audio' | 'video' | 'photo';
+export type MediaType = "written" | "audio" | "video" | "photo";
 
 /**
  * Metadata recorded for each stored file in the mock storage.
@@ -38,7 +38,7 @@ export interface IMockStorage {
   storeFile(
     file: Buffer | Uint8Array | string,
     filepath: string,
-    options?: StoreFileOptions
+    options?: StoreFileOptions,
   ): Promise<string>;
 
   /**
@@ -53,8 +53,15 @@ export interface IMockStorage {
   storeMedia(
     mediaType: MediaType,
     filename: string,
-    file: Buffer | Uint8Array | string
+    file: Buffer | Uint8Array | string,
   ): Promise<{ key: string; filepath: string }>;
+
+  // Part of Browser Audio Record #9.
+  /**
+   * Resolves a path-style storage key to a path inside the storage folder.
+   * Throws if the key would escape the folder.
+   */
+  resolveStoragePath(storageKey: string): string;
 
   /**
    * Retrieves the filepath associated with a key. Returns undefined if the key does not exist.

@@ -2,14 +2,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import mapboxgl from "mapbox-gl";
 import { Link, useNavigate } from "react-router";
 
+import type { SiteWithBundled } from "../api/siteApi";
 import type { Bounds, MapApi, MapNode } from "../api/types";
-import { debounce, nodesToGeoJSON } from "../api/geo";
+import { debounce, nodesToGeoJSON, pinOf } from "../api/geo";
 import { mapApi as defaultApi } from "../api/mapApi";
 import { createPreviewCache } from "../api/previewCache";
-import type { SiteWithBundled } from "../api/siteApi";
 import AddPlaceModal from "./AddPlaceModal";
 import { sitePath } from "./format";
-import NodeList from "./NodeList";
 import {
   buildPopupContent,
   buildPopupError,
@@ -65,8 +64,6 @@ export default function StoryMap({ api = defaultApi }: StoryMapProps) {
 
   const [nodes, setNodes] = useState<MapNode[]>([]);
   const [status, setStatus] = useState<Status>("loading");
-  const [activeSiteId, setActiveSiteId] = useState<string | null>(null);
-  const [announcement, setAnnouncement] = useState("");
   /** True when Mapbox could not start, usually because the browser has WebGL turned off. */
   const [mapFailed, setMapFailed] = useState(false);
 
@@ -77,7 +74,10 @@ export default function StoryMap({ api = defaultApi }: StoryMapProps) {
 
   const [droppedPin, setDroppedPin] = useState<[number, number] | null>(null);
   const [nearbyNode, setNearbyNode] = useState<MapNode | null>(null);
-  const [notification, setNotification] = useState<{ message: string; siteId?: string } | null>(null);
+  const [notification, setNotification] = useState<{
+    message: string;
+    siteId?: string;
+  } | null>(null);
 
   const navigate = useNavigate();
   const navigateRef = useRef(navigate);
@@ -113,16 +113,16 @@ export default function StoryMap({ api = defaultApi }: StoryMapProps) {
 
   /** Show the popup for a node, loading its images if they are not cached. */
   const showPreview = useCallback(
-    (node: MapNode, { announce = false } = {}) => {
+    (node: MapNode) => {
       if (isAddingPlaceRef.current) return;
       activeRef.current = node.siteId;
-      setActiveSiteId(node.siteId);
 
       const map = mapRef.current;
       const popup = popupRef.current;
-      if (map && popup) {
+      const pin = pinOf(node);
+      if (map && popup && pin) {
         popup
-          .setLngLat(node.coordinates)
+          .setLngLat(pin)
           .setDOMContent(buildPopupLoading(node.name))
           .addTo(map);
       }
@@ -144,15 +144,6 @@ export default function StoryMap({ api = defaultApi }: StoryMapProps) {
               },
             }),
           );
-          if (announce) {
-            const photos =
-              model.images.length === 1
-                ? "1 photo"
-                : `${model.images.length} photos`;
-            setAnnouncement(
-              `${node.name}: ${model.subtitle ?? ""}, ${photos}.`,
-            );
-          }
         })
         .catch(() => {
           if (activeRef.current !== node.siteId) return;
@@ -164,7 +155,6 @@ export default function StoryMap({ api = defaultApi }: StoryMapProps) {
 
   const hidePreview = useCallback(() => {
     activeRef.current = null;
-    setActiveSiteId(null);
     popupRef.current?.remove();
   }, []);
 
@@ -328,7 +318,10 @@ export default function StoryMap({ api = defaultApi }: StoryMapProps) {
       const coords: [number, number] = [event.lngLat.lng, event.lngLat.lat];
 
       if (!markerRef.current) {
-        const marker = new mapboxgl.Marker({ draggable: true, color: "#2563eb" })
+        const marker = new mapboxgl.Marker({
+          draggable: true,
+          color: "#2563eb",
+        })
           .setLngLat(coords)
           .addTo(map);
 
@@ -336,8 +329,15 @@ export default function StoryMap({ api = defaultApi }: StoryMapProps) {
           const lngLat = marker.getLngLat();
           const draggedCoords: [number, number] = [lngLat.lng, lngLat.lat];
           setDroppedPin(draggedCoords);
+          // Only a place with an exact point can be near the pin. A place shown
+          // by its neighbourhood has no point to compare.
           const nearby = nodesRef.current.find(
-            (n) => Math.hypot(n.coordinates[0] - draggedCoords[0], n.coordinates[1] - draggedCoords[1]) < 0.0003,
+            (n) =>
+              n.coordinates !== undefined &&
+              Math.hypot(
+                n.coordinates[0] - draggedCoords[0],
+                n.coordinates[1] - draggedCoords[1],
+              ) < 0.0003,
           );
           setNearbyNode(nearby ?? null);
         });
@@ -349,7 +349,12 @@ export default function StoryMap({ api = defaultApi }: StoryMapProps) {
 
       setDroppedPin(coords);
       const nearby = nodesRef.current.find(
-        (n) => Math.hypot(n.coordinates[0] - coords[0], n.coordinates[1] - coords[1]) < 0.0003,
+        (n) =>
+          n.coordinates !== undefined &&
+          Math.hypot(
+            n.coordinates[0] - coords[0],
+            n.coordinates[1] - coords[1],
+          ) < 0.0003,
       );
       setNearbyNode(nearby ?? null);
     });
@@ -373,35 +378,50 @@ export default function StoryMap({ api = defaultApi }: StoryMapProps) {
         : `${nodes.length} ${nodes.length === 1 ? "place" : "places"} shown.`;
 
   return (
-    <div className="story-map">
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.75rem" }}>
-        <p className="story-map__status" role="status" aria-live="polite" style={{ margin: 0 }}>
-          {statusMessage}
-        </p>
+    <div className="story-map flex w-full flex-1 flex-col">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <h2
+            id="story-map-heading"
+            className="m-0 font-serif text-xl font-bold"
+          >
+            Where the stories come from.
+          </h2>
+          <p className="m-0 text-lg text-muted-foreground">
+            Hover over a place to preview it, or click a pin to view its stories
+            or add a record.
+          </p>
+        </div>
 
-        <button
-          type="button"
-          onClick={() => {
-            if (isAddingPlace) {
-              clearMarker();
-              setIsAddingPlace(false);
-            } else {
-              setNotification(null);
-              setIsAddingPlace(true);
+        <div className="flex items-center gap-3">
+          <p
+            className="story-map__status m-0 text-sm"
+            role="status"
+            aria-live="polite"
+          >
+            {statusMessage}
+          </p>
+
+          <button
+            type="button"
+            onClick={() => {
+              if (isAddingPlace) {
+                clearMarker();
+                setIsAddingPlace(false);
+              } else {
+                setNotification(null);
+                setIsAddingPlace(true);
+              }
+            }}
+            className={
+              isAddingPlace
+                ? "rounded border-0 bg-destructive px-3.5 py-1.5 text-sm font-semibold text-destructive-foreground"
+                : "rounded border-0 bg-primary px-3.5 py-1.5 text-sm font-semibold text-primary-foreground"
             }
-          }}
-          style={{
-            padding: "0.4rem 0.85rem",
-            backgroundColor: isAddingPlace ? "#dc2626" : "#2563eb",
-            color: "#ffffff",
-            border: "none",
-            borderRadius: "4px",
-            fontWeight: 600,
-            cursor: "pointer",
-          }}
-        >
-          {isAddingPlace ? "Cancel Pin Drop" : "+ Add a Place"}
-        </button>
+          >
+            {isAddingPlace ? "Cancel Pin Drop" : "+ Add a Place"}
+          </button>
+        </div>
       </div>
 
       {isAddingPlace && (
@@ -416,7 +436,8 @@ export default function StoryMap({ api = defaultApi }: StoryMapProps) {
             fontSize: "0.875rem",
           }}
         >
-          📍 Click anywhere on the map to drop a pin for the new place. You can drag the marker to adjust.
+          📍 Click anywhere on the map to drop a pin for the new place. You can
+          drag the marker to adjust.
         </div>
       )}
 
@@ -439,7 +460,12 @@ export default function StoryMap({ api = defaultApi }: StoryMapProps) {
           {notification.siteId && (
             <Link
               to={sitePath(notification.siteId)}
-              style={{ fontWeight: 600, color: "#15803d", textDecoration: "underline", marginLeft: "1rem" }}
+              style={{
+                fontWeight: 600,
+                color: "#15803d",
+                textDecoration: "underline",
+                marginLeft: "1rem",
+              }}
             >
               View Place →
             </Link>
@@ -449,19 +475,21 @@ export default function StoryMap({ api = defaultApi }: StoryMapProps) {
 
       {!token ? (
         <p>
-          Map unavailable: Mapbox token is missing. The places are listed below.
+          Map unavailable: Mapbox token is missing.{" "}
+          <Link to="/search">Browse all places on the Search page</Link>.
         </p>
       ) : mapFailed ? (
         <p>
           Map unavailable: this browser could not start the map (WebGL may be
-          turned off). The places are listed below.
+          turned off).{" "}
+          <Link to="/search">Browse all places on the Search page</Link>.
         </p>
       ) : (
         <div
           ref={containerRef}
-          className="story-map__canvas"
+          className="story-map__canvas flex-1"
           role="region"
-          aria-label="Map of places with stories. Use the list of places to explore with a keyboard."
+          aria-label="Map of places with stories."
         />
       )}
 
@@ -473,19 +501,6 @@ export default function StoryMap({ api = defaultApi }: StoryMapProps) {
           onCreated={handlePlaceCreated}
         />
       )}
-
-      <div className="story-map__side">
-        <NodeList
-          nodes={nodes}
-          activeSiteId={activeSiteId}
-          loading={status === "loading"}
-          onPreview={(node) => showPreview(node, { announce: true })}
-          onPreviewEnd={hidePreview}
-        />
-        <p className="visually-hidden" aria-live="polite">
-          {announcement}
-        </p>
-      </div>
     </div>
   );
 }

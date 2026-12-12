@@ -1,0 +1,50 @@
+/*
+ * Styles for adding a record: the choice between filling out the form and
+ * recording audio, shown in the Add a Place pop-up and on /records/new.
+ * Kept here, not in globals.css, so this feature does not edit shared files.
+ * Every class is prefixed to avoid clashing with other features.
+ */
+
+.record-type-choices {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+
+/* Used on both a <button> and a <Link>, so it resets what each brings. */
+.record-type-choice {
+  display: grid;
+  gap: 0.25rem;
+  width: 100%;
+  padding: 1rem 1.25rem;
+  border: 2px solid #c4ccd4;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #222;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  box-sizing: border-box;
+}
+
+.record-type-choice strong {
+  font-size: 1.1rem;
+}
+
+.record-type-choice span {
+  color: #555;
+}
+
+.record-type-choice:hover {
+  border-color: #b5462f;
+  background: #fbefec;
+}
+
+/* Visible focus ring for keyboard users. */
+.record-type-choice:focus-visible {
+  outline: 3px solid #1a5fb4;
+  outline-offset: 2px;
+}

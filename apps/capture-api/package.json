@@ -29,7 +29,8 @@
     "@sagas/contracts": "workspace:*",
     "dotenv": "^16.4.7",
     "express": "^5.1.0",
-    "pg": "^8.13.1"
+    "pg": "^8.13.1",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@sagas/eslint-config": "workspace:*",

@@ -10,6 +10,7 @@ import {
   it,
   vi,
 } from "vitest";
+
 import { contributor } from "@sagas/contracts";
 
 import type {
@@ -20,6 +21,7 @@ import type {
 import {
   createGuestsRouter,
   purgeExpiredPendingGuests,
+  purgeUnusedGuestAccounts,
 } from "./api-routes/users-guests";
 
 // `./api-routes/users-guests` instantiates a default router with `pool` from
@@ -57,6 +59,7 @@ interface GuestSessionPayload {
  */
 class InMemoryGuestDb implements DbQueryable {
   rows = new Map<string, GuestUserRow>();
+  recordsByContributor = new Set<string>();
 
   query<T extends Record<string, unknown>>(
     text: string,
@@ -65,12 +68,21 @@ class InMemoryGuestDb implements DbQueryable {
     const sql = text.replace(/\s+/g, " ").trim().toLowerCase();
     const cutoff = Date.now() - 24 * 60 * 60 * 1000;
     const isAlive = (row: GuestUserRow) =>
-      row.completed_at !== null || new Date(row.joined_at).getTime() >= cutoff;
+      row.completed_at !== null ||
+      new Date(row.joined_at).getTime() >= cutoff ||
+      this.recordsByContributor.has(row.id);
 
     if (sql.startsWith("delete from guest_users where completed_at is null")) {
+      const checksCutoff = sql.includes("joined_at <");
       const deleted: { id: string }[] = [];
       for (const [id, row] of this.rows.entries()) {
-        if (row.completed_at === null && new Date(row.joined_at).getTime() < cutoff) {
+        const expired =
+          !checksCutoff || new Date(row.joined_at).getTime() < cutoff;
+        if (
+          row.completed_at === null &&
+          expired &&
+          !this.recordsByContributor.has(id)
+        ) {
           this.rows.delete(id);
           deleted.push({ id });
         }
@@ -79,8 +91,19 @@ class InMemoryGuestDb implements DbQueryable {
     }
 
     if (sql.startsWith("insert into guest_users")) {
-      const [displayName, institution, termsAcceptedVersion, loginToken] =
-        values as [string | null, string | null, string | null, string];
+      const [
+        displayName,
+        institution,
+        termsAcceptedVersion,
+        loginToken,
+        hasModifiedInfo,
+      ] = values as [
+        string,
+        string | null,
+        string | null,
+        string,
+        boolean | undefined,
+      ];
       const now = new Date();
       const row: GuestUserRow = {
         id: randomUUID(),
@@ -92,7 +115,7 @@ class InMemoryGuestDb implements DbQueryable {
         terms_accepted_version: termsAcceptedVersion,
         login_token: loginToken,
         token_created_at: now,
-        completed_at: displayName !== null ? now : null,
+        completed_at: hasModifiedInfo ? now : null,
       };
       this.rows.set(row.id, row);
       return Promise.resolve({ rows: [{ ...row }] as unknown as T[] });
@@ -154,6 +177,20 @@ class InMemoryGuestDb implements DbQueryable {
       return Promise.resolve({ rows: [{ ...updated }] as unknown as T[] });
     }
 
+    if (
+      sql.startsWith(
+        "delete from guest_users where id = $1::uuid and completed_at is null",
+      )
+    ) {
+      const id = values[0] as string;
+      const row = this.rows.get(id);
+      if (row?.completed_at === null && !this.recordsByContributor.has(id)) {
+        this.rows.delete(id);
+        return Promise.resolve({ rows: [{ id }] as unknown as T[] });
+      }
+      return Promise.resolve({ rows: [] });
+    }
+
     if (sql.startsWith("delete from guest_users where id = $1::uuid")) {
       const id = values[0] as string;
       this.rows.delete(id);
@@ -192,9 +229,10 @@ describe("Guest Users API (/users/guests)", () => {
 
   beforeEach(() => {
     db.rows.clear();
+    db.recordsByContributor.clear();
   });
 
-  it("creates a pending guest profile with UUID, login token, and timestamps", async () => {
+  it("creates an anonymous guest profile with UUID, login token, and timestamps", async () => {
     const res = await fetch(apiUrl, {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -206,7 +244,7 @@ describe("Guest Users API (/users/guests)", () => {
     expect(data.contributor.id).toMatch(
       /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,
     );
-    expect(data.contributor.displayName).toBe("");
+    expect(data.contributor.displayName).toBe("anonymous");
     expect(data.contributor.verification).toBe("guest");
     expect(data.contributor.fictional).toBe(false);
     expect(contributor.safeParse(data.contributor).success).toBe(true);
@@ -247,7 +285,7 @@ describe("Guest Users API (/users/guests)", () => {
     expect(me.contributor.id).toBe(created.contributor.id);
   });
 
-  it("completes onboarding via PATCH /:id and requires a display name", async () => {
+  it("updates profile via PATCH /:id without requiring a display name change", async () => {
     const startRes = await fetch(apiUrl, {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -257,18 +295,25 @@ describe("Guest Users API (/users/guests)", () => {
     const id = started.contributor.id;
     const token = started.loginToken ?? "";
 
-    // Missing displayName should be rejected
-    const emptyRes = await fetch(`${apiUrl}/${id}`, {
+    // Updating institution while keeping displayName as "anonymous" succeeds
+    const keepAnonRes = await fetch(`${apiUrl}/${id}`, {
       method: "PATCH",
       headers: {
         "content-type": "application/json",
         authorization: `Bearer ${token}`,
       },
-      body: JSON.stringify({ displayName: "   " }),
+      body: JSON.stringify({
+        displayName: "   ",
+        institution: "County Historical Society",
+      }),
     });
-    expect(emptyRes.status).toBe(400);
+    expect(keepAnonRes.status).toBe(200);
+    const keptAnon = (await keepAnonRes.json()) as GuestSessionPayload;
+    expect(keptAnon.completed).toBe(true);
+    expect(keptAnon.contributor.displayName).toBe("anonymous");
+    expect(keptAnon.contributor.institution).toBe("County Historical Society");
 
-    // Wrong token should be forbidden
+    // Wrong token should still be forbidden
     const forbiddenRes = await fetch(`${apiUrl}/${id}`, {
       method: "PATCH",
       headers: {
@@ -279,7 +324,7 @@ describe("Guest Users API (/users/guests)", () => {
     });
     expect(forbiddenRes.status).toBe(403);
 
-    // Valid completion
+    // Optional custom displayName update
     const completeRes = await fetch(`${apiUrl}/${id}`, {
       method: "PATCH",
       headers: {
@@ -299,6 +344,75 @@ describe("Guest Users API (/users/guests)", () => {
     expect(completed.contributor.displayName).toBe("Kepa");
     expect(completed.contributor.institution).toBe("County Historical Society");
     expect(completed.contributor.termsAcceptedVersion).toBe("provisional-0.2");
+  });
+
+  it("immediately deletes unmodified accounts with no records on end-session and cleanup run, while preserving accounts with records or profile info", async () => {
+    const unusedRes = await fetch(apiUrl, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({}),
+    });
+    const unused = (await unusedRes.json()) as GuestSessionPayload;
+
+    const withRecordRes = await fetch(apiUrl, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({}),
+    });
+    const withRecord = (await withRecordRes.json()) as GuestSessionPayload;
+    db.recordsByContributor.add(withRecord.contributor.id);
+
+    const modifiedRes = await fetch(apiUrl, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ institution: "Boise Basque Center" }),
+    });
+    const modified = (await modifiedRes.json()) as GuestSessionPayload;
+
+    // end-session deletes unused anonymous account
+    const endUnusedRes = await fetch(
+      `${apiUrl}/${unused.contributor.id}/end-session`,
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ loginToken: unused.loginToken }),
+      },
+    );
+    expect(endUnusedRes.status).toBe(200);
+    expect((await endUnusedRes.json()) as { deleted: boolean }).toMatchObject({
+      deleted: true,
+    });
+    expect(db.rows.has(unused.contributor.id)).toBe(false);
+
+    // end-session preserves anonymous account that has records
+    const endWithRecordRes = await fetch(
+      `${apiUrl}/${withRecord.contributor.id}/end-session`,
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ loginToken: withRecord.loginToken }),
+      },
+    );
+    expect(endWithRecordRes.status).toBe(200);
+    expect(
+      (await endWithRecordRes.json()) as { deleted: boolean },
+    ).toMatchObject({ deleted: false });
+    expect(db.rows.has(withRecord.contributor.id)).toBe(true);
+
+    // Cleanup run removes another unused anonymous account immediately while keeping withRecord and modified
+    const anotherUnusedRes = await fetch(apiUrl, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({}),
+    });
+    const anotherUnused =
+      (await anotherUnusedRes.json()) as GuestSessionPayload;
+
+    const purged = await purgeUnusedGuestAccounts(db);
+    expect(purged).toEqual([anotherUnused.contributor.id]);
+    expect(db.rows.has(anotherUnused.contributor.id)).toBe(false);
+    expect(db.rows.has(withRecord.contributor.id)).toBe(true);
+    expect(db.rows.has(modified.contributor.id)).toBe(true);
   });
 
   it("returns public Contributor profile without loginToken via GET /:id", async () => {
