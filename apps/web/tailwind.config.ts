@@ -11,7 +11,9 @@ export const brandColors = {
 };
 
 export default {
-  content: ['./src/**/*.{ts,tsx}'],
+  // `/contribute` shows the content layer's screens (P9), and they use Tailwind
+  // classes too, so their files are scanned as well as the site's.
+  content: ['./src/**/*.{ts,tsx}', '../capture-web/src/**/*.{ts,tsx}'],
   darkMode: ['class'],
   theme: {
     container: {
