@@ -5,9 +5,9 @@
 | Document control | Value                                                                                                          |
 | ---------------- | -------------------------------------------------------------------------------------------------------------- |
 | Course / team    | CSE 397; BYU–Idaho Experience team                                                                             |
-| Version          | 0.3 — draft for team review                                                                                    |
+| Version          | 0.4 — draft for team review                                                                                    |
 | Prepared         | 2026-12-02; updated 2026-12-11                                                                                 |
-| Baseline         | Fork `main` at `05e6603` (10 December 2026; course version 4.0)                                                |
+| Baseline         | Fork `main` at `655e66c` (11 December 2026; course version 5.0, the code of release 2)                         |
 | Standard         | MIL-STD-498 Software Installation Plan (DI-IPSC-81428), adapted; IEEE has no installation-plan standard        |
 | Related          | [SDD §11](./SDD.md#11-deployment-and-resource-view) · [STP](./STP.md) · [SDG](./SDG.md) · [Index](./README.md) |
 
@@ -215,7 +215,7 @@ Full steps: "Deploying the preview" in
 
 - **Installed:** Worker `sagas-app-preview` (settings in
   `apps/web/wrangler.preview.jsonc`), bound to Hyperdrive `sagas-supabase`,
-  with `/dev` on and search engines told to skip it. It answers at
+  with `/dev` and `/contribute` on and search engines told to skip it. It answers at
   `https://sagas-app-preview.stanton-5e3.workers.dev` and, since the sponsor
   attached it on 7 Dec, at `https://test.sagasproject.org`. The Worker holds no
   secret; the build uses a throwaway database of its own.
@@ -224,7 +224,8 @@ Full steps: "Deploying the preview" in
   `APP_DEPLOY_ENABLED` is unset it only runs a dry run.
 - **Check:** the run's last step, "Check the site", lists the commit and the
   Cloudflare version, and checks HTTP 200 and `noindex` on both addresses,
-  `/dev`, and every read-model response against the commit's fixtures
+  `/dev`, `/contribute` (200 or 404 as `SAGAS_CONTRIBUTE` in the Wrangler
+  file says), and every read-model response against the commit's fixtures
   ("Checking a deploy" in the README; [STP TC-PLT-10](./STP.md#61-platform)).
 - **When the fixtures change:** reload the hosted database (§6) before the next
   deploy, or its data check fails ("When the hosted data changes").
@@ -237,17 +238,22 @@ Full steps: "Deploying the preview" in
 Full steps: "Deploying from upstream" in
 [`apps/web/README.md`](../apps/web/README.md).
 
-- **What goes up:** release 2 carries the same workflow files; in
+- **What goes up:** release 2 ([Civum/sagas#15](https://github.com/Civum/sagas/pull/15),
+  sent 11 Dec from `655e66c`) carries the same workflow files; in
   `Civum/sagas`, "Deploy app" publishes the Worker `sagas-app` with
-  `wrangler.public.jsonc` (`/dev` off, search engines skipped until the sponsor
-  sets `SAGAS_SEARCH_ENGINES` to `index`), and "Deploy landing" publishes
-  `sagas-landing`.
+  `wrangler.public.jsonc` (`/dev` off, `/contribute` off until the sponsor has
+  reread the contributor terms, search engines skipped until the sponsor sets
+  `SAGAS_SEARCH_ENGINES` to `index`), and "Deploy landing" publishes
+  `sagas-landing`. Until release 2 merges and the switches are on, its runs
+  there are dry runs.
 - **What `Civum/sagas` needs:** the secrets `CLOUDFLARE_API_TOKEN` (a
   production deploy key) and `NEXT_PUBLIC_MAPBOX_TOKEN` (the sponsor's own
   public token), and the variables `APP_DEPLOY_ENABLED`,
   `LANDING_DEPLOY_ENABLED` and `APP_DOMAIN_ATTACHED`. There is no database
-  secret. The sponsor added the secrets on 22 Nov and sets the variables
-  (#106, 10 Dec).
+  secret. The sponsor added the secrets on 22 Nov. He turns both deploy
+  switches on together when Ema tags him, after the fork's landing switch is
+  off, and sets `APP_DOMAIN_ATTACHED` only after the address is attached
+  (#106, 11 Dec).
 - **The first deploy** (planned for the week of 14 Dec): check that the hosted
   database holds `main`'s fixtures; turn the fork's `LANDING_DEPLOY_ENABLED`
   off for good, since only one repository may publish the landing page; turn
@@ -286,11 +292,13 @@ Each H1 hand-off note says how to deploy from upstream and how to roll back.
 | Domain                   | `sagasproject.org` (landing), `test.` (preview), `app.` (public)                                                       | P6                                    |
 | Local database           | `postgresql://sagas:sagas@127.0.0.1:5435/sagas_read`                                                                   | `apps/ui-api/docker-compose.yml`      |
 | Workflows                | `ci.yml`, `deploy-landing.yml`, `deploy-app.yml`, `db-warmer.yml`, `p4-test-worker.yml`, `upstream-contract-watch.yml` | `.github/workflows/`                  |
+| Release branches         | `release-1` (Civum/sagas#10, merged 6 Dec), `release-2` (`d371177`, Civum/sagas#15)                                    | The fork; #106                        |
 
 ## 11. Change record
 
-| Version | Date       | Change                                                                                                                                                                                                                | Approval |
-| ------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| 0.1     | 2026-12-02 | First installation plan                                                                                                                                                                                               | Pending  |
-| 0.2     | 2026-12-02 | Vocabulary: "account" replaced with the service or ownership meant (Michael's review, #88); Mapbox exception stated                                                                                                   | Pending  |
-| 0.3     | 2026-12-11 | Rebased on `05e6603` (course version 4.0): the preview is installed (§8.2), the public site's steps follow the README (§8.3), new repository settings, fixture reloads, check steps for place pages and `/contribute` | Pending  |
+| Version | Date       | Change                                                                                                                                                                                                                  | Approval              |
+| ------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
+| 0.1     | 2026-12-02 | First installation plan                                                                                                                                                                                                 | Pending               |
+| 0.2     | 2026-12-02 | Vocabulary: "account" replaced with the service or ownership meant (Michael's review, #88); Mapbox exception stated                                                                                                     | Pending               |
+| 0.3     | 2026-12-11 | Rebased on `05e6603` (course version 4.0): the preview is installed (§8.2), the public site's steps follow the README (§8.3), new repository settings, fixture reloads, check steps for place pages and `/contribute`   | Michael, #88 (11 Dec) |
+| 0.4     | 2026-12-11 | Rebased on `655e66c` (course version 5.0, the code of release 2): `/contribute`'s setting in the preview and the public site, and in the deploy check (§8.2, §8.3); release 2 sent; the order of the sponsor's switches | Pending               |

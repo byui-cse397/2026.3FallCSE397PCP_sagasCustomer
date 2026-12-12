@@ -5,9 +5,9 @@
 | Document control | Value                                                                                                               |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------- |
 | Course / team    | CSE 397; BYU–Idaho Experience team                                                                                  |
-| Version          | 0.5 — draft for team review                                                                                         |
+| Version          | 0.6 — draft for team review                                                                                         |
 | Prepared         | 2026-12-02; updated 2026-12-11                                                                                      |
-| Design baseline  | Fork `main` at `05e6603` (10 December 2026; course version 4.0), contract 2.9.0, Next.js 16                         |
+| Design baseline  | Fork `main` at `655e66c` (11 December 2026; course version 5.0, the code of release 2), contract 2.9.0, Next.js 16  |
 | Standard         | IEEE 1016-2009, Software Design Descriptions (design viewpoints; adapted, see §1.2)                                 |
 | Related          | [SRS](./Sagas-Experience-SRS-draft.md) · [STP](./STP.md) · [SIP](./SIP.md) · [SDG](./SDG.md) · [Index](./README.md) |
 
@@ -147,7 +147,8 @@ Consumed, not owned: `packages/contracts` (types, `pointsAt()`),
 `packages/fixtures` (t0–t3 states, acceptance cases, neighbourhood shapes),
 `packages/mock-apis` (the other layers' stand-ins), `packages/brand` (logo,
 palette, type), and `apps/capture-web`'s `App` and `GuestAuthProvider`, which
-`/contribute` shows (P9).
+`/contribute` shows (P9). Their screens use Tailwind, so the site's Tailwind
+configuration scans `../capture-web/src` as well as its own files (#112).
 
 ### 4.2 Inside `apps/web/src`
 
@@ -284,31 +285,32 @@ the text.
 
 ### 7.1 Routes the app serves
 
-| Route                                      | Kind                    | What it does                                                                                                  |
-| ------------------------------------------ | ----------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `/`                                        | Page, prerendered       | The map with its list (all six places) and the corner shop's article at t3                                    |
-| `/sites/[slug]`                            | Page, prerendered (six) | A place's page at t3, with its neighbourhood and "Back to map"; any other slug is a 404                       |
-| `/contribute/[[...path]]`                  | Page, per request       | The content layer's screens; their router takes the rest of the path; `SAGAS_CAPTURE_API` is read per request |
-| `/dev`                                     | Page, dynamic           | All components against t0–t3, with acceptance criteria; 404 unless `SAGAS_DEV_SANDBOX` allows it              |
-| `/terms`                                   | Page, prerendered       | The contributor terms from `docs/TERMS.md`                                                                    |
-| `/api/sites`, `/api/sites/[slug]`          | JSON, GET               | The read API for the browser: discovery entries, and a place's public narrative (§6.4)                        |
-| `/api/mock/capture/*`, `/api/mock/graph/*` | JSON                    | The shared mocks of the other two layers                                                                      |
-| `/fixture-media/*`                         | Static files            | The fixtures' photos and recordings, for the content mock's links                                             |
-| `/api/test-worker/connection`              | JSON, temporary         | The P4 test Worker's database check; removed with the test Worker's clean-up                                  |
+| Route                                      | Kind                    | What it does                                                                                                                                           |
+| ------------------------------------------ | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `/`                                        | Page, prerendered       | The map with its list (all six places) and the corner shop's article at t3                                                                             |
+| `/sites/[slug]`                            | Page, prerendered (six) | A place's page at t3, with its neighbourhood and "Back to map"; any other slug is a 404                                                                |
+| `/contribute/[[...path]]`                  | Page, per request       | The content layer's screens; their router takes the rest of the path; `SAGAS_CAPTURE_API` is read per request; 404 unless `SAGAS_CONTRIBUTE` allows it |
+| `/dev`                                     | Page, dynamic           | All components against t0–t3, with acceptance criteria; 404 unless `SAGAS_DEV_SANDBOX` allows it                                                       |
+| `/terms`                                   | Page, prerendered       | The contributor terms from `docs/TERMS.md`                                                                                                             |
+| `/api/sites`, `/api/sites/[slug]`          | JSON, GET               | The read API for the browser: discovery entries, and a place's public narrative (§6.4)                                                                 |
+| `/api/mock/capture/*`, `/api/mock/graph/*` | JSON                    | The shared mocks of the other two layers                                                                                                               |
+| `/fixture-media/*`                         | Static files            | The fixtures' photos and recordings, for the content mock's links                                                                                      |
+| `/api/test-worker/connection`              | JSON, temporary         | The P4 test Worker's database check; removed with the test Worker's clean-up                                                                           |
 
 Pins and list entries open `/sites/<slug>`; "Back to map" and the browser's
 Back return to the saved map view.
 
 ### 7.2 Settings
 
-| Setting                                                                       | Read by                            | Purpose                                                                                                                |
-| ----------------------------------------------------------------------------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`                                                                | `packages/read-model`              | Postgres to read. Local default `postgresql://sagas:sagas@127.0.0.1:5435/sagas_read`; on a Worker, Hyperdrive's string |
-| `NEXT_PUBLIC_MAPBOX_TOKEN`                                                    | Map components (browser)           | A public `pk.` token. Without it, the map area shows the list                                                          |
-| `SAGAS_CAPTURE_API`, `SAGAS_GRAPH_API`                                        | `lib/layer-apis.ts`                | The other layers' API addresses; unset means the mounted mock                                                          |
-| `SAGAS_DEV_SANDBOX`                                                           | `lib/dev-sandbox.ts`               | `/dev` on or off; off in production builds unless set to `on`                                                          |
-| `SAGAS_SEARCH_ENGINES`                                                        | `cloudflare/search-engines.ts`     | `index` lets search engines index a deployment; anything else, or unset, sends `noindex`                               |
-| `SAGAS_CONNECTION_CHECK`, `SAGAS_DIRECT_DATABASE_URL`, `SAGAS_DATABASE_ROUTE` | Test Worker route and Worker entry | P4 test only; removed with the test Worker's clean-up                                                                  |
+| Setting                                                                       | Read by                            | Purpose                                                                                                                                                                                                     |
+| ----------------------------------------------------------------------------- | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`                                                                | `packages/read-model`              | Postgres to read. Local default `postgresql://sagas:sagas@127.0.0.1:5435/sagas_read`; on a Worker, Hyperdrive's string                                                                                      |
+| `NEXT_PUBLIC_MAPBOX_TOKEN`                                                    | Map components (browser)           | A public `pk.` token. Without it, the map area shows the list                                                                                                                                               |
+| `SAGAS_CAPTURE_API`, `SAGAS_GRAPH_API`                                        | `lib/layer-apis.ts`                | The other layers' API addresses; unset means the mounted mock                                                                                                                                               |
+| `SAGAS_DEV_SANDBOX`                                                           | `lib/dev-sandbox.ts`               | `/dev` on or off; off in production builds unless set to `on`                                                                                                                                               |
+| `SAGAS_CONTRIBUTE`                                                            | `lib/contribute-setting.ts`        | `/contribute` and the footer's "Contribute" link on or off; off in production builds unless set to `on`. Prebuilt pages read it during the build, so "Deploy app" gives the build the Wrangler file's value |
+| `SAGAS_SEARCH_ENGINES`                                                        | `cloudflare/search-engines.ts`     | `index` lets search engines index a deployment; anything else, or unset, sends `noindex`                                                                                                                    |
+| `SAGAS_CONNECTION_CHECK`, `SAGAS_DIRECT_DATABASE_URL`, `SAGAS_DATABASE_ROUTE` | Test Worker route and Worker entry | P4 test only; removed with the test Worker's clean-up                                                                                                                                                       |
 
 ### 7.3 External interfaces
 
@@ -417,8 +419,8 @@ phrase.
 | P4 test Worker    | `sagas-app-test`    | `workers.dev` only                                                   | `p4-test-worker.yml`, manual (`test` / `delete`)                   | Deleted after the last run; files to remove |
 
 "Deploy app" builds against a throwaway database, publishes, then checks the
-site: HTTP 200 and `noindex` on each address, `/dev` as the settings say, and
-the deployment's 25 read-model responses against the commit's fixtures
+site: HTTP 200 and `noindex` on each address, `/dev` and `/contribute` as the
+settings say, and the deployment's 25 read-model responses against the commit's fixtures
 (`.github/deploy-app/snapshot.mjs`). Each run's summary names its commit and
 Cloudflare version, for rollback.
 
@@ -464,15 +466,15 @@ What the backlog asks for and how it is expected to fit this design. None of
 it is built at the baseline. M4, M6–M8, P6, P7 and P9, planned here in v0.4,
 are built (§4, §6.4, §7, §11).
 
-| Story | Design notes                                                                                                                                                     | Undecided                               |
-| ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
-| Da8   | A first migration in `apps/ui-api`; a `passovers` table in the experience layer's own schema; the list of what else needs saving (open as #96)                   | Migration tool                          |
-| Da10  | The 2.9.0 passover: `POST /passovers` and `POST /passovers/:id/undo`; undoing sets `undone_at`; only the reader who left a passover can undo it (rewritten, #97) | Stretch goal                            |
-| Da11  | Store contributions with times; `getSiteState(slug, asOf)` folds them with `reduceToState`                                                                       | Whether to keep the in-memory load      |
-| D2    | Explore mode from a site's page: moving on leaves a passover, going back undoes it, leaving records nothing (rewritten for 2.9.0, #97)                           | Stretch goal                            |
-| M3    | Pick each icon from the optional `site.type`, reading a missing type as `other` (K-03)                                                                           | —                                       |
-| P12   | The deploy workflows go up with release 2; the sponsor adds the secrets and turns the switches on; first deploy from `Civum/sagas` (#106)                        | When the fork's landing switch goes off |
-| P13   | Upload and read links against `sagas-media-test` from S3 settings; store only keys                                                                               | `S3_FORCE_PATH_STYLE` for R2            |
+| Story | Design notes                                                                                                                                                                     | Undecided                               |
+| ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| Da8   | A first migration in `apps/ui-api`; a `passovers` table in the experience layer's own schema; the list of what else needs saving (open as #96)                                   | Migration tool                          |
+| Da10  | The 2.9.0 passover: `POST /passovers` and `POST /passovers/:id/undo`; undoing sets `undone_at`; only the reader who left a passover can undo it (rewritten, #97)                 | Stretch goal                            |
+| Da11  | Store contributions with times; `getSiteState(slug, asOf)` folds them with `reduceToState`                                                                                       | Whether to keep the in-memory load      |
+| D2    | Explore mode from a site's page: moving on leaves a passover, going back undoes it, leaving records nothing (rewritten for 2.9.0, #97)                                           | Stretch goal                            |
+| M3    | Pick each icon from the optional `site.type`, reading a missing type as `other` (K-03)                                                                                           | —                                       |
+| P12   | The deploy workflows went up with release 2 (Civum/sagas#15, 11 Dec); after it merges, the sponsor turns the switches on, and the first deploy from `Civum/sagas` follows (#106) | When the fork's landing switch goes off |
+| P13   | Upload and read links against `sagas-media-test` from S3 settings; store only keys                                                                                               | `S3_FORCE_PATH_STYLE` for R2            |
 
 ## 14. Known design issues
 
@@ -496,7 +498,7 @@ are built (§4, §6.4, §7, §11).
 | `features/article/*`                                                                                | EXP-NAR-01 to -12, EXP-REF-01 to -07, EXP-CON-01                                   |
 | `packages/read-model` discovery, `boise.ts`                                                         | EXP-MAP-03, EXP-MAP-10, EXP-MAP-12, EXP-CON-07, EXP-CON-12, EXP-QUA-05             |
 | `app/sites/[slug]`, `features/map/BackToMap`                                                        | EXP-MAP-08, EXP-MAP-13, EXP-NAR-01                                                 |
-| `app/contribute`, `features/contribute/*`, `fixture-media.mjs`                                      | EXP-UI-07, EXP-INT-01                                                              |
+| `app/contribute`, `features/contribute/*`, `lib/contribute-setting.ts`, `fixture-media.mjs`         | EXP-UI-07, EXP-INT-01                                                              |
 | `features/site/IntegrityBadge`                                                                      | EXP-MAP-04, EXP-NAR-06                                                             |
 | `packages/read-model`, seed                                                                         | EXP-DAT-01 to -04, EXP-DAT-10, EXP-QUA-04                                          |
 | `lib/layer-apis.ts`, `lib/mocks.ts`, mock route                                                     | EXP-INT-01, EXP-CON-08                                                             |
@@ -509,10 +511,11 @@ are built (§4, §6.4, §7, §11).
 
 ## 16. Change record
 
-| Version | Date       | Change                                                                                                                                                                                                                                                                                        | Approval |
-| ------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| 0.1     | 2026-12-02 | First design description, at `c0cbc4e`                                                                                                                                                                                                                                                        | Pending  |
-| 0.2     | 2026-12-02 | After document review: D-02 (place data reaching the browser); `coordinates` field named correctly                                                                                                                                                                                            | Pending  |
-| 0.3     | 2026-12-02 | D-02 names the per-site route and record locations                                                                                                                                                                                                                                            | Pending  |
-| 0.4     | 2026-12-02 | Vocabulary: "account" replaced with the service or ownership meant (Michael's review, #88)                                                                                                                                                                                                    | Pending  |
-| 0.5     | 2026-12-11 | Rebased on `05e6603` (course version 4.0) and contract 2.9.0: place pages, neighbourhoods and public place data (§6.4), `/contribute`, the preview and the public site's deploy (§11), the map-to-place interaction; D-01 and D-02 fixed; planned designs and known issues brought up to date | Pending  |
+| Version | Date       | Change                                                                                                                                                                                                                                                                                        | Approval              |
+| ------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
+| 0.1     | 2026-12-02 | First design description, at `c0cbc4e`                                                                                                                                                                                                                                                        | Pending               |
+| 0.2     | 2026-12-02 | After document review: D-02 (place data reaching the browser); `coordinates` field named correctly                                                                                                                                                                                            | Pending               |
+| 0.3     | 2026-12-02 | D-02 names the per-site route and record locations                                                                                                                                                                                                                                            | Pending               |
+| 0.4     | 2026-12-02 | Vocabulary: "account" replaced with the service or ownership meant (Michael's review, #88)                                                                                                                                                                                                    | Pending               |
+| 0.5     | 2026-12-11 | Rebased on `05e6603` (course version 4.0) and contract 2.9.0: place pages, neighbourhoods and public place data (§6.4), `/contribute`, the preview and the public site's deploy (§11), the map-to-place interaction; D-01 and D-02 fixed; planned designs and known issues brought up to date | Michael, #88 (11 Dec) |
+| 0.6     | 2026-12-11 | Rebased on `655e66c` (course version 5.0, the code of release 2): `/contribute` behind `SAGAS_CONTRIBUTE` (§7.1, §7.2, §11); the site's Tailwind configuration scans the content layer's files (§4.1); P12's status (§13)                                                                     | Pending               |

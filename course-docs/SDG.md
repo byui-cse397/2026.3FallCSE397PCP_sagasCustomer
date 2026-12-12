@@ -5,9 +5,9 @@
 | Document control | Value                                                                                                               |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------- |
 | Course / team    | CSE 397; BYU–Idaho Experience team                                                                                  |
-| Version          | 0.4 — draft for team review                                                                                         |
+| Version          | 0.5 — draft for team review                                                                                         |
 | Prepared         | 2026-12-02; updated 2026-12-11                                                                                      |
-| Baseline         | Fork `main` at `05e6603` (10 December 2026; course version 4.0), contract 2.9.0                                     |
+| Baseline         | Fork `main` at `655e66c` (11 December 2026; course version 5.0, the code of release 2), contract 2.9.0              |
 | Standard         | No dedicated IEEE standard; organized as task-based information for developers, after ISO/IEC/IEEE 26514:2022       |
 | Related          | [SDD](./SDD.md) · [SIP](./SIP.md) · [STP](./STP.md) · [SRS](./Sagas-Experience-SRS-draft.md) · [Index](./README.md) |
 
@@ -235,11 +235,17 @@ fork to `Civum/sagas`, carrying only `apps/web`, `apps/landing`, `apps/ui-api`,
 `pnpm-lock.yaml`. A person sends it, following "Sending a release" in
 `docs/GIT.md`. This semester: release 1 on 2 December
 ([Civum/sagas#10](https://github.com/Civum/sagas/pull/10), merged by the
-sponsor on 6 December); release 2 is built from course version 4.0
-(`05e6603`) and carries P12's deploy workflows. Changes to
-`packages/contracts` or `packages/fixtures` never ride in a release; they go
-as their own pull request. Anything outside the six folders, such as
-`course-docs/`, stays in the fork.
+sponsor on 6 December); release 2 on 11 December
+([Civum/sagas#15](https://github.com/Civum/sagas/pull/15)), built from course
+version 5.0 (`655e66c`), carrying P12's deploy workflows. Files outside the
+six folders that a release carries (release 2's workflows, the two export
+lines in `apps/capture-web/src/index.ts`) are named in its description.
+Changes to `packages/contracts` or `packages/fixtures` never ride in a
+release; they go as their own pull request. Anything else outside the six
+folders, such as `course-docs/` and the P4 test Worker's workflow, stays in
+the fork. A fix to a file outside them, such as release 2's `.gitignore` and
+ESLint follow-up, goes upstream as its own small pull request after the
+release merges.
 
 ## 10. Deploying
 
@@ -249,6 +255,15 @@ app's preview (`deploy-app.yml`) deploy on every merge after CI, and each
 "Deploy app" run checks the site it published; the warmer deploys by hand from
 Actions; the public site deploys from upstream with the same workflows (P12).
 Only the pipeline publishes; Cloudflare's own Git publishing stays off.
+
+What each site serves is set in its Wrangler file, not in code:
+`wrangler.preview.jsonc` turns `/dev` and `/contribute` on, and
+`wrangler.public.jsonc` turns both off (`SAGAS_DEV_SANDBOX`,
+`SAGAS_CONTRIBUTE`). Opening `/contribute` on the public site, once the sponsor
+has reread the contributor terms, is one line in that file. A page built ahead
+of time reads these settings during the build, so a new setting that a
+prebuilt page uses must also be passed to the build in `deploy-app.yml`, as
+`SAGAS_CONTRIBUTE` is.
 
 ## 11. Secrets and AI tools
 
@@ -285,9 +300,10 @@ Only the pipeline publishes; Cloudflare's own Git publishing stays off.
 
 ## 14. Change record
 
-| Version | Date       | Change                                                                                                                                                                                                                                                                  | Approval |
-| ------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| 0.1     | 2026-12-02 | First developer guide                                                                                                                                                                                                                                                   | Pending  |
-| 0.2     | 2026-12-02 | Rule on place data sent to the browser                                                                                                                                                                                                                                  | Pending  |
-| 0.3     | 2026-12-02 | Vocabulary: "account" replaced with the service or ownership meant (Michael's review, #88); the sign-up rule covers shared project services, with the Mapbox exception                                                                                                  | Pending  |
-| 0.4     | 2026-12-11 | Rebased on `05e6603` (course version 4.0) and contract 2.9.0: public place data, passover counts and site type rules; reloading the hosted database after a sync; recording manual checks; releases and deploys as they now run; the P9 exception in `apps/capture-web` | Pending  |
+| Version | Date       | Change                                                                                                                                                                                                                                                                  | Approval              |
+| ------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
+| 0.1     | 2026-12-02 | First developer guide                                                                                                                                                                                                                                                   | Pending               |
+| 0.2     | 2026-12-02 | Rule on place data sent to the browser                                                                                                                                                                                                                                  | Pending               |
+| 0.3     | 2026-12-02 | Vocabulary: "account" replaced with the service or ownership meant (Michael's review, #88); the sign-up rule covers shared project services, with the Mapbox exception                                                                                                  | Pending               |
+| 0.4     | 2026-12-11 | Rebased on `05e6603` (course version 4.0) and contract 2.9.0: public place data, passover counts and site type rules; reloading the hosted database after a sync; recording manual checks; releases and deploys as they now run; the P9 exception in `apps/capture-web` | Michael, #88 (11 Dec) |
+| 0.5     | 2026-12-11 | Rebased on `655e66c` (course version 5.0, the code of release 2): release 2 and what it carries outside the six folders; `/contribute`'s setting                                                                                                                        | Pending               |

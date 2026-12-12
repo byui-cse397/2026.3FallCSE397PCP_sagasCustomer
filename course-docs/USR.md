@@ -5,9 +5,9 @@
 | Document control | Value                                                                                                                                    |
 | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
 | Course / team    | CSE 397; BYU–Idaho Experience team                                                                                                       |
-| Version          | 0.4 — draft for team review                                                                                                              |
+| Version          | 0.5 — draft for team review                                                                                                              |
 | Prepared         | 2026-12-02; updated 2026-12-11                                                                                                           |
-| Describes        | The landing page as live at `sagasproject.org`, and the reading site as on the preview at `test.sagasproject.org`, fork `main` `05e6603` |
+| Describes        | The landing page as live at `sagasproject.org`, and the reading site as on the preview at `test.sagasproject.org`, fork `main` `655e66c` |
 | Standard         | ISO/IEC/IEEE 26514:2022, information for users (adapted)                                                                                 |
 | Related          | [SRS](./Sagas-Experience-SRS-draft.md) · [SIP](./SIP.md) · [Index](./README.md)                                                          |
 
@@ -228,9 +228,11 @@ These are planned and not available yet:
   them between visits, linked to a guest profile kept in your browser, is
   planned too, still with no login.
 - The screens for sharing a memory or a record. A test version, from the team
-  that builds them, is on the preview at `test.sagasproject.org/contribute`;
-  nothing links to it yet, and what you add there is not kept. This guide does
-  not cover those screens yet.
+  that builds them, is on the preview only: the **Contribute** link at the
+  bottom of every page opens it. What you add there is not kept, and
+  recording or playing audio does not work there yet. The public site will not
+  show these screens until the contributor terms have been reread. This guide
+  does not cover those screens yet.
 - The public site at `app.sagasproject.org`, run from the project's main
   repository.
 
@@ -240,9 +242,10 @@ Write to <info@civum.io> with questions or thoughts, as the landing page says.
 
 ## 11. Change record
 
-| Version | Date       | Change                                                                                                                                                                                                                                                                                      | Approval |
-| ------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| 0.1     | 2026-12-02 | First user guide: landing page and the reading app at `c0cbc4e`                                                                                                                                                                                                                             | Pending  |
-| 0.2     | 2026-12-02 | After document review: the map walkthrough says what pins can and cannot do yet                                                                                                                                                                                                             | Pending  |
-| 0.3     | 2026-12-02 | Vocabulary: "account" replaced with the service or ownership meant (Michael's review, #88); explore answers last for the visit until Da8                                                                                                                                                    | Pending  |
-| 0.4     | 2026-12-11 | The preview is open: a page for every place, Back to map, neighbourhoods on the map and in the list, the phone list button, Hays Shoe Repair and Hays Bakery, translations and partial transcripts, link previews; messages brought up to date; explore mode described as in contract 2.9.0 | Pending  |
+| Version | Date       | Change                                                                                                                                                                                                                                                                                      | Approval              |
+| ------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
+| 0.1     | 2026-12-02 | First user guide: landing page and the reading app at `c0cbc4e`                                                                                                                                                                                                                             | Pending               |
+| 0.2     | 2026-12-02 | After document review: the map walkthrough says what pins can and cannot do yet                                                                                                                                                                                                             | Pending               |
+| 0.3     | 2026-12-02 | Vocabulary: "account" replaced with the service or ownership meant (Michael's review, #88); explore answers last for the visit until Da8                                                                                                                                                    | Pending               |
+| 0.4     | 2026-12-11 | The preview is open: a page for every place, Back to map, neighbourhoods on the map and in the list, the phone list button, Hays Shoe Repair and Hays Bakery, translations and partial transcripts, link previews; messages brought up to date; explore mode described as in contract 2.9.0 | Michael, #88 (11 Dec) |
+| 0.5     | 2026-12-11 | Rebased on `655e66c` (course version 5.0): the preview's "Contribute" link; `/contribute` stays off the public site for now                                                                                                                                                                 | Pending               |
