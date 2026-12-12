@@ -904,7 +904,11 @@ at all stays out permanently, which is moderation and a separate thing. Two safe
 could go with it: a suspension states a reason the contributor can see and answer, and a
 suspended record stays visible in its own collection while it's off the place's page.
 
-**Open:** what puts something into quarantine and what takes it out, whether
+The sponsor decided one part. When somebody reports a record, the public place page leaves it off
+until someone reviews the report. The record stays stored. The public page doesn't do this yet.
+
+**Open:** what a review decides and who does it, whether a record held back this way still
+counts in scoring, what puts something into quarantine and what takes it out, whether
 quarantine and a locked record (see "What happens to a supporting record that stops
 holding up?") are one state or two, how long checking can take before it becomes a quiet
 way of burying something, whether to have suspension at all, who counts as the community
