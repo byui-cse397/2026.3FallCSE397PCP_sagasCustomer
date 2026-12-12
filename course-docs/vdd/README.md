@@ -67,14 +67,14 @@ Semester dates: classes run from Monday 14 September to Wednesday 16 December
    (under Purpose) and in the table above, and start the next version's window
    at that commit.
 
-2. **Tag it** (proposed; needs a maintainer):
+2. **Tag it** (needs write access to the fork):
 
    ```bash
    git tag -a course-v5.0 655e66c -m "CSE 397 course version 5.0"
    git push origin course-v5.0
    ```
 
-   No version is tagged yet: `course-v1.0` → `3e40453`,
+   Tagged on 12 December, after the cut: `course-v1.0` → `3e40453`,
    `course-v2.0` → `a2ed920`, `course-v3.0` → `882ccaa`,
    `course-v4.0` → `05e6603`, `course-v5.0` → `655e66c`.
 
