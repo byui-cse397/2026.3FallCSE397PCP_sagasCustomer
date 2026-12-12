@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { GuestSession } from "./guestApi";
 import {
   clearGuestSessionStorage,
   createGuestClient,
@@ -10,7 +11,6 @@ import {
   GUEST_TOKEN_KEY,
   saveGuestSessionToStorage,
 } from "./guestApi";
-import type { GuestSession } from "./guestApi";
 
 interface Answer {
   status: number;
@@ -58,7 +58,7 @@ beforeEach(() => {
 const pendingSession: GuestSession = {
   contributor: {
     id: "11111111-1111-4111-8111-111111111111",
-    displayName: "",
+    displayName: "anonymous",
     joinedAt: "2026-11-27T16:00:00.000Z",
     fictional: false,
     verification: "guest",
@@ -84,10 +84,10 @@ const completedSession: GuestSession = {
 };
 
 describe("guestApi storage helpers", () => {
-  it("saves loginToken immediately and syncs guestId once completed", () => {
+  it("saves loginToken and guestId immediately", () => {
     saveGuestSessionToStorage(pendingSession);
     expect(getStoredLoginToken()).toBe("secret-token-123");
-    expect(getStoredGuestId()).toBeNull();
+    expect(getStoredGuestId()).toBe(pendingSession.contributor.id);
 
     saveGuestSessionToStorage(completedSession);
     expect(localStorage.getItem(GUEST_TOKEN_KEY)).toBe("secret-token-123");
@@ -163,6 +163,29 @@ describe("createGuestClient", () => {
       termsAcceptedVersion: CURRENT_TERMS_VERSION,
     });
     expect(updated.completed).toBe(true);
+  });
+
+  it("allows updating institution without changing displayName and sends end-session keepalive", async () => {
+    const fetchImpl = fakeFetch({ status: 200, body: completedSession });
+    const api = createGuestClient({ baseUrl: "/api", fetchImpl });
+
+    await api.completeGuestProfile(
+      pendingSession.contributor.id,
+      "secret-token-123",
+      { institution: " Boise Basque Center " },
+    );
+    expect(JSON.parse(fetchImpl.mock.calls[0]?.[1]?.body as string)).toEqual({
+      institution: "Boise Basque Center",
+    });
+
+    api.endSessionBeacon?.(pendingSession.contributor.id, "secret-token-123");
+    expect(fetchImpl.mock.calls[1]?.[0]).toBe(
+      `/api/users/guests/${pendingSession.contributor.id}/end-session`,
+    );
+    expect(fetchImpl.mock.calls[1]?.[1]).toMatchObject({
+      method: "POST",
+      keepalive: true,
+    });
   });
 
   it("deletes a guest account via DELETE /users/guests/:id", async () => {

@@ -8,25 +8,46 @@ const api = createMockClient({ delayMs: 0 });
 const everywhere = { west: -180, south: -90, east: 180, north: 90 };
 
 describe("mock client", () => {
+  it("returns a node for every dummy site when bounds are omitted", async () => {
+    const nodes = await api.getNodes();
+    expect(nodes.map((node) => node.siteId).sort()).toEqual(
+      mockSites.map((site) => site.siteId).sort(),
+    );
+  });
+
   it("returns a node for every dummy site when the whole world is in view", async () => {
     const nodes = await api.getNodes(everywhere);
-    expect(nodes.map((node) => node.siteId).sort()).toEqual(mockSites.map((site) => site.siteId).sort());
+    expect(nodes.map((node) => node.siteId).sort()).toEqual(
+      mockSites.map((site) => site.siteId).sort(),
+    );
   });
 
   it("only returns nodes inside the bounds", async () => {
     // A small box around the two Hays Street sites only.
-    const nodes = await api.getNodes({ west: -116.207, south: 43.622, east: -116.206, north: 43.6223 });
-    expect(nodes.map((node) => node.siteId).sort()).toEqual(["hays-1114", "hays-1116"]);
+    const nodes = await api.getNodes({
+      west: -116.207,
+      south: 43.622,
+      east: -116.206,
+      north: 43.6223,
+    });
+    expect(nodes.map((node) => node.siteId).sort()).toEqual([
+      "hays-1114",
+      "hays-1116",
+    ]);
   });
 
   it("returns nothing for an empty area", async () => {
-    expect(await api.getNodes({ west: 0, south: 0, east: 1, north: 1 })).toEqual([]);
+    expect(
+      await api.getNodes({ west: 0, south: 0, east: 1, north: 1 }),
+    ).toEqual([]);
   });
 
   it("counts each site's records", async () => {
     const nodes = await api.getNodes(everywhere);
     for (const site of mockSites) {
-      expect(nodes.find((node) => node.siteId === site.siteId)?.recordCount).toBe(site.records.length);
+      expect(
+        nodes.find((node) => node.siteId === site.siteId)?.recordCount,
+      ).toBe(site.records.length);
     }
   });
 
@@ -57,7 +78,10 @@ describe("mock client", () => {
   it("returns the records for a site", async () => {
     const site = await api.getSiteRecords("hays-1116");
     expect(site?.name).toBe("1116 Hays Street");
-    expect(site?.records.map((record) => record.id)).toEqual(["mock-rec-007", "mock-rec-008"]);
+    expect(site?.records.map((record) => record.id)).toEqual([
+      "mock-rec-007",
+      "mock-rec-008",
+    ]);
   });
 
   it("returns null for an unknown site", async () => {

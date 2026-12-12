@@ -7,11 +7,6 @@
 //Commented out for locationaddtion commit
 //import { Link } from "react-router";
 
-import type { SubmitEvent } from "react";
-import { useState } from "react";
-import { Link, useNavigate } from "react-router";
-
-import { useOptionalGuestAuth } from "./GuestAuthContext";
 import StoryMap from "./StoryMap";
 
 import "../features/audio/audio.css";
@@ -27,84 +22,14 @@ export default function Homepage() {
   // Commented out with the location picker below.
   // const [coordinates, setCoordinates] = useState<[number, number] | null>(null);
 
-  const navigate = useNavigate();
-  const [searchText, setSearchText] = useState("");
-  const auth = useOptionalGuestAuth();
-
-  /**
-   * Opens the search page for the text in the homepage search box.
-   *
-   * The text is trimmed and URL-encoded and sent as `?q=`, so the results page can be reloaded or bookmarked.
-   * An empty search opens `/search` with no query, which shows the prompt to type an address. Search
-   * matches the address only.
-   *
-   * @param event The form's submit event. Its default action, reloading the page, is cancelled so the app can navigate instead.
-   */
-  function handleSearch(event: SubmitEvent<HTMLFormElement>) {
-    //prevents default behavior of reloading current URL
-    event.preventDefault();
-    //removes whitespace
-    const q = searchText.trim();
-    void navigate(q ? `/search?q=${encodeURIComponent(q)}` : "/search");
-  }
-
   return (
-    <main>
-      {auth && (
-        <div className="guest-banner" aria-live="polite">
-          {auth.status === "authenticated" && auth.guest && (
-            <>
-              <span>
-                Signed in as <strong>{auth.guest.displayName}</strong>
-              </span>
-              <button type="button" onClick={auth.signOut}>
-                Sign out
-              </button>
-            </>
-          )}
-          {auth.status === "pending" && (
-            <span>
-              Guest profile incomplete —{" "}
-              <Link to="/records/new">finish setup</Link> within 24 hours.
-            </span>
-          )}
-          {auth.status === "anonymous" && (
-            <span>
-              Browsing anonymously. A guest profile is created when you{" "}
-              <Link to="/records/new">add a record</Link>.
-            </span>
-          )}
-          {auth.status === "checking" && <span>Checking guest session…</span>}
-        </div>
-      )}
-
-      <nav aria-label="Records">
-        <form onSubmit={handleSearch} role="search">
-          <label htmlFor="home-search">Search by address</label>{" "}
-          <input
-            id="home-search"
-            value={searchText}
-            onChange={(event) => setSearchText(event.currentTarget.value)}
-          />{" "}
-          <button type="submit">Search</button>
-        </form>
-      </nav>
-
-      <nav className="audio-test-nav" aria-label="Test pages">
-        <Link to="/audio-demo">AudioPageTest</Link>
-      </nav>
-      <section aria-labelledby="story-map-heading">
-        <h2 id="story-map-heading">Where the stories come from</h2>
-        <p>
-          Hover over a place to preview it, or click a pin to view its stories
-          or add a record.
-        </p>
+    <main className="mx-auto my-0 flex w-full max-w-none flex-1 flex-col">
+      <section
+        aria-labelledby="story-map-heading"
+        className="flex flex-1 flex-col"
+      >
         <StoryMap />
       </section>
-
-      <p>
-        <Link to="/translations">Records waiting for a translation</Link>
-      </p>
 
       {/*
         Location picker, commented out so the homepage shows one map.

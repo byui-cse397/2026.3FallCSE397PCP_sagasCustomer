@@ -1,21 +1,23 @@
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import express from "express";
+
 import type { Contributor } from "@sagas/contracts";
 import { contributor } from "@sagas/contracts";
+
 import { pool } from "../db";
 
 /**
  *  ---------------  *
  *    Guest Users
  *  ---------------  *
- * 
+ *
  *  Differences from contributor in model.ts:
  *  - ID is set as optional in the safe parse so the database can manage the id colunn as the a primary key
  *  - DisplayName is set as optional but this is so if a user goes away but comes back during creating the guest user account the can resume as long as it's been less then a day.
- *      Unfinished accounts are removed from the database after 24 hours of existing. 
- *  - There is the "completed" column in the database that is purely used on this backend for keeping track of pending guest accounts. 
- * 
- *  Important to note that guest accounts can lose persistence through them clearing cookies. The tokens will refresh currently with every login. With a large user base this may 
+ *      Unfinished accounts are removed from the database after 24 hours of existing.
+ *  - There is the "completed" column in the database that is purely used on this backend for keeping track of pending guest accounts.
+ *
+ *  Important to note that guest accounts can lose persistence through them clearing cookies. The tokens will refresh currently with every login. With a large user base this may
  *    need to change to a periodic update every so often.
  */
 
@@ -38,11 +40,14 @@ const guestProfileInputSchema = contributor
   .pick({
     displayName: true,
     institution: true,
-    termsAcceptedVersion: true, 
+    termsAcceptedVersion: true,
   })
   .partial();
 
-/** Unfinished guest accounts are deleted 24 hours after creation. */
+/** Default display name automatically assigned to every new guest account. */
+export const DEFAULT_GUEST_DISPLAY_NAME = "anonymous";
+
+/** Unfinished guest accounts are deleted 24 hours after creation during inline checks. */
 export const PENDING_GUEST_TTL_HOURS = 24;
 const CLEANUP_INTERVAL_MS = 15 * 60 * 1000;
 
@@ -86,7 +91,7 @@ function toIsoDate(value: Date | string): string {
 function toContributor(row: GuestUserRow): Contributor {
   return {
     id: row.id,
-    displayName: row.display_name ?? "",
+    displayName: row.display_name ?? DEFAULT_GUEST_DISPLAY_NAME,
     institution: row.institution ?? undefined,
     joinedAt: toIsoDate(row.joined_at),
     fictional: row.fictional,
@@ -140,7 +145,7 @@ function extractLoginToken(req: express.Request): string | null {
   if (headerToken) {
     return headerToken;
   }
-  
+
   const body: unknown = req.body;
   if (
     typeof body === "object" &&
@@ -153,7 +158,7 @@ function extractLoginToken(req: express.Request): string | null {
       return bodyToken;
     }
   }
-  
+
   return null;
 }
 
@@ -167,36 +172,58 @@ function normalizeOptionalText(value: string | undefined): string | null {
   const trimmed = value.trim();
   return trimmed.length > 0 ? trimmed : null;
 }
-  
+
 /**
-* Deletes unfinished guest profiles (`completed_at is null`) created more than
-* 24 hours ago. Safe to call repeatedly.
-*/
+ * Deletes unmodified guest accounts (`completed_at is null`) with no records
+ * that were created more than 24 hours ago. Safe to call inline on requests.
+ */
 export async function purgeExpiredPendingGuests(
   db: DbQueryable = pool,
-  ): Promise<string[]> {
+): Promise<string[]> {
   const { rows } = await db.query<{ id: string }>(
     `delete from guest_users
       where completed_at is null
         and joined_at < now() - interval '24 hours'
+        and not exists (
+          select 1 from records r where r.contributor_id = guest_users.id::text
+        )
      returning id`,
   );
   return rows.map((row) => row.id);
 }
-  
+
 /**
- * Starts the periodic background cleanup job for expired unfinished guest accounts.
+ * Deletes all unmodified guest accounts (`completed_at is null`) that do not
+ * have any records, immediately on cleanup run.
+ */
+export async function purgeUnusedGuestAccounts(
+  db: DbQueryable = pool,
+): Promise<string[]> {
+  const { rows } = await db.query<{ id: string }>(
+    `delete from guest_users
+      where completed_at is null
+        and not exists (
+          select 1 from records r where r.contributor_id = guest_users.id::text
+        )
+     returning id`,
+  );
+  return rows.map((row) => row.id);
+}
+
+/**
+ * Starts the periodic background cleanup job for unmodified guest accounts
+ * without records.
  */
 export function startGuestCleanupJob(
   db: DbQueryable = pool,
   intervalMs: number = CLEANUP_INTERVAL_MS,
-  ): ReturnType<typeof setInterval> {
+): ReturnType<typeof setInterval> {
   const runCleanup = () => {
-    void purgeExpiredPendingGuests(db).catch((err: unknown) => {
-      console.error("Failed to purge expired pending guest accounts:", err);
+    void purgeUnusedGuestAccounts(db).catch((err: unknown) => {
+      console.error("Failed to purge unused guest accounts:", err);
     });
   };
-  
+
   runCleanup();
   const timer = setInterval(runCleanup, intervalMs);
   timer.unref();
@@ -244,7 +271,7 @@ export function createGuestsRouter(db: DbQueryable = pool): express.Router {
               terms_accepted_version, login_token, token_created_at, completed_at
          from guest_users
         where id = $1::uuid
-          and (completed_at is not null or joined_at >= now() - interval '24 hours')`,
+          and (completed_at is not null or joined_at >= now() - interval '24 hours' or exists (select 1 from records r where r.contributor_id = guest_users.id::text))`,
       [id],
     );
 
@@ -254,7 +281,10 @@ export function createGuestsRouter(db: DbQueryable = pool): express.Router {
       return;
     }
 
-    if (!existing.login_token || !tokensMatch(existing.login_token, loginToken)) {
+    if (
+      !existing.login_token ||
+      !tokensMatch(existing.login_token, loginToken)
+    ) {
       res
         .status(403)
         .json({ error: "Invalid login token for this guest profile." });
@@ -263,15 +293,10 @@ export function createGuestsRouter(db: DbQueryable = pool): express.Router {
 
     const nextDisplayName =
       parsed.data.displayName !== undefined
-        ? normalizeOptionalText(parsed.data.displayName)
-        : existing.display_name;
-
-    if (!nextDisplayName) {
-      res.status(400).json({
-        error: "A display name is required to complete your guest profile.",
-      });
-      return;
-    }
+        ? (normalizeOptionalText(parsed.data.displayName) ??
+          existing.display_name ??
+          DEFAULT_GUEST_DISPLAY_NAME)
+        : (existing.display_name ?? DEFAULT_GUEST_DISPLAY_NAME);
 
     const nextInstitution =
       parsed.data.institution !== undefined
@@ -307,7 +332,7 @@ export function createGuestsRouter(db: DbQueryable = pool): express.Router {
   ////////////////////////////
   //  HTTP GET Requests     //
   ////////////////////////////
-  
+
   router.get("/health", (_req, res) => {
     res.json({ ok: true });
   });
@@ -329,7 +354,7 @@ export function createGuestsRouter(db: DbQueryable = pool): express.Router {
               terms_accepted_version, token_created_at, completed_at
          from guest_users
         where login_token = $1
-          and (completed_at is not null or joined_at >= now() - interval '24 hours')`,
+          and (completed_at is not null or joined_at >= now() - interval '24 hours' or exists (select 1 from records r where r.contributor_id = guest_users.id::text))`,
       [loginToken],
     );
 
@@ -359,7 +384,7 @@ export function createGuestsRouter(db: DbQueryable = pool): express.Router {
               terms_accepted_version, token_created_at, completed_at
          from guest_users
         where id = $1::uuid
-          and (completed_at is not null or joined_at >= now() - interval '24 hours')`,
+          and (completed_at is not null or joined_at >= now() - interval '24 hours' or exists (select 1 from records r where r.contributor_id = guest_users.id::text))`,
       [id],
     );
 
@@ -394,7 +419,7 @@ export function createGuestsRouter(db: DbQueryable = pool): express.Router {
               terms_accepted_version, token_created_at, completed_at
          from guest_users
         where login_token = $1
-          and (completed_at is not null or joined_at >= now() - interval '24 hours')`,
+          and (completed_at is not null or joined_at >= now() - interval '24 hours' or exists (select 1 from records r where r.contributor_id = guest_users.id::text))`,
       [loginToken],
     );
 
@@ -421,11 +446,19 @@ export function createGuestsRouter(db: DbQueryable = pool): express.Router {
       return;
     }
 
-    const displayName = normalizeOptionalText(parsed.data.displayName);
+    const normalizedDisplayName = normalizeOptionalText(
+      parsed.data.displayName,
+    );
     const institution = normalizeOptionalText(parsed.data.institution);
     const termsAcceptedVersion = normalizeOptionalText(
       parsed.data.termsAcceptedVersion,
     );
+    const hasModifiedInfo =
+      (normalizedDisplayName !== null &&
+        normalizedDisplayName !== DEFAULT_GUEST_DISPLAY_NAME) ||
+      institution !== null ||
+      termsAcceptedVersion !== null;
+    const displayName = normalizedDisplayName ?? DEFAULT_GUEST_DISPLAY_NAME;
     const loginToken = generateLoginToken();
 
     const { rows } = await db.query<GuestUserRow>(
@@ -433,10 +466,16 @@ export function createGuestsRouter(db: DbQueryable = pool): express.Router {
          (display_name, institution, fictional, verification, terms_accepted_version,
           login_token, completed_at)
        values
-         ($1, $2, false, 'guest', $3, $4, case when $1::text is not null then now() else null end)
+         ($1, $2, false, 'guest', $3, $4, case when $5::boolean then now() else null end)
        returning id, display_name, institution, joined_at, fictional, verification,
                  terms_accepted_version, login_token, token_created_at, completed_at`,
-      [displayName, institution, termsAcceptedVersion, loginToken],
+      [
+        displayName,
+        institution,
+        termsAcceptedVersion,
+        loginToken,
+        hasModifiedInfo,
+      ],
     );
 
     const created = rows[0];
@@ -470,7 +509,7 @@ export function createGuestsRouter(db: DbQueryable = pool): express.Router {
       `select id, login_token
          from guest_users
         where id = $1::uuid
-          and (completed_at is not null or joined_at >= now() - interval '24 hours')`,
+          and (completed_at is not null or joined_at >= now() - interval '24 hours' or exists (select 1 from records r where r.contributor_id = guest_users.id::text))`,
       [id],
     );
 
@@ -480,7 +519,10 @@ export function createGuestsRouter(db: DbQueryable = pool): express.Router {
       return;
     }
 
-    if (!existing.login_token || !tokensMatch(existing.login_token, loginToken)) {
+    if (
+      !existing.login_token ||
+      !tokensMatch(existing.login_token, loginToken)
+    ) {
       res
         .status(403)
         .json({ error: "Invalid login token for this guest profile." });
@@ -507,6 +549,60 @@ export function createGuestsRouter(db: DbQueryable = pool): express.Router {
     res.status(200).json(toGuestSession(rotated, true));
   });
 
+  /**
+   * Ends an anonymous session: immediately deletes the guest account only if
+   * it has not been modified (`completed_at is null`) and has no records.
+   */
+  router.post("/:id/end-session", async (req, res) => {
+    const { id } = req.params;
+    if (typeof id !== "string" || !UUID_PATTERN.test(id)) {
+      res.status(404).json({ error: "Guest user not found." });
+      return;
+    }
+
+    const loginToken = extractLoginToken(req);
+    if (!loginToken) {
+      res.status(401).json({ error: "Login token is required." });
+      return;
+    }
+
+    const existingResult = await db.query<GuestUserRow>(
+      `select id, login_token
+         from guest_users
+        where id = $1::uuid`,
+      [id],
+    );
+
+    const existing = existingResult.rows[0];
+    if (!existing) {
+      res.status(404).json({ error: "Guest user not found." });
+      return;
+    }
+
+    if (
+      !existing.login_token ||
+      !tokensMatch(existing.login_token, loginToken)
+    ) {
+      res
+        .status(403)
+        .json({ error: "Invalid login token for this guest profile." });
+      return;
+    }
+
+    const { rows } = await db.query<{ id: string }>(
+      `delete from guest_users
+        where id = $1::uuid
+          and completed_at is null
+          and not exists (
+            select 1 from records r where r.contributor_id = guest_users.id::text
+          )
+       returning id`,
+      [id],
+    );
+
+    res.status(200).json({ ok: true, deleted: rows.length > 0 });
+  });
+
   ////////////////////////////////////
   //  HTTP PUT / PATCH Requests     //
   ////////////////////////////////////
@@ -517,7 +613,7 @@ export function createGuestsRouter(db: DbQueryable = pool): express.Router {
   ////////////////////////////
   //  HTTP DELETE Requests  //
   ////////////////////////////
-  
+
   /**
    * Deletes a guest profile. Requires the matching `loginToken`.
    */
@@ -547,7 +643,10 @@ export function createGuestsRouter(db: DbQueryable = pool): express.Router {
       return;
     }
 
-    if (!existing.login_token || !tokensMatch(existing.login_token, loginToken)) {
+    if (
+      !existing.login_token ||
+      !tokensMatch(existing.login_token, loginToken)
+    ) {
       res
         .status(403)
         .json({ error: "Invalid login token for this guest profile." });

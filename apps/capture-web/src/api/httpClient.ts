@@ -33,6 +33,7 @@ export function createHttpClient({
     path: string,
   ): Promise<{ status: number; body: T | null }> {
     const response = await fetchImpl(`${baseUrl}${path}`, {
+      cache: "no-store",
       headers: { accept: "application/json" },
     });
     if (response.status === 404) return { status: 404, body: null };
@@ -46,15 +47,15 @@ export function createHttpClient({
 
   return {
     async getNodes(bounds) {
-      const query = new URLSearchParams({
-        west: String(bounds.west),
-        south: String(bounds.south),
-        east: String(bounds.east),
-        north: String(bounds.north),
-      });
-      const { body } = await getJson<MapNode[]>(
-        `/map/nodes?${query.toString()}`,
-      );
+      const path = bounds
+        ? `/map/nodes?${new URLSearchParams({
+            west: String(bounds.west),
+            south: String(bounds.south),
+            east: String(bounds.east),
+            north: String(bounds.north),
+          }).toString()}`
+        : "/map/nodes";
+      const { body } = await getJson<MapNode[]>(path);
       return body ?? [];
     },
 

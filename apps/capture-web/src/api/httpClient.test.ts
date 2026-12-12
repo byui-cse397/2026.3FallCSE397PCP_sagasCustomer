@@ -48,6 +48,16 @@ describe("http client", () => {
     });
   });
 
+  it("requests all nodes without bbox params and disables HTTP caching when bounds are omitted", async () => {
+    const fetchImpl = fakeFetch(200, []);
+    const api = createHttpClient({ fetchImpl });
+
+    await api.getNodes();
+
+    expect(calledUrl(fetchImpl)).toBe("/api/map/nodes");
+    expect(fetchImpl.mock.calls[0]?.[1]?.cache).toBe("no-store");
+  });
+
   it("returns the nodes the server sends", async () => {
     const nodes = [
       { siteId: "a", name: "A", coordinates: [-116.2, 43.6], recordCount: 1 },

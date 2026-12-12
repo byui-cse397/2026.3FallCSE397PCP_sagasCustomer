@@ -1,64 +1,22 @@
 import express from "express";
+
+import type { BoundingBox, ParsedBounds } from "./mapBounds";
 import { pool } from "../db";
+import { overlaps, whereaboutsOf } from "../whereabouts";
+import { parseBounds } from "./mapBounds";
+
+export type { BoundingBox, ParsedBounds };
+export { parseBounds };
 
 const mapRouter = express.Router();
 
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const UUID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX_PREVIEW_IMAGES = 2;
-
-export interface BoundingBox {
-  west: number;
-  south: number;
-  east: number;
-  north: number;
-}
-
-export type ParsedBounds =
-  | { kind: "none" }
-  | { kind: "bbox"; bounds: BoundingBox }
-  | { kind: "invalid"; error: string };
-
-/**
- * Parses and validates optional Mapbox bounding-box query parameters
- * (`west`, `south`, `east`, `north`).
- */
-export function parseBounds(query: Record<string, unknown>): ParsedBounds {
-  const keys = ["west", "south", "east", "north"] as const;
-  const raw = keys.map((k) => query[k]);
-  const provided = raw.filter((v) => v !== undefined);
-
-  if (provided.length === 0) {
-    return { kind: "none" };
-  }
-  if (provided.length !== keys.length) {
-    return {
-      kind: "invalid",
-      error: "west, south, east, and north must all be provided together.",
-    };
-  }
-
-  const nums = raw.map((v) => (typeof v === "string" && v.trim() !== "" ? Number(v) : Number.NaN));
-  if (nums.some((n) => !Number.isFinite(n))) {
-    return { kind: "invalid", error: "Bounding box coordinates must be valid numbers." };
-  }
-
-  const [west, south, east, north] = nums as [number, number, number, number];
-  if (west < -180 || west > 180 || east < -180 || east > 180) {
-    return { kind: "invalid", error: "Longitude bounds must be between -180 and 180." };
-  }
-  if (south < -90 || south > 90 || north < -90 || north > 90) {
-    return { kind: "invalid", error: "Latitude bounds must be between -90 and 90." };
-  }
-  if (west > east || south > north) {
-    return { kind: "invalid", error: "Bounding box requires west <= east and south <= north." };
-  }
-
-  return { kind: "bbox", bounds: { west, south, east, north } };
-}
 
 /**
  * All API routes for this file are prefixed with "/map".
- *   The API calls that associate with map systems should be defined here. 
+ *   The API calls that associate with map systems should be defined here.
  *   This one will be complex as it handles many layers of relationships and data.
  *   Keep this file clean and organized for ease of finding endpoints and maintaining the codebase.
  */
@@ -72,9 +30,12 @@ mapRouter.get("/health", (_req, res) => {
 });
 
 /**
- * Returns map nodes combining site locations (from `sites` via PostGIS) with
- * attached non-draft record counts (from `records`).
- * Optional bounding-box filter: `?west=&south=&east=&north=`.
+ * Returns map nodes: each place's neighbourhood and that neighbourhood's
+ * bounds, with its type and its count of non-draft records. Never its true
+ * point, which only scoring reads (sponsor, 4 December).
+ * Optional bounding-box filter: `?west=&south=&east=&north=`. It matches a
+ * place's neighbourhood bounds rather than its true point, so narrowing the box
+ * can't find where a place is.
  */
 mapRouter.get("/nodes", async (req, res) => {
   const parsedBounds = parseBounds(req.query);
@@ -83,43 +44,34 @@ mapRouter.get("/nodes", async (req, res) => {
     return;
   }
 
-  const selectColumns = `select s.id as "siteId",
+  const { rows } = await pool.query<Record<string, unknown>>(
+    `select s.id as "siteId",
             s.name,
+            s.type,
+            s.neighbourhood,
+            s.bounds,
             ST_X(s.location::geometry) as lng,
             ST_Y(s.location::geometry) as lat,
             count(r.id)::int as "recordCount"
        from sites s
        left join records r
          on (r.site_id = s.id::text or r.site_id = s.slug)
-        and r.submission <> 'draft'`;
+        and r.submission <> 'draft'
+      group by s.id, s.name, s.type, s.neighbourhood, s.bounds, s.location
+      order by s.name asc`,
+  );
 
-  const { rows } =
-    parsedBounds.kind === "bbox"
-      ? await pool.query<Record<string, unknown>>(
-          `${selectColumns}
-            where s.location && ST_MakeEnvelope($1, $2, $3, $4, 4326)::geography
-            group by s.id, s.name, s.location
-            order by s.name asc`,
-          [
-            parsedBounds.bounds.west,
-            parsedBounds.bounds.south,
-            parsedBounds.bounds.east,
-            parsedBounds.bounds.north,
-          ],
-        )
-      : await pool.query<Record<string, unknown>>(
-          `${selectColumns}
-            group by s.id, s.name, s.location
-            order by s.name asc`,
-        );
-
+  const box = parsedBounds.kind === "bbox" ? parsedBounds.bounds : undefined;
   res.status(200).json(
-    rows.map((row) => ({
-      siteId: String(row.siteId),
-      name: String(row.name),
-      coordinates: [Number(row.lng), Number(row.lat)] as [number, number],
-      recordCount: Number(row.recordCount),
-    })),
+    rows
+      .map((row) => ({
+        siteId: String(row.siteId),
+        name: String(row.name),
+        type: typeof row.type === "string" ? row.type : "other",
+        ...whereaboutsOf(row),
+        recordCount: Number(row.recordCount),
+      }))
+      .filter((node) => !box || overlaps(node.bounds, box)),
   );
 });
 
@@ -139,7 +91,9 @@ mapRouter.get("/nodes/:siteId/preview", async (req, res) => {
     ? `select id, slug, name from sites where id = $1::uuid`
     : `select id, slug, name from sites where slug = $1`;
 
-  const siteResult = await pool.query<Record<string, unknown>>(siteQuery, [siteId]);
+  const siteResult = await pool.query<Record<string, unknown>>(siteQuery, [
+    siteId,
+  ]);
   const foundSite = siteResult.rows[0];
   if (!foundSite) {
     res.status(404).json({ error: "Site not found." });
@@ -170,7 +124,8 @@ mapRouter.get("/nodes/:siteId/preview", async (req, res) => {
     url: String(row.storage_key),
     alt:
       (typeof row.note === "string" && row.note.trim()) ||
-      (typeof row.original_filename === "string" && row.original_filename.trim()) ||
+      (typeof row.original_filename === "string" &&
+        row.original_filename.trim()) ||
       `Photo from ${String(foundSite.name)}`,
   }));
 
@@ -185,24 +140,17 @@ mapRouter.get("/nodes/:siteId/preview", async (req, res) => {
 //  HTTP POST Requests    //
 ////////////////////////////
 
-
-
 ////////////////////////////
 //  HTTP PUT Requests     //
 ////////////////////////////
-
-
 
 ////////////////////////////
 //  HTTP PATCH Requests   //
 ////////////////////////////
 
-
-
 ////////////////////////////
 //  HTTP DELETE Requests  //
 ////////////////////////////
-
 
 /**
  * DO NOT REMOVE THIS EXPORT. It links this page to index.ts for API routing. Removing this will disconnect this file.

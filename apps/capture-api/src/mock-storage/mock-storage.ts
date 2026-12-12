@@ -1,9 +1,16 @@
-import { mkdir, writeFile, rm } from 'node:fs/promises';
-import { dirname, resolve, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import type { IMockStorage, MediaType, StoreFileOptions, StoredFileEntry } from './types';
+import { mkdir, rm, writeFile } from "node:fs/promises";
+// Part of Browser Audio Record #9. (`sep`, used by resolveStoragePath)
+import { dirname, join, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const defaultBaseDir = fileURLToPath(new URL('./data', import.meta.url));
+import type {
+  IMockStorage,
+  MediaType,
+  StoredFileEntry,
+  StoreFileOptions,
+} from "./types";
+
+const defaultBaseDir = fileURLToPath(new URL("./data", import.meta.url));
 
 /**
  * MockStorage implementation for storing files in local media folders
@@ -40,7 +47,7 @@ export class MockStorage implements IMockStorage {
   async storeFile(
     file: Buffer | Uint8Array | string,
     filepath: string,
-    options?: StoreFileOptions
+    options?: StoreFileOptions,
   ): Promise<string> {
     const resolvedPath = resolve(filepath);
     await mkdir(dirname(resolvedPath), { recursive: true });
@@ -48,8 +55,8 @@ export class MockStorage implements IMockStorage {
 
     const key = this.generateKey();
     const byteSize =
-      typeof file === 'string'
-        ? Buffer.byteLength(file, 'utf8')
+      typeof file === "string"
+        ? Buffer.byteLength(file, "utf8")
         : file.byteLength;
 
     this.entries.set(key, {
@@ -87,11 +94,33 @@ export class MockStorage implements IMockStorage {
   async storeMedia(
     mediaType: MediaType,
     filename: string,
-    file: Buffer | Uint8Array | string
+    file: Buffer | Uint8Array | string,
   ): Promise<{ key: string; filepath: string }> {
     const targetPath = join(this.getMediaDirectory(mediaType), filename);
     const key = await this.storeFile(file, targetPath, { mediaType });
     return { key, filepath: targetPath };
+  }
+
+  // Part of Browser Audio Record #9.
+  /**
+  * Turns a path-style storage key (for example
+   * `records/<recordId>/<mediaId>/original.mp3`) into a path under `baseDir`.
+   *
+   * Unlike the numeric keys above, a path-style key does not depend on the
+   * in-memory map, so a file stays reachable after the server restarts. A key
+   * that would leave `baseDir` (`..`, absolute paths) is refused.
+   *
+
+   * @param storageKey - The key saved in the database, relative to the storage folder, such as `records/<recordId>/<mediaId>/original.mp3`.
+   * @returns The full path to that file inside `baseDir`.
+   * @throws When the key does not resolve to a location inside `baseDir`.
+   */
+  resolveStoragePath(storageKey: string): string {
+    const resolved = resolve(this.baseDir, storageKey);
+    if (!resolved.startsWith(this.baseDir + sep)) {
+      throw new Error("Storage key must stay inside the storage folder.");
+    }
+    return resolved;
   }
 
   /**

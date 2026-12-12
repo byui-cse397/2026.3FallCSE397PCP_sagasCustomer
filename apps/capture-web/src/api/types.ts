@@ -25,7 +25,16 @@ export interface Bounds {
 export interface MapNode {
   siteId: Site["id"];
   name: Site["name"];
-  coordinates: Coordinates;
+  /**
+   * The place's exact point. This API still sends it, but the sponsor decided on
+   * 4 December that a public route gives only a place's neighbourhood or its
+   * bounds. The map never pins from it: read the pin with `pinOf`.
+   */
+  coordinates?: Coordinates;
+  /** The neighbourhood the place is in, or null outside the city's neighbourhoods. */
+  neighbourhood?: string | null;
+  /** That neighbourhood's bounds, as [west, south, east, north]. */
+  bounds?: [number, number, number, number];
   /** How many records are attached to this place. */
   recordCount: number;
 }
@@ -50,6 +59,18 @@ export interface NodePreview {
   images: DisplayImage[];
 }
 
+// Part of Browser Audio Record #9.
+/**
+ * One audio file of a record. The page builds the playback link from `id`
+ * (see `audioApi.audioFileUrl`), so no link is stored or sent.
+ */
+export interface AudioSummary {
+  id: MediaRef["id"];
+  contentType: MediaRef["contentType"];
+  durationSeconds?: MediaRef["durationSeconds"];
+  originalFilename?: MediaRef["originalFilename"];
+}
+
 /** One record as the site page shows it. */
 export interface SiteRecordSummary {
   id: SourceRecord["id"];
@@ -59,6 +80,9 @@ export interface SiteRecordSummary {
   capturedAt?: SourceRecord["capturedAt"];
   createdAt: SourceRecord["createdAt"];
   images: DisplayImage[];
+  // Part of Browser Audio Record #9.
+  /** Audio recordings of this record. Absent from servers that do not send it. */
+  audio?: AudioSummary[];
 }
 
 /** Everything the site page needs. */
@@ -76,8 +100,8 @@ export interface SiteRecords {
  * both implement it, so switching between them changes nothing in the UI.
  */
 export interface MapApi {
-  /** Nodes inside the given bounds. */
-  getNodes(bounds: Bounds): Promise<MapNode[]>;
+  /** Nodes inside the given bounds, or all nodes when bounds are omitted. */
+  getNodes(bounds?: Bounds): Promise<MapNode[]>;
   /** The hover preview for one node. */
   getPreview(siteId: string): Promise<NodePreview>;
   /** The records for one place, or `null` when the place does not exist. */

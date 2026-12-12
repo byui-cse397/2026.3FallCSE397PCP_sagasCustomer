@@ -1,13 +1,21 @@
 import type { SubmitEvent } from "react";
-import { useEffect, useRef, useState } from "react";
+// Part of Browser Audio Record #9. (useRef was only used by the guest profile step, now in GuestProfileStep.tsx)
+import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 
-import type { LanguageCode, RecordChoices, Site } from "@sagas/contracts";
+// Part of Browser Audio Record #9. (RecordChoices moved to RecordChoicesFields.tsx)
+import type { LanguageCode, Site } from "@sagas/contracts";
 
 import { CURRENT_TERMS_VERSION } from "../api/guestApi";
 import { recordApi } from "../api/recordApi";
 import { siteApi } from "../api/siteApi";
 import { useGuestAuth } from "./GuestAuthContext";
+import RecordChoicesFields, {
+  DEFAULT_SHARING,
+  toRecordChoices,
+} from "./RecordChoicesFields";
+
+import "./records.css";
 
 /**
  * Written record submission page (`/records/new?siteId=<id>`).
@@ -22,23 +30,7 @@ export default function CreateRecordPage() {
   const [searchParams] = useSearchParams();
   const siteId = searchParams.get("siteId")?.trim() ?? "";
 
-  const {
-    status,
-    guest,
-    error: authError,
-    startOnboarding,
-    completeOnboarding,
-    abandonPendingAccount,
-  } = useGuestAuth();
-
-  // Onboarding state
-  const startingRef = useRef(false);
-  const [initError, setInitError] = useState("");
-  const [displayName, setDisplayName] = useState("");
-  const [institution, setInstitution] = useState("");
-  const [acceptedTerms, setAcceptedTerms] = useState(false);
-  const [onboardingSaving, setOnboardingSaving] = useState(false);
-  const [onboardingError, setOnboardingError] = useState("");
+  const { status, guest, profileCompleted, error: authError } = useGuestAuth();
 
   // Selected site details (loaded from ?siteId= parameter)
   const [site, setSite] = useState<Site | null>(null);
@@ -50,32 +42,36 @@ export default function CreateRecordPage() {
   const [note, setNote] = useState("");
   const [language, setLanguage] = useState<LanguageCode>("en");
   const [capturedAt, setCapturedAt] = useState("");
-  const [studentAccess, setStudentAccess] = useState(true);
-  const [publicVisibility, setPublicVisibility] =
-    useState<RecordChoices["public"]>("yes");
-  const [locationChoice, setLocationChoice] =
-    useState<RecordChoices["location"]>("remove");
-  const [mentionsPeople, setMentionsPeople] =
-    useState<RecordChoices["mentionsPeople"]>("not_sure");
+  // Part of Browser Audio Record #9. (replaces the four separate sharing-choice states)
+  const [sharing, setSharing] = useState(DEFAULT_SHARING);
+  // Part of Browser Audio Record #9.
+  // What the contributor picked once the place is loaded: nothing yet, or the
+  // written form. Recording audio leaves this page for /records/new/audio.
+  //
+  // `?type=` carries a choice already made elsewhere (on the map, right after
+  // a pin becomes a place) through the guest profile step, so nobody is asked
+  // twice: `write` opens the form, `audio` goes on to the recording page.
+  const requestedType = searchParams.get("type");
+  const [mode, setMode] = useState<"choose" | "write">(
+    requestedType === "write" ? "write" : "choose",
+  );
   const [submitting, setSubmitting] = useState(false);
   const [recordError, setRecordError] = useState("");
   const [submittedRecordId, setSubmittedRecordId] = useState<string | null>(
     null,
   );
 
+  // Part of Browser Audio Record #9.
+  // Someone who chose "Record audio" before they had a profile carries on to
+  // the recording page as soon as the profile is complete.
   useEffect(() => {
-    if (status !== "anonymous" || startingRef.current) return;
-    startingRef.current = true;
-    setInitError("");
-    startOnboarding().catch((err: unknown) => {
-      startingRef.current = false;
-      setInitError(
-        err instanceof Error
-          ? err.message
-          : "Could not start guest account creation.",
-      );
+    if (status !== "authenticated" || requestedType !== "audio" || !siteId) {
+      return;
+    }
+    void navigate(`/records/new/audio?siteId=${encodeURIComponent(siteId)}`, {
+      replace: true,
     });
-  }, [status, startOnboarding]);
+  }, [status, requestedType, siteId, navigate]);
 
   useEffect(() => {
     if (!siteId) {
@@ -106,58 +102,6 @@ export default function CreateRecordPage() {
     };
   }, [siteId]);
 
-  async function handleRetryStart() {
-    startingRef.current = true;
-    setInitError("");
-    try {
-      await startOnboarding();
-    } catch (err) {
-      startingRef.current = false;
-      setInitError(
-        err instanceof Error
-          ? err.message
-          : "Could not start guest account creation.",
-      );
-    }
-  }
-
-  async function handleOnboardingSubmit(event: SubmitEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!displayName.trim()) {
-      setOnboardingError("Please enter a display name.");
-      return;
-    }
-    if (!acceptedTerms) {
-      setOnboardingError(
-        `Please accept the provisional terms (${CURRENT_TERMS_VERSION}) before continuing.`,
-      );
-      return;
-    }
-
-    setOnboardingSaving(true);
-    setOnboardingError("");
-    try {
-      await completeOnboarding({
-        displayName: displayName.trim(),
-        ...(institution.trim() ? { institution: institution.trim() } : {}),
-        termsAcceptedVersion: CURRENT_TERMS_VERSION,
-      });
-    } catch (err) {
-      setOnboardingError(
-        err instanceof Error
-          ? err.message
-          : "Could not finish creating your guest profile.",
-      );
-    } finally {
-      setOnboardingSaving(false);
-    }
-  }
-
-  async function handleCancelOnboarding() {
-    await abandonPendingAccount();
-    void navigate("/");
-  }
-
   async function handleRecordSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!guest || !siteId) return;
@@ -176,13 +120,8 @@ export default function CreateRecordPage() {
         note,
         language,
         capturedAt,
-        choices: {
-          rightToShare: true,
-          studentAccess,
-          public: publicVisibility,
-          location: locationChoice,
-          mentionsPeople,
-        },
+        // Part of Browser Audio Record #9.
+        choices: toRecordChoices(sharing),
         termsVersion: guest.termsAcceptedVersion ?? CURRENT_TERMS_VERSION,
       });
       setSubmittedRecordId(created.id);
@@ -200,107 +139,38 @@ export default function CreateRecordPage() {
 
   return (
     <main>
-      <h1>Contribute a written record</h1>
+      <h1>
+        {mode === "write" ? "Contribute a written record" : "Add a record"}
+      </h1>
 
       {status === "checking" && (
-        <p role="status">Checking your browser session…</p>
+        <p role="status">Starting your guest session…</p>
       )}
 
-      {status === "anonymous" && !initError && (
-        <p role="status">Starting a new guest profile…</p>
-      )}
-
-      {status === "anonymous" && initError && (
-        <section className="guest-onboarding" aria-label="Account error">
-          <p role="alert">Could not start guest profile: {initError}</p>
-          <button type="button" onClick={() => void handleRetryStart()}>
-            Try again
-          </button>
-        </section>
-      )}
-
-      {authError && status !== "authenticated" && (
-        <p role="alert">{authError}</p>
-      )}
-
-      {status === "pending" && guest && (
-        <section
-          className="guest-onboarding"
-          aria-labelledby="guest-onboarding-heading"
-        >
-          <h2 id="guest-onboarding-heading">Finish your guest profile</h2>
-          <p>
-            Before adding a record, tell us what name to attribute your
-            contributions under. Your browser keeps your login token so you stay
-            signed in automatically. Unfinished guest profiles are removed after
-            24 hours.
-          </p>
-          <p className="guest-onboarding__meta">
-            Profile ID: <code>{guest.id}</code>
-          </p>
-
-          <form onSubmit={handleOnboardingSubmit}>
-            <p>
-              <label htmlFor="guest-display-name">Display name *</label>
-              <br />
-              <input
-                id="guest-display-name"
-                value={displayName}
-                onChange={(event) => setDisplayName(event.currentTarget.value)}
-                placeholder="e.g. Maite Echeverria"
-              />
-            </p>
-            <p>
-              <label htmlFor="guest-institution">
-                Affiliation or institution (optional)
-              </label>
-              <br />
-              <input
-                id="guest-institution"
-                value={institution}
-                onChange={(event) => setInstitution(event.currentTarget.value)}
-                placeholder="e.g. County Historical Society"
-              />
-            </p>
-            <p>
-              <label htmlFor="guest-terms">
-                <input
-                  id="guest-terms"
-                  type="checkbox"
-                  checked={acceptedTerms}
-                  onChange={(event) =>
-                    setAcceptedTerms(event.currentTarget.checked)
-                  }
-                />{" "}
-                I agree to the provisional contributor terms (
-                <code>{CURRENT_TERMS_VERSION}</code>).
-              </label>
-            </p>
-            <div className="guest-onboarding__actions">
-              <button type="submit" disabled={onboardingSaving}>
-                {onboardingSaving
-                  ? "Saving profile…"
-                  : "Finish profile & continue"}
-              </button>
-              <button
-                type="button"
-                disabled={onboardingSaving}
-                onClick={() => void handleCancelOnboarding()}
-              >
-                Cancel
-              </button>
-            </div>
-            {onboardingError && <p role="alert">{onboardingError}</p>}
-          </form>
-        </section>
+      {status === "error" && (
+        <p role="alert">
+          {authError ?? "Could not start a guest session. Please reload."}
+        </p>
       )}
 
       {status === "authenticated" && guest && (
         <>
-          <p className="guest-banner">
-            Contributing as <strong>{guest.displayName}</strong>
-            {guest.institution ? ` (${guest.institution})` : ""}
-          </p>
+          <div className="guest-banner">
+            <span>
+              Contributing as <strong>{guest.displayName}</strong>
+              {guest.institution ? ` (${guest.institution})` : ""}
+              {!profileCompleted && (
+                <>
+                  {" "}
+                  — optionally add your display name or affiliation in your
+                  profile, or continue right away.
+                </>
+              )}
+            </span>
+            <Link to="/profile" className="text-xs font-medium">
+              {profileCompleted ? "Edit profile" : "Personalize profile"}
+            </Link>
+          </div>
 
           {!siteId ? (
             <section className="guest-onboarding">
@@ -332,135 +202,109 @@ export default function CreateRecordPage() {
                 </div>
               )}
 
-              <form className="record-form" onSubmit={handleRecordSubmit}>
-                <p>
-                  <label htmlFor="record-text">Written story or text *</label>
-                  <br />
-                  <textarea
-                    id="record-text"
-                    rows={6}
-                    value={text}
-                    onChange={(event) => setText(event.currentTarget.value)}
-                    placeholder="Write what you remember or know about this place…"
-                  />
-                </p>
+              {/* Part of Browser Audio Record #9. */}
+              {mode === "choose" && (
+                <section aria-labelledby="record-type-heading">
+                  <h2 id="record-type-heading">How do you want to add it?</h2>
+                  <ul className="record-type-choices">
+                    <li>
+                      <button
+                        type="button"
+                        className="record-type-choice"
+                        onClick={() => setMode("write")}
+                      >
+                        <strong>Write it</strong>
+                        <span>
+                          Type what you know or remember about this place.
+                        </span>
+                      </button>
+                    </li>
+                    <li>
+                      <Link
+                        className="record-type-choice"
+                        to={`/records/new/audio?siteId=${encodeURIComponent(siteId)}`}
+                      >
+                        <strong>Record audio</strong>
+                        <span>
+                          Record your voice, or upload a webm, ogg, mp4, m4a or
+                          mp3 file.
+                        </span>
+                      </Link>
+                    </li>
+                  </ul>
+                </section>
+              )}
 
-                <p>
-                  <label htmlFor="record-note">Context note (optional)</label>
-                  <br />
-                  <input
-                    id="record-note"
-                    value={note}
-                    onChange={(event) => setNote(event.currentTarget.value)}
-                    placeholder="e.g. Written from family letters"
-                  />
-                </p>
-
-                <p>
-                  <label htmlFor="record-language">Language</label>
-                  <br />
-                  <select
-                    id="record-language"
-                    value={language}
-                    onChange={(event) =>
-                      setLanguage(event.currentTarget.value as LanguageCode)
-                    }
-                  >
-                    <option value="en">English (en)</option>
-                    <option value="eu">Euskara / Basque (eu)</option>
-                    <option value="es">Spanish (es)</option>
-                    <option value="fr">French (fr)</option>
-                  </select>
-                </p>
-
-                <p>
-                  <label htmlFor="record-captured-at">
-                    Date of event or document (optional)
-                  </label>
-                  <br />
-                  <input
-                    id="record-captured-at"
-                    type="date"
-                    value={capturedAt}
-                    onChange={(event) =>
-                      setCapturedAt(event.currentTarget.value)
-                    }
-                  />
-                </p>
-
-                <fieldset className="record-choices">
-                  <legend>Sharing choices</legend>
+              {/* Part of Browser Audio Record #9. (this condition and the closing `)}` after the form) */}
+              {mode === "write" && (
+                <form className="record-form" onSubmit={handleRecordSubmit}>
                   <p>
-                    <label htmlFor="choice-public">Public visibility</label>{" "}
+                    <label htmlFor="record-text">Written story or text *</label>
+                    <br />
+                    <textarea
+                      id="record-text"
+                      rows={6}
+                      value={text}
+                      onChange={(event) => setText(event.currentTarget.value)}
+                      placeholder="Write what you remember or know about this place…"
+                    />
+                  </p>
+                  <p>
+                    <label htmlFor="record-note">Context note (optional)</label>
+                    <br />
+                    <input
+                      id="record-note"
+                      value={note}
+                      onChange={(event) => setNote(event.currentTarget.value)}
+                      placeholder="e.g. Written from family letters"
+                    />
+                  </p>
+                  <p>
+                    <label htmlFor="record-language">Language</label>
+                    <br />
                     <select
-                      id="choice-public"
-                      value={publicVisibility}
+                      id="record-language"
+                      value={language}
                       onChange={(event) =>
-                        setPublicVisibility(
-                          event.currentTarget.value as RecordChoices["public"],
-                        )
+                        setLanguage(event.currentTarget.value as LanguageCode)
                       }
                     >
-                      <option value="yes">Public now</option>
-                      <option value="later">Ask me later</option>
-                      <option value="no">Keep private</option>
+                      <option value="en">English (en)</option>
+                      <option value="eu">Euskara / Basque (eu)</option>
+                      <option value="es">Spanish (es)</option>
+                      <option value="fr">French (fr)</option>
                     </select>
                   </p>
                   <p>
-                    <label htmlFor="choice-location">Location detail</label>{" "}
-                    <select
-                      id="choice-location"
-                      value={locationChoice}
-                      onChange={(event) =>
-                        setLocationChoice(
-                          event.currentTarget
-                            .value as RecordChoices["location"],
-                        )
-                      }
-                    >
-                      <option value="remove">Remove exact location</option>
-                      <option value="distance_only">Show distance only</option>
-                      <option value="keep">Keep location</option>
-                    </select>
-                  </p>
-                  <p>
-                    <label htmlFor="choice-people">Mentions other people</label>{" "}
-                    <select
-                      id="choice-people"
-                      value={mentionsPeople}
-                      onChange={(event) =>
-                        setMentionsPeople(
-                          event.currentTarget
-                            .value as RecordChoices["mentionsPeople"],
-                        )
-                      }
-                    >
-                      <option value="not_sure">Not sure</option>
-                      <option value="no">No</option>
-                      <option value="living">Yes, living people</option>
-                      <option value="died">Yes, people who have died</option>
-                    </select>
-                  </p>
-                  <p>
-                    <label htmlFor="choice-student">
-                      <input
-                        id="choice-student"
-                        type="checkbox"
-                        checked={studentAccess}
-                        onChange={(event) =>
-                          setStudentAccess(event.currentTarget.checked)
-                        }
-                      />{" "}
-                      Allow student teams building Sagas to view this record
+                    <label htmlFor="record-captured-at">
+                      Date of event or document (optional)
                     </label>
+                    <br />
+                    <input
+                      id="record-captured-at"
+                      type="date"
+                      value={capturedAt}
+                      onChange={(event) =>
+                        setCapturedAt(event.currentTarget.value)
+                      }
+                    />
                   </p>
-                </fieldset>
-
-                <button type="submit" disabled={submitting}>
-                  {submitting ? "Submitting…" : "Submit written record"}
-                </button>
-                {recordError && <p role="alert">{recordError}</p>}
-              </form>
+                  {/* Part of Browser Audio Record #9. (replaces the inline Sharing choices fieldset) */}
+                  <RecordChoicesFields value={sharing} onChange={setSharing} />
+                  <button type="submit" disabled={submitting}>
+                    {submitting ? "Submitting…" : "Submit written record"}
+                  </button>{" "}
+                  {/* Part of Browser Audio Record #9. */}
+                  <button
+                    type="button"
+                    disabled={submitting}
+                    onClick={() => setMode("choose")}
+                  >
+                    Back
+                  </button>
+                  {recordError && <p role="alert">{recordError}</p>}
+                </form>
+              )}
             </>
           )}
         </>

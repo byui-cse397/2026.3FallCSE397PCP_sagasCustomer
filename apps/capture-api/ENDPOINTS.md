@@ -11,7 +11,7 @@ Complete reference for all HTTP routes exposed by `apps/capture-api`, organized 
 
 ## Zod Validation Behavior & Error Responses
 
-Endpoints that validate JSON payloads with Zod (`POST /sites`, `PUT/PATCH /sites/:id`, `POST /records/submit`, `POST /records/photo/upload`, `POST /users/guests`, `PATCH/PUT /users/guests/:id`) share these behaviors:
+Endpoints that validate JSON payloads with Zod (`POST /sites`, `PUT/PATCH /sites/:id`, `POST /records`, `POST /records/submit`, `POST /records/audio`, `POST /records/photo/upload`, `POST /users/guests`, `PATCH/PUT /users/guests/:id`) share these behaviors:
 
 1. **Error Format (`400 Bad Request`):** Validation failures return `parsed.error.flatten()`:
    ```json
@@ -31,7 +31,7 @@ Endpoints that validate JSON payloads with Zod (`POST /sites`, `PUT/PATCH /sites
    *(Query-param routes using `safeParse` directly—`GET /records/pending-translation` and `GET /records/by-language`—or manual checks return `{ "error": "<message>" }` instead of `flatten()`.)*
 2. **`.optional()` vs. `.nullish()` (Important for `null`):**
    * Fields marked `.optional()` accept missing keys or `undefined`, **but reject explicit `null`** (`Expected string/number/object, received null`).
-   * The only exception is `media` in `POST /records/submit`, which uses `.nullish().transform((m) => m ?? [])` so omitted, `undefined`, or `null` values normalize to `[]`.
+   * **The only exception** is `media` in `POST /records` / `POST /records/submit`, which uses `.nullish().transform((m) => m ?? [])` so omitted, `undefined`, or `null` values normalize to `[]`.
 3. **Unknown / Extra Keys:** Standard `z.object(...)` schemas strip unrecognized keys by default rather than throwing an error.
 4. **No Automatic String Coercion:** Numbers (such as `coordinates`, `byteSize`, `width`, `height`, `durationSeconds`, `accuracyMeters`, `window.start`, `window.end`) and booleans (`rightToShare`, `studentAccess`) in JSON bodies must be JSON numbers/booleans—strings like `"43.6"` or `"true"` are flagged by Zod.
 
@@ -75,7 +75,7 @@ Health check for the map router.
 ---
 
 ### `GET /map/nodes`
-Returns map node summaries combining site coordinates from `sites` (PostGIS `geography(Point, 4326)`) with attached non-draft record counts from `records` (`submission <> 'draft'`).
+Returns map node summaries: each place's `neighbourhood` and that neighbourhood's `bounds` (`[west, south, east, north]`), its `type`, and its count of non-draft records from `records` (`submission <> 'draft'`). It never returns a place's exact `coordinates`, which only scoring reads. The bounding box matches a place's neighbourhood bounds. It never compares against the true point, so narrowing the box can't find where a place is.
 
 * **Query Parameters:** *(Does not use Zod; validated manually via `parseBounds`.)*
   | Parameter | Type | Required | Constraints | Description |
@@ -100,7 +100,9 @@ Returns map node summaries combining site coordinates from `sites` (PostGIS `geo
       {
         "siteId": "11111111-1111-4111-8111-111111111111",
         "name": "Anduiza Hotel and Fronton",
-        "coordinates": [-116.20331, 43.61533],
+        "type": "business",
+        "neighbourhood": "Downtown Boise",
+        "bounds": [-116.23581, 43.60383, -116.19275, 43.62345],
         "recordCount": 3
       }
     ]
@@ -137,7 +139,7 @@ Returns hover preview metadata for a single site node, including up to 2 servabl
 
 ## 3. Sites (`/sites`)
 
-Defined in [`src/api-routes/sites.ts`](src/api-routes/sites.ts), backed by [`migrations/014_sites.sql`](migrations/014_sites.sql) and modeled after `site` in `packages/contracts/src/model.ts`.
+Defined in [`src/api-routes/sites.ts`](src/api-routes/sites.ts), backed by [`migrations/014_sites.sql`](migrations/014_sites.sql) and [`migrations/017_site_neighbourhood.sql`](migrations/017_site_neighbourhood.sql), and modeled after `site` in `packages/contracts/src/model.ts`.
 
 ### `GET /sites/health`
 Health check for the sites router.
@@ -159,7 +161,7 @@ Lists all sites or searches places by `name` and nicknames (`aka`). Never search
   curl "http://localhost:3001/sites?q=Fronton"
   ```
 * **Responses:**
-  * `200 OK`: Array of `Site` objects ordered by `name asc`:
+  * `200 OK`: Array of public sites ordered by `name asc`. A public site is the contract's `site` without `address` and `coordinates`, with `neighbourhood` (`null` outside the city's neighbourhoods) and `bounds` in their place. `POST /sites` stores both, and the true point stays in the database for scoring:
     ```json
     [
       {
@@ -167,8 +169,8 @@ Lists all sites or searches places by `name` and nicknames (`aka`). Never search
         "slug": "anduiza-hotel-and-fronton",
         "name": "Anduiza Hotel and Fronton",
         "aka": ["The Fronton"],
-        "coordinates": [-116.20331, 43.61533],
-        "address": "620 W Grove St",
+        "neighbourhood": "Downtown Boise",
+        "bounds": [-116.23581, 43.60383, -116.19275, 43.62345],
         "city": "Boise",
         "coordinatePrecision": "approximate"
       }
@@ -185,13 +187,14 @@ Retrieves a single site by UUID or URL `slug`.
   |---|---|---|---|
   | `idOrSlug` | `string` | Required | Site UUID or `slug` |
 * **Responses:**
-  * `200 OK`: Single `Site` object
+  * `200 OK`: Single public site, the same shape as in `GET /sites`
   * `404 Not Found`: `{ "error": "Site not found." }`
 
 ---
 
 ### `GET /sites/:idOrSlug/records`
-Retrieves a site along with all records linked to it (`site_id = site.id::text or site_id = site.slug`), ordered newest first (`created_at desc`).
+<!-- Part of Browser Audio Record #9. (from "Draft records are left out" to the end of this paragraph, and the `audio` list in the example below) -->
+Retrieves a site along with all records linked to it (`site_id = site.id::text or site_id = site.slug`), ordered newest first (`created_at desc`). Draft records are left out, so an audio upload that has not finished does not appear. Each record lists its finished audio files in `audio`; only the media `id` is sent, and the playback link is built from it (`GET /records/audio/:mediaId/file`).
 
 * **Path Parameters:**
   | Parameter | Type | Required | Description |
@@ -203,7 +206,6 @@ Retrieves a site along with all records linked to it (`site_id = site.id::text o
     {
       "siteId": "11111111-1111-4111-8111-111111111111",
       "name": "Anduiza Hotel and Fronton",
-      "address": "620 W Grove St",
       "records": [
         {
           "id": "22222222-2222-4222-8222-222222222222",
@@ -212,7 +214,14 @@ Retrieves a site along with all records linked to it (`site_id = site.id::text o
           "language": "en",
           "capturedAt": "1955-06-01T00:00:00.000Z",
           "createdAt": "2026-12-02T14:00:00.000Z",
-          "images": []
+          "images": [],
+          "audio": [
+            {
+              "id": "33333333-3333-4333-8333-333333333333",
+              "contentType": "audio/webm",
+              "originalFilename": "recording-2026-12-03T10-20-30-123Z.webm"
+            }
+          ]
         }
       ]
     }
@@ -225,18 +234,20 @@ Retrieves a site along with all records linked to it (`site_id = site.id::text o
 Creates a new site or deduplicates/bundles into an existing site if the normalized `address` + `city` matches or coordinates fall within **5 meters** (`ST_DWithin`). When bundled, any new `name` or `aka` aliases are merged into the existing site's `aka` array.
 
 * **Zod Schema:** `newSiteSchema = site.omit({ id: true, slug: true })`
-* **JSON Body (all fields required; none are optional):**
+* **JSON Body (`type` is optional; all other listed fields are required):**
   | Field | Zod Type | Required | Description |
   |---|---|---|---|
   | `name` | `z.string()` | Required | Place display name |
+  | `type` | `siteType.optional()` | Optional | Category: `'business'`, `'food'`, `'industry'`, `'transport'`, `'civic'`, `'outdoors'`, `'home'`, `'worship'`, or `'other'` |
   | `aka` | `z.array(z.string())` | Required | Nicknames / aliases (`[]` is valid) |
   | `coordinates` | `z.tuple([z.number(), z.number()])` | Required | GeoJSON order: `[longitude, latitude]` |
   | `address` | `z.string()` | Required | Street/neighborhood label (`""` is valid if unknown) |
   | `city` | `z.string()` | Required | City name |
   | `coordinatePrecision` | `z.enum(['approximate', 'surveyed'])` | Required | Precision level |
 * **What Zod Validation Will Flag (`400 { "error": flattened }`):**
-  * **Missing or `null` keys:** Every field above (`name`, `aka`, `coordinates`, `address`, `city`, `coordinatePrecision`) must be present and non-`null`.
+  * **Missing or `null` keys:** Every required field above (`name`, `aka`, `coordinates`, `address`, `city`, `coordinatePrecision`) must be present and non-`null`. Explicit `"type": null` is also rejected (`.optional()`, not `.nullable()`); omit `type` or pass `undefined` when unspecified.
   * **String type errors:** `name`, `address`, or `city` given as non-strings (numbers, booleans, `null`, objects). *(Note: `site` has no `.min(1)` check on strings, so `""` passes Zod unless handled downstream.)*
+  * **`type` enum errors:** If provided, any value other than `'business'`, `'food'`, `'industry'`, `'transport'`, `'civic'`, `'outdoors'`, `'home'`, `'worship'`, or `'other'`.
   * **`aka` errors:** Must be an array (`[]` allowed), and every element must be a `string`.
   * **`coordinates` tuple errors:** Must be a JSON array of **exactly 2 finite JSON numbers** `[lng, lat]`. Zod flags arrays with length `< 2` or `> 2`, numeric strings like `["-116.2", "43.6"]`, `NaN`, or non-array objects.
   * **`coordinatePrecision` enum errors:** Any value other than `'approximate'` or `'surveyed'`.
@@ -255,15 +266,15 @@ Creates a new site or deduplicates/bundles into an existing site if the normaliz
     }'
   ```
 * **Responses:**
-  * `201 Created`: Newly created `Site` JSON with generated UUID `id` and unique `slug`.
-  * `200 OK`: Existing canonical `Site` JSON with `"bundled": true` when matched via address or 5m spatial proximity.
+  * `201 Created`: The new place as a public site (see `GET /sites`), with generated UUID `id` and unique `slug`. The API stores the request's `coordinates` and `address`, works the neighbourhood and bounds out from the coordinates and stores those too, and sends back neither the coordinates nor the address.
+  * `200 OK`: The existing place as a public site, with `"bundled": true`, when matched via address or 5m spatial proximity.
   * `400 Bad Request`: Zod `flatten()` error object (`{ "error": { "formErrors": [...], "fieldErrors": {...} } }`).
   * `500 Internal Server Error`: `{ "error": "Failed to create site." }`
 
 ---
 
 ### `PUT /sites/:id` & `PATCH /sites/:id`
-Updates mutable fields on an existing site. If `name` changes, regenerates a unique `slug`. If `coordinates` change, updates the PostGIS `location` point.
+Updates mutable fields on an existing site. If `name` changes, regenerates a unique `slug`. If `coordinates` change, updates the PostGIS `location` point and works the neighbourhood and bounds out again. Answers with the public site.
 
 * **Zod Schema:** `updateSiteSchema = site.omit({ id: true, slug: true }).partial()`
 * **Path Parameters:**
@@ -274,14 +285,15 @@ Updates mutable fields on an existing site. If `name` changes, regenerates a uni
   | Field | Zod Type | Required | Behavior When Omitted |
   |---|---|---|---|
   | `name` | `z.string().optional()` | Optional | Keeps existing `name` and `slug` |
+  | `type` | `siteType.optional()` | Optional | Keeps existing `type` |
   | `aka` | `z.array(z.string()).optional()` | Optional | Keeps existing `aka` array |
   | `coordinates` | `z.tuple([z.number(), z.number()]).optional()` | Optional | Keeps existing `coordinates` / PostGIS point |
   | `address` | `z.string().optional()` | Optional | Keeps existing `address` |
   | `city` | `z.string().optional()` | Optional | Keeps existing `city` |
   | `coordinatePrecision` | `z.enum(['approximate', 'surveyed']).optional()` | Optional | Keeps existing `coordinatePrecision` |
 * **What Zod Validation Will Flag (`400 { "error": flattened }`):**
-  * **Explicit `null`:** `.partial()` makes fields `.optional()`, **not** `.nullable()`. Sending `{ "address": null }` or `{ "aka": null }` fails Zod.
-  * **Invalid types/enums/tuple length:** Same per-field rules as `POST /sites` whenever any key is provided with a non-`undefined` value (e.g., 1-element or 3-element `coordinates`, invalid `coordinatePrecision`, non-string element in `aka`, non-object JSON body).
+  * **Explicit `null`:** `.partial()` and `siteType.optional()` make fields `.optional()`, **not** `.nullable()`. Sending `{ "address": null }`, `{ "aka": null }`, or `{ "type": null }` fails Zod.
+  * **Invalid types/enums/tuple length:** Same per-field rules as `POST /sites` whenever any key is provided with a non-`undefined` value (e.g., 1-element or 3-element `coordinates`, invalid `type` or `coordinatePrecision`, non-string element in `aka`, non-object JSON body).
 * **Responses:**
   * `200 OK`: Updated `Site` JSON.
   * `400 Bad Request`: Zod `flatten()` error object.
@@ -492,8 +504,8 @@ Retrieves a single record by UUID path parameter.
 
 ---
 
-### `POST /records/submit`
-Validates an incoming record against `newSourceRecord` (`packages/contracts/src/model.ts`) and inserts it into `records` with a Postgres-generated UUID `id`.
+### `POST /records` & `POST /records/submit`
+Validates an incoming record against `newSourceRecord` (`packages/contracts/src/model.ts`) and inserts it into `records` with a Postgres-generated UUID `id`. `POST /records` and `POST /records/submit` share the exact same handler and validation rules.
 
 * **Zod Schema:** `newSourceRecord = sourceRecordFields.omit({ id: true }).refine(...)`
 
@@ -565,12 +577,12 @@ Validates an incoming record against `newSourceRecord` (`packages/contracts/src/
 
 #### Additional Route-Level Validation (`records.ts`, after Zod passes → `400`)
 * When `parent?.role === 'translation'`:
-  * `language` **must** be present (rejected with `400` even though `language` is `.optional()` in `newSourceRecord`).
-  * If `parent.recordId` is set, it must be a valid UUID pointing to an existing row in `records` (otherwise `400`).
+  * `language` **must** be present (rejected with `400 { "error": "A translation needs a language." }` even though `language` is `.optional()` in `newSourceRecord`).
+  * If `parent.recordId` is set, it must be a valid UUID pointing to an existing row in `records` (otherwise `400 { "error": "The record being translated does not exist." }`).
 
 * **Usage:**
   ```bash
-  curl -X POST http://localhost:3001/records/submit \
+  curl -X POST http://localhost:3001/records \
     -H "content-type: application/json" \
     -d '{
       "siteId": "11111111-1111-4111-8111-111111111111",
@@ -590,9 +602,22 @@ Validates an incoming record against `newSourceRecord` (`packages/contracts/src/
       "createdAt": "2026-12-02T14:00:00.000Z"
     }'
   ```
+  *(Sending the same request to `POST /records/submit` behaves identically.)*
 * **Responses:**
   * `201 Created`: Stored `SourceRecord` JSON.
   * `400 Bad Request`: Zod `flatten()` error or route-level translation validation failure.
+
+---
+
+### `DELETE /records/:id`
+Deletes a record by UUID. Type-specific child rows (`written_records`, `image_records`, `audio_records`, `video_records`) are removed automatically via `on delete cascade`. Refuses deletion if any translation record references it (`parent->>'role' = 'translation'` and `parent->>'recordId' = id`).
+
+* **Path Parameters:** `id` (`string`, UUID, Required)
+* **Responses:**
+  * `204 No Content`: Record deleted.
+  * `400 Bad Request`: `{ "error": "A UUID record id is required." }`
+  * `404 Not Found`: `{ "error": "Record not found." }`
+  * `409 Conflict`: `{ "error": "This record has translations. Delete them first." }`
 
 ---
 
@@ -635,7 +660,50 @@ Validates an incoming record against `newSourceRecord` (`packages/contracts/src/
   * **Responses:** `201 Created` (inserted `image_records` row) or `400 Bad Request` (`{ "error": flattened }`).
 
 #### Audio Subroute (`/records/audio`) — [`src/api-routes/records-audio.ts`](src/api-routes/records-audio.ts)
-* **`GET /records/audio/health`** → `200 OK` `{ "ok": true }` *(upload endpoints pending)*
+
+<!-- Part of Browser Audio Record #9. (this whole Audio Subroute section) -->
+An audio record is made in two requests, so a failed upload can be retried without making a second record. The accepted formats and the size limit live in [`src/api-routes/audioRules.ts`](src/api-routes/audioRules.ts), and the file signature check in [`src/api-routes/audioSignature.ts`](src/api-routes/audioSignature.ts). Migration: [`migrations/016_audio_media.sql`](migrations/016_audio_media.sql).
+
+* **Accepted formats:** `audio/webm`, `audio/ogg`, `audio/mp4` (m4a) and `audio/mpeg` (mp3). Codec suffixes such as `;codecs=opus` are ignored. `wav` and `flac` are not accepted.
+* **Size limit:** 100 MB (`104857600` bytes).
+* **Storage:** files are written through the `mockStorage` stand-in (`src/mock-storage/`, folder `src/mock-storage/data/`, not committed) at `records/<recordId>/<mediaId>/original.<ext>`. That key is stored in `audio_records.storage_key`. It is a key, never a URL. Moving to MinIO or R2 changes `PUT` and `GET` below and nothing else.
+
+* **`GET /records/audio/health`** → `200 OK` `{ "ok": true }`
+
+* **`POST /records/audio`** — step 1: describe the file and make a **draft** record (`newAudioRecordSchema` in `src/api-routes/audioRules.ts`). Drafts are left out of every list and count.
+  * **Body (`newAudioRecordSchema`):**
+    | Field | Zod Type | Required | Rules |
+    |---|---|---|---|
+    | `siteId` | `z.string().trim().min(1)` | **Required** | Non-empty after trim |
+    | `contributorId` | `z.string().trim().min(1)` | **Required** | Non-empty after trim |
+    | `note` | `z.string().optional()` | Optional | Rejects `null` |
+    | `language` | `languageCode.optional()` (`'en' \| 'eu' \| 'es' \| 'fr'`) | Optional | Rejects `null` |
+    | `capturedAt` | `z.string().optional()` | Optional | Rejects `null` |
+    | `choices` | `recordChoices` | **Required** | Same 5 required consent fields as `POST /records` |
+    | `termsVersion` | `z.string().trim().min(1)` | **Required** | Non-empty after trim |
+    | `originalFilename` | `z.string().trim().min(1).max(255)` | **Required** | 1 to 255 characters after trim |
+    | `contentType` | `z.string()` | **Required** | Validated by `.superRefine` (`isAcceptedAudioType`: `webm`, `ogg`, `mp4`/`m4a`, `mp3`/`mpeg`; aliases folded, codec params ignored) |
+    | `byteSize` | `z.number().int()` | **Required** | Integer `> 0` and `<= 104857600` (100 MB) |
+  * **What Zod Validation Will Flag (`400 { "error": flattened }`):**
+    * Empty/whitespace `siteId`, `contributorId`, `termsVersion`, or `originalFilename` (or `originalFilename > 255` chars).
+    * Non-integer or non-number `byteSize`, `byteSize <= 0` (`"byteSize must be greater than zero."`), or `byteSize > 104857600` (`"Audio files can be at most 100 MB."`).
+    * Unaccepted MIME type in `contentType` (`"Unsupported audio format. Accepted formats: webm, ogg, mp4, m4a or mp3."`).
+    * Invalid `choices` (`rightToShare: false`, bad enums) or explicit `null` in `.optional()` fields (`note`, `language`, `capturedAt`).
+  * **Responses:** `201 Created` `{ "recordId": "…", "mediaId": "…" }`, or `400 Bad Request` (`{ "error": flattened }`).
+
+* **`PUT /records/audio/:mediaId/file`** — step 2: send the bytes. The request body is the file itself (any `content-type`). On success the media becomes `ready` and the record `submitted`, in one transaction.
+  * **Responses:**
+    * `200 OK` `{ "recordId", "mediaId", "processing": "ready", "submission": "submitted" }`. Repeating the request with the same bytes also answers `200` and changes nothing.
+    * `400` the body is empty, or is not the `byteSize` declared in step 1.
+    * `404` the id is not a UUID or names no audio file.
+    * `409` the file is already `ready` and these are different bytes.
+    * `413` the body is over 100 MB.
+    * `415` the first bytes are not the accepted format that was declared (a text file named `.mp3` fails here).
+
+* **`GET /records/audio/:mediaId/file`** — the audio itself, for playback. Supports `Range`, so a player can seek. Stands in for a presigned read link.
+  * **Responses:** `200 OK` or `206 Partial Content` with the file and its `Content-Type`; `404` for an id that is not a UUID, an unknown id, or a file whose bytes have not arrived.
+
+* **Reading records:** `GET /records`, `GET /records/:id` and the search routes now fill in `media` (`mediaRef` shape, `kind: "audio"`, `derivatives: []`) for records with finished audio. `processing` is `ready` once the file is stored; nothing probes the file yet, so `durationSeconds` is not set.
 
 #### Video Subroute (`/records/video`) — [`src/api-routes/records-video.ts`](src/api-routes/records-video.ts)
 * **`GET /records/video/health`** → `200 OK` `{ "ok": true }` *(upload endpoints pending)*
@@ -647,7 +715,8 @@ Validates an incoming record against `newSourceRecord` (`packages/contracts/src/
 Defined in [`src/api-routes/users.ts`](src/api-routes/users.ts) and [`src/api-routes/users-guests.ts`](src/api-routes/users-guests.ts), backed by [`migrations/015_guest_users.sql`](migrations/015_guest_users.sql) and modeled after `contributor` in `packages/contracts/src/model.ts`.
 
 **Lifecycle & Auto-Cleanup Rule:**
-* Unfinished guest accounts (`completed_at is null`) created without a `displayName` are automatically purged **24 hours** after `joined_at` via a background cleanup timer (every 15 minutes) and inline before guest lookups/logins.
+* Every new guest account defaults `displayName` to `"anonymous"` (`DEFAULT_GUEST_DISPLAY_NAME = "anonymous"`) when `displayName` is omitted or blank, with `completed_at = null` until the guest saves custom profile details (custom `displayName` !== `"anonymous"`, `institution`, or `termsAcceptedVersion`).
+* Unmodified guest accounts (`completed_at is null`) with **no records** (`not exists (select 1 from records r where r.contributor_id = guest_users.id::text)`) are automatically deleted immediately on cleanup runs (`purgeUnusedGuestAccounts` via the 15-minute background job) and when the browser sends `POST /users/guests/:id/end-session` on session close (`pagehide`). Inline lookups also purge expired unmodified accounts older than **24 hours** while always preserving any `"anonymous"` account that has created records or saved profile info.
 * **Token Transport:** Protected guest routes read `loginToken` from (in precedence order):
   1. `Authorization: Bearer <token>` header
   2. `x-guest-token: <token>` header
@@ -692,14 +761,14 @@ Health check for the guest users subrouter.
 
 ### `POST /users/guests`
 Creates a new guest profile, issuing a Postgres-generated UUID `id`, a 64-character hex `loginToken`, `tokenCreatedAt`, and `joinedAt`.
-* If `displayName` is omitted or trims to blank, creates a **pending** account (`completed: false`) subject to 24-hour auto-deletion.
-* If a non-empty `displayName` is provided, immediately marks the account complete (`completed: true`).
+* If `displayName` is omitted or trims to blank, stores `"anonymous"` (`DEFAULT_GUEST_DISPLAY_NAME`).
+* Sets `completed: true` (`completed_at = now()`) only when custom profile info is provided (`displayName` other than `"anonymous"`, `institution`, or `termsAcceptedVersion`); otherwise leaves `completed: false` (`completed_at = null`) until updated or backed by a record.
 
 * **Zod Schema:** `guestProfileInputSchema = contributor.pick({ displayName: true, institution: true, termsAcceptedVersion: true }).partial()`
 * **JSON Body (body optional `req.body ?? {}`; all 3 fields optional):**
   | Field | Zod Type | Required | Normalization | Description |
   |---|---|---|---|---|
-  | `displayName` | `z.string().optional()` | Optional | Trimmed; empty string stored as `null` | Contributor display name |
+  | `displayName` | `z.string().optional()` | Optional | Trimmed; empty/omitted defaults to `"anonymous"` | Contributor display name |
   | `institution` | `z.string().optional()` | Optional | Trimmed; empty string stored as `null` | Optional affiliation (e.g. `"County Historical Society"`) |
   | `termsAcceptedVersion` | `z.string().optional()` | Optional | Trimmed; empty string stored as `null` | Terms version accepted (e.g. `"provisional-0.2"`) |
 * **What Zod Validation Will Flag (`400 { "error": flattened }`):**
@@ -757,21 +826,20 @@ Public contributor lookup by UUID. Never exposes `loginToken`.
 ---
 
 ### `PATCH /users/guests/:id` & `PUT /users/guests/:id`
-Completes onboarding or updates profile metadata for a guest user. Requires a valid matching `loginToken` (verified via constant-time `timingSafeEqual`). Sets `completed_at` if not already set.
+Updates profile metadata for a guest user and marks `completed_at = coalesce(completed_at, now())`. Requires a valid matching `loginToken` (verified via constant-time `timingSafeEqual`). Changing `displayName` is optional: omitting it or sending whitespace keeps the existing display name (or `"anonymous"`).
 
 * **Zod Schema:** `guestProfileInputSchema = contributor.pick({ displayName: true, institution: true, termsAcceptedVersion: true }).partial()`
 * **Path Parameters:** `id` (`string`, UUID, Required)
 * **Auth (Required):** `Authorization: Bearer <token>`, `x-guest-token` header, or JSON body `loginToken`
-* **JSON Body (all fields `.optional()` in Zod; `displayName` conditionally required by handler):**
+* **JSON Body (all fields `.optional()` in Zod):**
   | Field | Zod Type | Required | Description |
   |---|---|---|---|
-  | `displayName` | `z.string().optional()` | Optional in Zod; **required non-empty** if profile doesn't already have one | Contributor display name |
+  | `displayName` | `z.string().optional()` | Optional | Contributor display name (omitted/blank keeps existing name or `"anonymous"`) |
   | `institution` | `z.string().optional()` | Optional | Optional affiliation (`""` clears/stores `null`) |
   | `termsAcceptedVersion` | `z.string().optional()` | Optional | e.g. `"provisional-0.2"` |
   | `loginToken` | *(read outside Zod)* | Optional if sent in auth header | Alternative transport for the guest token |
-* **What Zod vs. Handler Validation Will Flag (`400`):**
+* **What Zod Validation Will Flag (`400`):**
   * **Zod flags (`400 { "error": flattened }`):** Passing non-string values (including explicit `null`, numbers, booleans, arrays, objects) for `displayName`, `institution`, or `termsAcceptedVersion`, or sending a non-object JSON body.
-  * **Handler flags (`400` after Zod):** Trims all three string fields and converts `""` to `null`. If the effective `displayName` (incoming value, or existing DB `displayName` when `displayName` is omitted) is blank/`null`, rejects with `{ "error": "A display name is required to complete your guest profile." }`.
 * **Usage:**
   ```bash
   curl -X PATCH http://localhost:3001/users/guests/<uuid> \
@@ -785,7 +853,7 @@ Completes onboarding or updates profile metadata for a guest user. Requires a va
   ```
 * **Responses:**
   * `200 OK`: Updated `GuestSession` JSON (`completed: true`, `loginToken` omitted).
-  * `400 Bad Request`: Zod `flatten()` error or `{ "error": "A display name is required to complete your guest profile." }`.
+  * `400 Bad Request`: Zod `flatten()` error object.
   * `401 Unauthorized`: Missing `loginToken`.
   * `403 Forbidden`: `{ "error": "Invalid login token for this guest profile." }`
   * `404 Not Found`: `{ "error": "Guest user not found." }`
@@ -804,6 +872,19 @@ Rotates a guest profile's `loginToken` and resets `tokenCreatedAt` to `now()`. R
   * `403 Forbidden`: Invalid `loginToken`.
   * `404 Not Found`: `{ "error": "Guest user not found." }`
   * `500 Internal Server Error`: `{ "error": "Failed to rotate login token." }`
+
+---
+
+### `POST /users/guests/:id/end-session`
+Ends an unmodified anonymous session (called by the browser on `pagehide`). Immediately deletes the guest row **only if** `completed_at is null` and no rows in `records` reference `guest_users.id::text`. Requires the matching `loginToken`.
+
+* **Path Parameters:** `id` (`string`, UUID, Required)
+* **Auth (Required):** `Authorization: Bearer <token>`, `x-guest-token` header, or JSON body `{ "loginToken": "<token>" }`
+* **Responses:**
+  * `200 OK`: `{ "ok": true, "deleted": boolean }` (`deleted: false` if the account has records or saved profile info).
+  * `401 Unauthorized`: Missing `loginToken`.
+  * `403 Forbidden`: Invalid `loginToken`.
+  * `404 Not Found`: `{ "error": "Guest user not found." }`
 
 ---
 

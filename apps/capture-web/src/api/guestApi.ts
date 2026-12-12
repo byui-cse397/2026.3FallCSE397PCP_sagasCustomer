@@ -5,7 +5,7 @@ export const GUEST_ID_KEY = "sagas.guestId";
 export const CURRENT_TERMS_VERSION = "provisional-0.2";
 
 export interface GuestOnboardingInput {
-  displayName: string;
+  displayName?: string;
   institution?: string;
   termsAcceptedVersion?: string;
 }
@@ -43,7 +43,7 @@ export function saveGuestSessionToStorage(session: GuestSession): void {
   if (session.loginToken) {
     localStorage.setItem(GUEST_TOKEN_KEY, session.loginToken);
   }
-  if (session.completed) {
+  if (session.contributor.id) {
     localStorage.setItem(GUEST_ID_KEY, session.contributor.id);
   }
 }
@@ -80,6 +80,7 @@ export interface GuestApi {
     loginToken: string,
     input: GuestOnboardingInput,
   ): Promise<GuestSession>;
+  endSessionBeacon?(id: string, loginToken: string): void;
   deleteGuest(id: string, loginToken: string): Promise<boolean>;
 }
 
@@ -166,7 +167,9 @@ export function createGuestClient({
             authorization: `Bearer ${loginToken}`,
           },
           body: JSON.stringify({
-            displayName: input.displayName.trim(),
+            ...(input.displayName?.trim()
+              ? { displayName: input.displayName.trim() }
+              : {}),
             ...(input.institution?.trim()
               ? { institution: input.institution.trim() }
               : {}),
@@ -185,6 +188,29 @@ export function createGuestClient({
         );
       }
       return (await response.json()) as GuestSession;
+    },
+
+    endSessionBeacon(id, loginToken) {
+      const url = `${baseUrl}/users/guests/${encodeURIComponent(id)}/end-session`;
+      const payload = JSON.stringify({ loginToken });
+      if (
+        typeof navigator !== "undefined" &&
+        typeof navigator.sendBeacon === "function"
+      ) {
+        const blob = new Blob([payload], { type: "application/json" });
+        if (navigator.sendBeacon(url, blob)) {
+          return;
+        }
+      }
+      void fetchImpl(url, {
+        method: "POST",
+        keepalive: true,
+        headers: {
+          "content-type": "application/json",
+          accept: "application/json",
+        },
+        body: payload,
+      }).catch(() => undefined);
     },
 
     async deleteGuest(id, loginToken) {

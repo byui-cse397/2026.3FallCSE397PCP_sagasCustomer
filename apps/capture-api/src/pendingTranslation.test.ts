@@ -174,3 +174,37 @@ describe.skipIf(!base)("pending translations, against a running API", () => {
     expect((await fetch(`${base}/records?id=${randomUUID()}`)).status).toBe(404);
   });
 });
+
+describe.skipIf(!base)("deleting a record, against a running API", () => {
+  const del = (id: string) => fetch(`${base}/records/${id}`, { method: "DELETE" });
+  const get = (id: string) => fetch(`${base}/records?id=${id}`);
+
+  it("deletes a record, then answers 404 for it", async () => {
+    const id = await submitRecord({});
+    expect((await del(id)).status).toBe(204);
+    expect((await get(id)).status).toBe(404);
+    expect((await del(id)).status).toBe(404);
+  });
+
+  it("answers 404 for a UUID nobody has", async () => {
+    expect((await del(randomUUID())).status).toBe(404);
+  });
+
+  it("answers 400 for an id that isn't a UUID", async () => {
+    expect((await del("123")).status).toBe(400);
+    expect((await del("not-an-id")).status).toBe(400);
+  });
+
+  it("refuses to delete a record that has a translation, until the translation is gone", async () => {
+    const source = await submitRecord({});
+    const response = await translationOf(source);
+    expect(response.status).toBe(201);
+    const translationId = ((await response.json()) as { id: string }).id;
+
+    expect((await del(source)).status).toBe(409);
+    expect((await get(source)).status).toBe(200);
+
+    expect((await del(translationId)).status).toBe(204);
+    expect((await del(source)).status).toBe(204);
+  });
+});

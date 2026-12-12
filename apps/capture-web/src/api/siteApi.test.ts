@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
+
 import type { Site } from "@sagas/contracts";
+
 import { createSiteClient } from "./siteApi";
 
 interface Answer {
@@ -10,7 +12,9 @@ interface Answer {
 function fakeFetch(...answers: Answer[]) {
   let call = 0;
   return vi.fn<typeof fetch>(() => {
-    const answer = answers[Math.min(call, answers.length - 1)] ?? { status: 500 };
+    const answer = answers[Math.min(call, answers.length - 1)] ?? {
+      status: 500,
+    };
     call += 1;
     const body =
       answer.body === undefined
@@ -114,5 +118,111 @@ describe("Site API Client", () => {
     expect(calledUrl(fetchImpl, 0)).toBe(`/api/sites/${mockSite.id}`);
     expect(fetchImpl.mock.calls[0]?.[1]?.method).toBe("DELETE");
     expect(ok).toBe(true);
+  });
+
+  function sentJsonBody(
+    fetchImpl: { mock: { calls: unknown[][] } },
+    callIndex = 0,
+  ): Record<string, unknown> {
+    const init = fetchImpl.mock.calls[callIndex]?.[1];
+    const raw =
+      typeof init === "object" &&
+      init !== null &&
+      "body" in init &&
+      typeof init.body === "string"
+        ? init.body
+        : "";
+    expect(raw.length).toBeGreaterThan(0);
+    return JSON.parse(raw) as Record<string, unknown>;
+  }
+
+  it("includes optional type in POST /sites when creating a site", async () => {
+    const fetchImpl = fakeFetch({
+      status: 201,
+      body: { ...mockSite, type: "civic" },
+    });
+    const client = createSiteClient({ baseUrl: "/api", fetchImpl });
+
+    const created = await client.createSite({
+      name: "  Boise City Hall ",
+      type: "civic",
+      aka: ["City Hall"],
+      coordinates: [-116.2023, 43.615],
+      address: " 150 N Capitol Blvd ",
+      city: " Boise ",
+      coordinatePrecision: "surveyed",
+    });
+
+    expect(calledUrl(fetchImpl, 0)).toBe("/api/sites");
+    expect(fetchImpl.mock.calls[0]?.[1]?.method).toBe("POST");
+    expect(sentJsonBody(fetchImpl)).toEqual({
+      name: "Boise City Hall",
+      type: "civic",
+      aka: ["City Hall"],
+      coordinates: [-116.2023, 43.615],
+      address: "150 N Capitol Blvd",
+      city: "Boise",
+      coordinatePrecision: "surveyed",
+    });
+    expect(created.type).toBe("civic");
+  });
+
+  it("updates a site via PATCH /sites/:id including type", async () => {
+    const updatedSite = {
+      ...mockSite,
+      name: "Updated Place",
+      type: "worship" as const,
+      aka: ["Old Hall"],
+      address: "200 Main St",
+      city: "Boise",
+      coordinatePrecision: "approximate" as const,
+    };
+    const fetchImpl = fakeFetch({ status: 200, body: updatedSite });
+    const client = createSiteClient({ baseUrl: "/api", fetchImpl });
+
+    const result = await client.updateSite(mockSite.id, {
+      name: " Updated Place ",
+      type: "worship",
+      aka: ["Old Hall"],
+      address: " 200 Main St ",
+      city: " Boise ",
+      coordinatePrecision: "approximate",
+    });
+
+    expect(calledUrl(fetchImpl, 0)).toBe(`/api/sites/${mockSite.id}`);
+    expect(fetchImpl.mock.calls[0]?.[1]?.method).toBe("PATCH");
+    expect(sentJsonBody(fetchImpl)).toEqual({
+      name: "Updated Place",
+      type: "worship",
+      aka: ["Old Hall"],
+      address: "200 Main St",
+      city: "Boise",
+      coordinatePrecision: "approximate",
+    });
+    expect(result).toEqual(updatedSite);
+  });
+
+  it("omits undefined fields on partial PATCH /sites/:id updates", async () => {
+    const fetchImpl = fakeFetch({
+      status: 200,
+      body: { ...mockSite, type: "outdoors" },
+    });
+    const client = createSiteClient({ baseUrl: "/api", fetchImpl });
+
+    await client.updateSite(mockSite.id, { type: "outdoors" });
+
+    expect(sentJsonBody(fetchImpl)).toEqual({ type: "outdoors" });
+  });
+
+  it("throws when PATCH /sites/:id returns an error response", async () => {
+    const fetchImpl = fakeFetch({
+      status: 400,
+      body: { error: "Invalid site type" },
+    });
+    const client = createSiteClient({ baseUrl: "/api", fetchImpl });
+
+    await expect(
+      client.updateSite(mockSite.id, { name: "Test" }),
+    ).rejects.toThrow("Invalid site type");
   });
 });
