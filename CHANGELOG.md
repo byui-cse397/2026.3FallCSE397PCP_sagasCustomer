@@ -41,6 +41,26 @@ it. This is the most useful field in the entry.
 
 ---
 
+## 2026-12-12 — the landing page links to the app
+
+**Affects:** experience layer
+
+**What:** the landing page at https://sagasproject.org has a new main button, "Explore the map",
+that opens the app at https://app.sagasproject.org. "Why Sagas exists" moves to a second button.
+The closing section now says a first version is open and that its places and stories are invented
+examples for now, and the footer says the same. `apps/landing` gains an `open` link in the hero,
+and `apps/web/LANDING-PAGE-COPY.md` has the new wording. The sponsor approved it, and
+`src/content.ts` records the approval and the new fingerprint.
+
+**Why:** the app went live today, and the landing page still said the site wasn't open, with no
+way to reach it.
+
+**You need to:**
+- *experience layer* — sync upstream before your next change to `apps/landing` or
+  `LANDING-PAGE-COPY.md`.
+- *intelligence layer* — nothing.
+- *content layer* — nothing.
+
 ## 2026-12-08 — the capture mock answers the guest routes
 
 **Affects:** experience layer

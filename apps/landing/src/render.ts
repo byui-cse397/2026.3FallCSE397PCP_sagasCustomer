@@ -1,4 +1,4 @@
-import type { Action, LandingContent, PageCopy, TextSection } from './model';
+import type { Action, AppLink, LandingContent, PageCopy, TextSection } from './model';
 import { FIXED_TEXT, INVENTED_LABELS } from './model';
 
 // Turns the content into one static HTML page, following the Design wireframe
@@ -26,7 +26,7 @@ const FOCUS =
   'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
 const LABEL = 'text-xs font-semibold uppercase tracking-widest text-muted-foreground';
 
-function link(action: Action, classes: string): string {
+function link(action: Action | AppLink, classes: string): string {
   return `<a href="${e(action.href)}" class="${classes} ${FOCUS}">${e(action.label)}</a>`;
 }
 
@@ -65,7 +65,7 @@ function hero(copy: PageCopy): string {
     <p class="${LABEL}">${e(h.eyebrow)}</p>
     <h1 id="hero-h" class="mt-3 max-w-[14ch] font-serif text-4xl font-medium leading-tight sm:text-6xl">${e(h.headline)}</h1>
     <p class="mt-5 max-w-[42ch] text-lg leading-relaxed text-muted-foreground">${e(h.supporting)}</p>
-    <p class="mt-7">${link(h.action, 'inline-block rounded-full bg-foreground px-6 py-3 font-medium text-background hover:opacity-90')}</p>
+    <p class="mt-7 flex flex-wrap gap-3">${link(h.open, 'inline-block rounded-full bg-foreground px-6 py-3 font-medium text-background hover:opacity-90')}${link(h.action, 'inline-block rounded-full border border-border px-6 py-3 font-medium hover:bg-muted')}</p>
   </div>
   <figure class="rounded-lg border border-border bg-muted p-6">
     ${ILLUSTRATION_SVG}

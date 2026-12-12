@@ -98,7 +98,8 @@ export function fieldMap(copy: PageCopy): [field: string, value: string, docKey:
     ['hero.eyebrow', hero.eyebrow, 'Hero / Eyebrow'],
     ['hero.headline', hero.headline, 'Hero / Headline'],
     ['hero.supporting', hero.supporting, 'Hero / Supporting copy'],
-    ['hero.action.label', hero.action.label, 'Hero / Primary action'],
+    ['hero.open.label', hero.open.label, 'Hero / Primary action'],
+    ['hero.action.label', hero.action.label, 'Hero / Secondary action'],
     [
       'hero.illustration (name and invented label)',
       `${hero.illustration.name} ${INVENTED_LABELS[hero.illustration.invented]}`,

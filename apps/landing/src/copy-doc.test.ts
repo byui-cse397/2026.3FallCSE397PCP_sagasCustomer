@@ -65,6 +65,10 @@ const FIXTURE_DOC = `# Copy
 
 **Primary action**
 
+> Open label
+
+**Secondary action**
+
 > Action label
 
 **Worked example**
@@ -145,6 +149,7 @@ const FIXTURE_COPY: PageCopy = {
     eyebrow: 'Eyebrow text',
     headline: 'Headline text.',
     supporting: 'Supporting text that wraps onto a second line.',
+    open: { label: 'Open label', href: 'https://example.org' },
     action: { label: 'Action label', href: '#why' },
     illustration: { name: 'Example place', invented: 'illustration' },
   },

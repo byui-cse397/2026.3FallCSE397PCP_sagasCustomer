@@ -11,6 +11,7 @@ const copy: PageCopy = {
     eyebrow: 'Eyebrow',
     headline: 'Headline',
     supporting: 'Supporting',
+    open: { label: 'Open', href: 'https://example.org' },
     action: { label: 'Act', href: '#why' },
     illustration: { name: 'Example', invented: 'illustration' },
   },
