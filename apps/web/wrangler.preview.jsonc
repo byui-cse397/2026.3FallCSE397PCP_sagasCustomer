@@ -58,6 +58,9 @@
     // The preview serves /dev, where the article is shown to the sponsor
     // (P4 proposal, section 1). The public site leaves it off.
     "SAGAS_DEV_SANDBOX": "on",
+    // The content layer's screens at /contribute, linked in the footer (P9,
+    // src/lib/contribute-setting.ts).
+    "SAGAS_CONTRIBUTE": "on",
     // Search engines skip the preview (P6, P7). src/cloudflare/search-engines.ts.
     "SAGAS_SEARCH_ENGINES": "skip",
     // SAGAS_CAPTURE_API and SAGAS_GRAPH_API stay unset: the other layers' APIs
