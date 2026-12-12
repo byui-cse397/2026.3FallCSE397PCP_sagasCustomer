@@ -1,15 +1,29 @@
-# User Guide
+---
+title: User Manual — Sagas, the reading site
+version: 0.6.0
+status: In review
+authors:
+  - Ema Guillen (Platform), BYU–Idaho Experience team
+last_updated: 2026-12-11
+---
 
-## Sagas — the reading site
+# User Manual
 
-| Document control | Value                                                                                                                                    |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| Course / team    | CSE 397; BYU–Idaho Experience team                                                                                                       |
-| Version          | 0.4 — draft for team review                                                                                                              |
-| Prepared         | 2026-12-02; updated 2026-12-11                                                                                                           |
-| Describes        | The landing page as live at `sagasproject.org`, and the reading site as on the preview at `test.sagasproject.org`, fork `main` `05e6603` |
-| Standard         | ISO/IEC/IEEE 26514:2022, information for users (adapted)                                                                                 |
-| Related          | [SRS](./Sagas-Experience-SRS-draft.md) · [SIP](./SIP.md) · [Index](./README.md)                                                          |
+## Document Control
+
+- Document identifier: UM-5.0
+- Project: Sagas experience layer, for Civum
+- Version: 0.6; formerly the User Guide (USR 0.5)
+- Student-project version: 5.0, the final course version. It describes the landing page as live at `sagasproject.org`, and the reading site as on the preview at `test.sagasproject.org`, fork `main` `655e66c`
+- Playbook baseline: User Manual Template 0.2.0, `CSESWEngrPlaybook2026` `main`, `04-Project-Deliverables` at `53809dd`
+- Status: In review. USR 0.4 was approved by Michael Lingard in #88 (11 Dec)
+- Owner and author: Ema Guillen
+- Reviewers and approvers: Michael Lingard (product owner)
+- Source evidence: the site itself, the approved landing page copy (`apps/web/LANDING-PAGE-COPY.md`) and the sponsor's product rules
+- Validation: the steps match the System Test Plan's cases for the same features (TC-MAP, TC-NAR, TC-UI)
+- Standard: ISO/IEC/IEEE 26514:2022, information for users, adapted inside the template
+- Last updated: 2026-12-11
+- Related: [SRS](./Sagas-Experience-SRS-draft.md) · [Installation Guide](./INSTALLATION-GUIDE.md) · [Index](./README.md)
 
 > **For the team:** this guide is written for readers, in their words. Keep it
 > to what a visitor can do today. When a feature reaches the preview, add its
@@ -19,19 +33,13 @@
 
 ## Contents
 
-1. [About Sagas](#1-about-sagas)
-2. [Before you start](#2-before-you-start)
-3. [Ideas you will meet](#3-ideas-you-will-meet)
-4. [Reading the landing page](#4-reading-the-landing-page)
-5. [Finding a place](#5-finding-a-place)
-6. [Reading a place's story](#6-reading-a-places-story)
-7. [Using a keyboard or a screen reader](#7-using-a-keyboard-or-a-screen-reader)
-8. [If something does not work](#8-if-something-does-not-work)
-9. [Coming later](#9-coming-later)
-10. [Getting help](#10-getting-help)
-11. [Change record](#11-change-record)
+1. [Purpose and Audience](#1-purpose-and-audience)
+2. [Getting Started](#2-getting-started)
+3. [User Workflows](#3-user-workflows)
+4. [Errors and Support](#4-errors-and-support)
+5. [Revision History](#5-revision-history)
 
-## 1. About Sagas
+## 1. Purpose and Audience
 
 Buildings outlast the people who remember them. Sagas keeps what people know
 about a place with that place, so someone who comes looking later can still
@@ -43,7 +51,9 @@ This guide is for anyone reading Sagas: people who remember a place, community
 leaders, archivists, and anyone they pass the link to. You do not need to be
 technical.
 
-## 2. Before you start
+## 2. Getting Started
+
+### 2.1 Before you start
 
 - **Where it is.** The landing page is at <https://sagasproject.org>. The
   reading site is open as a preview at <https://test.sagasproject.org>. Search
@@ -57,7 +67,7 @@ technical.
   data. Every contributor and claim below is invented." Please do not repeat
   them as real memories.
 
-## 3. Ideas you will meet
+### 2.2 Ideas you will meet
 
 | Word                  | What it means on Sagas                                                                                                                                                                                                    |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -72,7 +82,11 @@ Sagas never shows a vote count, a winner or a score for a story. People agreeing
 with a story is not the same as someone bringing another record that supports
 it, and Sagas does not count agreement as support.
 
-## 4. Reading the landing page
+## 3. User Workflows
+
+Each workflow is a set of steps and what you should see.
+
+### 3.1 Reading the landing page
 
 Open <https://sagasproject.org>. From top to bottom:
 
@@ -88,14 +102,14 @@ Open <https://sagasproject.org>. From top to bottom:
 
 The "How it works" link at the top jumps to the steps.
 
-## 5. Finding a place
+### 3.2 Finding a place
 
 The reading site opens on a map of Boise with a list of the same places beside
 it. Both show the same places; use whichever suits you. Each place is shown
 inside its neighbourhood, never at its exact spot, and the list names the
 neighbourhood instead of an address.
 
-### 5.1 Use the list
+#### 3.2.1 Use the list
 
 1. Find the search field above the list ("Search by name or alternate name").
    On a phone, choose **Find a place in the list** to jump to it.
@@ -110,7 +124,7 @@ neighbourhood instead of an address.
 
 If nothing matches, the list says "No places match that search."
 
-### 5.2 Use the map
+#### 3.2.2 Use the map
 
 - Each pin is a place, drawn as a small engraved picture. Its border and
   letter show how well documented the place is, and the same words appear in
@@ -124,7 +138,7 @@ If nothing matches, the list says "No places match that search."
   **Show all places** to list places anywhere again; your search text stays.
 - Select a pin to open that place's page.
 
-### 5.3 Find an address on the map
+#### 3.2.3 Find an address on the map
 
 Use the field labelled "Find an address or place on the map" to move the map
 somewhere, such as a street you know.
@@ -136,19 +150,19 @@ somewhere, such as a street you know.
 
 This only moves the map. It never looks a place up by its address.
 
-## 6. Reading a place's story
+### 3.3 Reading a place's story
 
 Every place has its own page, opened from its pin or its list entry. The
 corner shop's story is also shown below the map on the main page.
 
-### 6.1 Going back to the map
+#### 3.3.1 Going back to the map
 
 Choose **Back to map** at the top of a place's page, or your browser's Back
 button. The map comes back as you left it: the same spot and zoom, your search
 text, and the place you opened. You can also share a place's page address; it
 opens that place directly.
 
-### 6.2 Sections and records
+#### 3.3.2 Sections and records
 
 At the top, a place's page gives its name, its neighbourhood and how well
 documented it is. Some places have a story in sections, each with a heading and
@@ -161,7 +175,7 @@ person who shared it, and "Open linked page (opens in a new tab)".
 If nobody has shared a story about a place yet, the page lists its records and
 says that no claims have been shared yet. That is normal for a new place.
 
-### 6.3 Follow a phrase back to the claims
+#### 3.3.3 Follow a phrase back to the claims
 
 Some words in a passage are underlined. Each one leads to the claims behind it.
 
@@ -170,13 +184,13 @@ Some words in a passage are underlined. Each one leads to the claims behind it.
    shown under it. The words the phrase stands for are highlighted.
 3. Close the panel to go back to where you were reading.
 
-### 6.4 When people remember differently
+#### 3.3.4 When people remember differently
 
 When people disagree about a detail, such as the year the corner shop opened,
 both readings appear together, each with who said it and their reasons. The
 rest of the story stands. Sagas does not pick a winner.
 
-### 6.5 Other languages and recordings
+#### 3.3.5 Other languages and recordings
 
 - **A claim in another language** shows in its own words. Until someone
   translates it, it says "Waiting for an English translation." Once
@@ -190,12 +204,12 @@ rest of the story stands. Sagas does not pick a winner.
   recording says "Some parts of this recording have not been transcribed yet."
   until all of it is.
 
-### 6.6 The contributor terms
+#### 3.3.6 The contributor terms
 
 Every page of the reading site has a **Contributor terms** link at the bottom.
 It opens the terms that apply to anyone who adds to Sagas.
 
-## 7. Using a keyboard or a screen reader
+### 3.4 Using a keyboard or a screen reader
 
 - **The list is the map for a screen reader.** Everything on the map is also
   in the list, with the documentation level and the neighbourhood in words.
@@ -205,7 +219,9 @@ It opens the terms that apply to anyone who adds to Sagas.
 - Closing a phrase's panel puts focus back on the phrase you opened.
 - Clearing the list's search keeps focus in the field.
 
-## 8. If something does not work
+## 4. Errors and Support
+
+### 4.1 If something does not work
 
 | What you see                                     | What to do                                                                                  |
 | ------------------------------------------------ | ------------------------------------------------------------------------------------------- |
@@ -218,7 +234,11 @@ It opens the terms that apply to anyone who adds to Sagas.
 | "Neighbourhood unavailable"                      | The place's neighbourhood could not be worked out. It is still listed and has its page.     |
 | "404: This page could not be found." for a place | The address has a typing mistake, or the place is not on Sagas. Go back to the map.         |
 
-## 9. Coming later
+### 4.2 Getting help
+
+Write to <info@civum.io> with questions or thoughts, as the landing page says.
+
+### 4.3 Coming later
 
 These are planned and not available yet:
 
@@ -228,21 +248,21 @@ These are planned and not available yet:
   them between visits, linked to a guest profile kept in your browser, is
   planned too, still with no login.
 - The screens for sharing a memory or a record. A test version, from the team
-  that builds them, is on the preview at `test.sagasproject.org/contribute`;
-  nothing links to it yet, and what you add there is not kept. This guide does
-  not cover those screens yet.
+  that builds them, is on the preview only: the **Contribute** link at the
+  bottom of every page opens it. What you add there is not kept, and
+  recording or playing audio does not work there yet. The public site will not
+  show these screens until the contributor terms have been reread. This guide
+  does not cover those screens yet.
 - The public site at `app.sagasproject.org`, run from the project's main
   repository.
 
-## 10. Getting help
+## 5. Revision History
 
-Write to <info@civum.io> with questions or thoughts, as the landing page says.
-
-## 11. Change record
-
-| Version | Date       | Change                                                                                                                                                                                                                                                                                      | Approval |
-| ------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| 0.1     | 2026-12-02 | First user guide: landing page and the reading app at `c0cbc4e`                                                                                                                                                                                                                             | Pending  |
-| 0.2     | 2026-12-02 | After document review: the map walkthrough says what pins can and cannot do yet                                                                                                                                                                                                             | Pending  |
-| 0.3     | 2026-12-02 | Vocabulary: "account" replaced with the service or ownership meant (Michael's review, #88); explore answers last for the visit until Da8                                                                                                                                                    | Pending  |
-| 0.4     | 2026-12-11 | The preview is open: a page for every place, Back to map, neighbourhoods on the map and in the list, the phone list button, Hays Shoe Repair and Hays Bakery, translations and partial transcripts, link previews; messages brought up to date; explore mode described as in contract 2.9.0 | Pending  |
+| Date       | Version | Description of change                                                                                                                                                                                                                                                                       | Author      | Approval              |
+| ---------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- | --------------------- |
+| 2026-12-02 | USR 0.1 | First user guide: landing page and the reading app at `c0cbc4e`                                                                                                                                                                                                                             | Ema Guillen | Pending               |
+| 2026-12-02 | USR 0.2 | After document review: the map walkthrough says what pins can and cannot do yet                                                                                                                                                                                                             | Ema Guillen | Pending               |
+| 2026-12-02 | USR 0.3 | Vocabulary: "account" replaced with the service or ownership meant (Michael's review, #88); explore answers last for the visit until Da8                                                                                                                                                    | Ema Guillen | Pending               |
+| 2026-12-11 | USR 0.4 | The preview is open: a page for every place, Back to map, neighbourhoods on the map and in the list, the phone list button, Hays Shoe Repair and Hays Bakery, translations and partial transcripts, link previews; messages brought up to date; explore mode described as in contract 2.9.0 | Ema Guillen | Michael, #88 (11 Dec) |
+| 2026-12-11 | USR 0.5 | Rebased on `655e66c` (course version 5.0): the preview's "Contribute" link; `/contribute` stays off the public site for now                                                                                                                                                                 | Ema Guillen | Pending               |
+| 2026-12-11 | 0.6     | Moved to the playbook's User Manual template and renamed from the User Guide; document control fields                                                                                                                                                                                       | Ema Guillen | Pending               |
