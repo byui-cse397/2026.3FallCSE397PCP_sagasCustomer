@@ -45,6 +45,13 @@ under `pnpm dev` and in tests, off in a production build unless a deployment
 sets it to `on`: the fixture preview (P7) does, in `wrangler.preview.jsonc`,
 and the public site won't. See `src/lib/dev-sandbox.ts`.
 
+`/contribute`, the content layer's screens (P9), has a setting of its own,
+`SAGAS_CONTRIBUTE`, with the same rules. It also decides the footer's link to
+it. The preview turns it on. The public site leaves it off until the sponsor
+has reread the contributor terms (#11, 11 December), and turning it on there is
+one line in `wrangler.public.jsonc`, without opening `/dev`. See
+`src/lib/contribute-setting.ts`.
+
 **The other two layers' APIs are settings.** `SAGAS_CAPTURE_API` is the content
 layer's API and `SAGAS_GRAPH_API` the intelligence layer's. Unset, they point at
 the shared mocks (`packages/mock-apis`), which the site mounts at
@@ -252,9 +259,12 @@ below), so the two never replace each other.
 | The map token         | Repository secret `NEXT_PUBLIC_MAPBOX_TOKEN` | A public Mapbox token from one of the team, with no secret scopes. Next.js writes it into the page, so anyone can read it. The preview's has no URL restrictions ("Switching it on", step 2). Never committed. |
 | The on/off switch     | Repository variable `APP_DEPLOY_ENABLED`  | Unset means off: dry runs only.                                                                                                                                                                       |
 
-What the preview serves differs from the public site in two settings, both in
+What the preview serves differs from the public site in three settings, all in
 `wrangler.preview.jsonc`: `SAGAS_DEV_SANDBOX` is `on`, so `/dev` is there to
-show the article to the sponsor, and `SAGAS_SEARCH_ENGINES` is `skip`.
+show the article to the sponsor; `SAGAS_CONTRIBUTE` is `on`, so `/contribute`
+is there with a link in the footer; and `SAGAS_SEARCH_ENGINES` is `skip`. Pages
+built ahead of time render the footer during the build, so the deploy workflow
+gives the build the same `SAGAS_CONTRIBUTE` as the Wrangler file.
 `SAGAS_CAPTURE_API` and `SAGAS_GRAPH_API` are unset, so the other layers' APIs
 are the shared mocks until a person switches them.
 
@@ -385,6 +395,7 @@ same workflow files as the BYU-Idaho fork. For the app
 | Worker         | `sagas-app`                                                        | `sagas-app-preview`      |
 | Its settings   | `wrangler.public.jsonc`                                            | `wrangler.preview.jsonc` |
 | `/dev`         | Off                                                                | On                       |
+| `/contribute`  | Off, until the sponsor sets `SAGAS_CONTRIBUTE` to `on`             | On, linked in the footer |
 | Search engines | Skip, until the sponsor changes `SAGAS_SEARCH_ENGINES` to `index`  | Skip                     |
 
 The landing page is one Worker, `sagas-landing`, that both repositories can

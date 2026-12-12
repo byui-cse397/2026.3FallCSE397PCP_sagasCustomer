@@ -16,6 +16,10 @@ conflict on a later pull.
 - What works now, in a sentence a visitor would understand. (#pull request number, who)
 ```
 
+## 2026-12-11
+
+- On the preview, the footer links to the contributing screens at `/contribute`; the public site leaves them off, under a setting of their own, until the sponsor has reread the terms. (#114, Ema)
+
 ## 2026-12-09
 
 - N6: The freight depot page renders across all four fixture moments. (#105, Canon)

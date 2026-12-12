@@ -46,6 +46,10 @@
   "vars": {
     // /dev is a development tool, so the public site doesn't serve it.
     "SAGAS_DEV_SANDBOX": "off",
+    // /contribute, the content layer's screens, stays off until the sponsor has
+    // reread the contributor terms (#11, 11 December). "on" opens it and the
+    // footer's link to it, without /dev (src/lib/contribute-setting.ts).
+    "SAGAS_CONTRIBUTE": "off",
     // Search engines skip the site while everything on it is invented fixture
     // data. "index" lets them in (src/cloudflare/search-engines.ts).
     "SAGAS_SEARCH_ENGINES": "skip",

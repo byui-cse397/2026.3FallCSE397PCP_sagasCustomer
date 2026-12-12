@@ -161,9 +161,10 @@ jobs:
 
       # What the token may touch, and what the site serves, are decided in the
       # Wrangler file. This stops a pull request from quietly changing them. It
-      # also passes on what the file says about /dev and search engines, so
-      # "Check the site" expects the same. Only the public site may be indexed.
-      # The preview must serve /dev, and the public site must not.
+      # also passes on what the file says about /dev, /contribute and search
+      # engines, so "Check the site" expects the same, and the build gets the
+      # same SAGAS_CONTRIBUTE. Only the public site may be indexed. The preview
+      # must serve /dev, and the public site must not.
       - name: Does the configuration still describe this site?
         id: config
         if: steps.fresh.outputs.newest == 'true'
@@ -185,6 +186,7 @@ jobs:
             const vars = c.vars ?? {};
             const dev = vars.SAGAS_DEV_SANDBOX === "on";
             const indexed = vars.SAGAS_SEARCH_ENGINES === "index";
+            const contribute = vars.SAGAS_CONTRIBUTE === "on";
             if (site === "preview" && indexed) problems.push("it lets search engines index the preview");
             if (site === "preview" && !dev) problems.push("it turns off /dev, which the preview serves");
             if (site === "public" && dev) problems.push("it turns on /dev, which the public site leaves off");
@@ -193,8 +195,8 @@ jobs:
               for (const p of problems) console.error(`::error::apps/web/${process.env.CONFIG}: ${p}.`);
               process.exit(1);
             }
-            console.log(`${c.name} (${site}): no routes, Hyperdrive ${id}, /dev ${dev ? "on" : "off"}, search engines ${indexed ? "index" : "skip"}.`);
-            appendFileSync(process.env.GITHUB_OUTPUT, `dev=${dev ? 200 : 404}\nrobots=${indexed ? "none" : "noindex"}\n`);
+            console.log(`${c.name} (${site}): no routes, Hyperdrive ${id}, /dev ${dev ? "on" : "off"}, /contribute ${contribute ? "on" : "off"}, search engines ${indexed ? "index" : "skip"}.`);
+            appendFileSync(process.env.GITHUB_OUTPUT, `dev=${dev ? 200 : 404}\ncontribute=${contribute ? 200 : 404}\ncontribute_setting=${contribute ? "on" : "off"}\nrobots=${indexed ? "none" : "noindex"}\n`);
           '
 
       # The map needs the token at build time: Next.js writes NEXT_PUBLIC_
@@ -228,12 +230,16 @@ jobs:
           DATABASE_URL: ${{ env.CI_DATABASE_URL }}
         run: pnpm --filter @sagas/ui-api db:seed
 
+      # Pages built ahead of time render the footer during the build, and its
+      # link to /contribute shows only where SAGAS_CONTRIBUTE is on. So the
+      # build gets the Wrangler file's value, and those pages match the Worker.
       - name: Build for Cloudflare (OpenNext)
         if: steps.fresh.outputs.newest == 'true'
         working-directory: apps/web
         env:
           DATABASE_URL: ${{ env.CI_DATABASE_URL }}
           NEXT_PUBLIC_MAPBOX_TOKEN: ${{ secrets.NEXT_PUBLIC_MAPBOX_TOKEN }}
+          SAGAS_CONTRIBUTE: ${{ steps.config.outputs.contribute_setting }}
         run: pnpm exec opennextjs-cloudflare build --config "$CONFIG"
 
       # The built Worker, run here in workerd against the build's database, so
@@ -316,6 +322,7 @@ jobs:
           OUTPUT: ${{ runner.temp }}/wrangler-deploy.ndjson
           SHA: ${{ steps.fresh.outputs.sha }}
           DEV: ${{ steps.config.outputs.dev }}
+          CONTRIBUTE: ${{ steps.config.outputs.contribute }}
           ROBOTS: ${{ steps.config.outputs.robots }}
         run: |
           set -euo pipefail
@@ -350,6 +357,7 @@ jobs:
           check /terms 200 "the contributor terms"
           check /api/sites 200 "every place, read from the hosted database"
           check /dev "$DEV" "the sandbox, which only the preview serves"
+          check /contribute "$CONTRIBUTE" "the content layer's screens, as SAGAS_CONTRIBUTE says"
           check /api/test-worker/connection 404 "the P4 test Worker's check stays off"
 
           robots=$(curl -s -D - -o /dev/null "$url/" | tr -d '\r' | grep -i '^x-robots-tag:' | cut -d' ' -f2- || true)
