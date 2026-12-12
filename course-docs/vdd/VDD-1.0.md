@@ -14,7 +14,7 @@ last_updated: 2026-12-11
 - Release version: 1.0
 - Release owner/product: Student project. The Sagas experience layer, built by the BYU–Idaho CSE 397 Experience team for Civum (sponsor Stanton Dobson), in the fork `byui-cse397/2026.3FallCSE397PCP_sagasCustomer`
 - Student-project version: Course version 1.0, course week 7
-- Playbook baseline: Course VDD template 0.2.0 (2026-09-02)
+- Playbook baseline: VDD Template 0.2.0, `CSESWEngrPlaybook2026` `main`, `04-Project-Deliverables` at `53809dd`
 - Codename: None
 - Status: Released
 - Theme or artifact focus: The landing page goes live; the first narrative page; the read model on Postgres
@@ -83,7 +83,7 @@ shows a place's competing readings side by side, which is what Sagas is for.
 git checkout 3e404538a902be73c3988fc0a5d05b1d42e45795
 ```
 
-Then [SIP §3](../SIP.md#3-a-developers-machine): this version already needs the
+Then [Installation Guide §3](../INSTALLATION-GUIDE.md#3-installation-procedure): this version already needs the
 local database (`db:up`, `db:seed`) before `pnpm dev:web`.
 
 ## Changes and Traceability
@@ -156,13 +156,13 @@ sections, records and both readings of the disputed date (23 Oct).
 
 | Evidence                     | Link                                                                                                     | What it demonstrates                                                         |
 | ---------------------------- | -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| Evidence index               | [STP §7](../STP.md#7-requirements-coverage), [STP §9](../STP.md#9-test-status-at-the-baseline)           | Each requirement's disposition and evidence at the documents' baseline (5.0) |
+| Evidence index               | [Traceability record](../TRACEABILITY.md), [test summary](../MASTER-TEST-PLAN.md#test-summary-at-50)     | Each requirement's disposition and evidence at the documents' baseline (5.0) |
 | CI at the commit             | [Run 41141390135][ci]                                                                                    | Fixture drift, typecheck, lint, acceptance and tests passed on `3e40453`     |
 | Landing deploy at the commit | [Run 41141480597][deploy]                                                                                | The approved page was published again from this commit                       |
 | Live landing page            | `sagasproject.org`                                                                                       | Up since 19 October                                                          |
 | Reviews                      | [Stories](#stories) and [platform, documents and upstream syncs](#platform-documents-and-upstream-syncs) | Who approved each pull request before it merged                              |
 | Customer approvals           | [Customer approvals](#customer-approvals)                                                                | The sponsor's written approvals in this version                              |
-| STP manual cases             | Not recorded for this version                                                                            | Nothing: no manual results were written down at the time                     |
+| Manual test cases            | Not recorded for this version                                                                            | Nothing: no manual results were written down at the time                     |
 | Unresolved findings          | [Findings and Disposition](#findings-and-disposition)                                                    | What was known to be wrong at the cut                                        |
 
 ## Known Limitations

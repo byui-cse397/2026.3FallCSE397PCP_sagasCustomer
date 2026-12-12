@@ -14,7 +14,7 @@ last_updated: 2026-12-11
 - Release version: 2.0
 - Release owner/product: Student project. The Sagas experience layer, built by the BYU–Idaho CSE 397 Experience team for Civum (sponsor Stanton Dobson), in the fork `byui-cse397/2026.3FallCSE397PCP_sagasCustomer`
 - Student-project version: Course version 2.0, course week 9
-- Playbook baseline: Course VDD template 0.2.0 (2026-09-02)
+- Playbook baseline: VDD Template 0.2.0, `CSESWEngrPlaybook2026` `main`, `04-Project-Deliverables` at `53809dd`
 - Codename: None
 - Status: Released
 - Theme or artifact focus: Phrases open their claims; a seed for any database; hosting decided; Next.js 16
@@ -78,7 +78,7 @@ git checkout a2ed9205356a9f76887d7eb9e8a3d632c393be2d
 pnpm install    # Next.js 16 changed the lockfile
 ```
 
-Then [SIP §3](../SIP.md#3-a-developers-machine), and re-run `db:seed` (the
+Then [Installation Guide §3](../INSTALLATION-GUIDE.md#3-installation-procedure), and re-run `db:seed` (the
 contract changed).
 
 ## Changes and Traceability
@@ -140,12 +140,12 @@ merged 4 Nov); the landing page's "How it works" link is taller on a phone
 
 | Evidence                     | Link                                                                                                     | What it demonstrates                                                         |
 | ---------------------------- | -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| Evidence index               | [STP §7](../STP.md#7-requirements-coverage), [STP §9](../STP.md#9-test-status-at-the-baseline)           | Each requirement's disposition and evidence at the documents' baseline (5.0) |
+| Evidence index               | [Traceability record](../TRACEABILITY.md), [test summary](../MASTER-TEST-PLAN.md#test-summary-at-50)     | Each requirement's disposition and evidence at the documents' baseline (5.0) |
 | CI at the commit             | [Run 43532423075][ci]                                                                                    | Fixture drift, typecheck, lint, acceptance and tests passed on `a2ed920`     |
 | Landing deploy at the commit | [Run 43532570539][deploy]                                                                                | The landing page was published again from this commit                        |
 | Reviews                      | [Stories](#stories) and [platform, documents and upstream syncs](#platform-documents-and-upstream-syncs) | Who approved each pull request before it merged                              |
 | Customer approvals           | [Customer approvals](#customer-approvals)                                                                | The sponsor's written decisions in this version                              |
-| STP manual cases             | Not recorded for this version                                                                            | Nothing: no manual results were written down at the time                     |
+| Manual test cases            | Not recorded for this version                                                                            | Nothing: no manual results were written down at the time                     |
 | Unresolved findings          | [Findings and Disposition](#findings-and-disposition)                                                    | What was known to be wrong at the cut                                        |
 
 ## Known Limitations

@@ -25,6 +25,16 @@ course version is the "Release version" under Version Information.
 | [4.0](./VDD-4.0.md) | 13          | Thursday 10 December (early)   | `05e6603` | 2.9.0    | Released |
 | [5.0](./VDD-5.0.md) | 13          | Friday 11 December (release 2) | `655e66c` | 2.9.0    | Released |
 
+**5.0 is the final VDD.** The course's Final Project Delivery asks for a
+final VDD, which the assignment numbers 1.7.0. [VDD 5.0](./VDD-5.0.md) is that
+document: it describes `655e66c` and covers the whole semester, every
+completed issue, every artifact, all the evidence and every open finding,
+with the changes since 4.0 in their own subsection. VDDs 1.0 to 4.0 are its
+history and are inherited as they are, as the playbook asks ("Unchanged
+artifacts are inherited from the previous release rather than duplicated").
+The team's versions keep their own numbers; the
+[tailoring record](../TAILORING.md) explains this.
+
 **4.0 was cut early.** Week 13 ends Sunday 13 December, but the course
 documents are due Saturday 12 December, so 4.0 was cut on Thursday 10 December
 at `05e6603`, the upstream sync (#109) made for release 2.
@@ -91,14 +101,14 @@ Semester dates: classes run from Monday 14 September to Wednesday 16 December
    version, and those inherited from upstream or earlier versions.
 
 5. **Evidence.** Link CI's and the deploys' runs for the commit, and run the
-   STP's cases for every feature delivered so far; record which passed and
+   test cases in the level test plans for every feature delivered so far; record which passed and
    what each link shows, under Engineering Evidence.
 
-6. **Known problems.** From the STP's defect list and open issues at the cut:
+6. **Known problems.** From the Master Test Plan's anomaly list and open issues at the cut:
    risks and deferred work under Known Limitations, and each finding, with
    its owner, impact, rationale, authority, disposition and target, under
    Findings and Disposition.
 
 7. Copy the previous VDD, update every section, including Review and
    Approval, and add it to the table above in the same pull request. Update
-   [SRS §6.4](../Sagas-Experience-SRS-draft.md#64-versions-and-feature-allocation).
+   [SRS §6.1](../Sagas-Experience-SRS-draft.md#61-versions-and-feature-allocation).

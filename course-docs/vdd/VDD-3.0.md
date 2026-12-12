@@ -14,7 +14,7 @@ last_updated: 2026-12-11
 - Release version: 3.0
 - Release owner/product: Student project. The Sagas experience layer, built by the BYU–Idaho CSE 397 Experience team for Civum (sponsor Stanton Dobson), in the fork `byui-cse397/2026.3FallCSE397PCP_sagasCustomer`
 - Student-project version: Course version 3.0, course week 11
-- Playbook baseline: Course VDD template 0.2.0 (2026-09-02)
+- Playbook baseline: VDD Template 0.2.0, `CSESWEngrPlaybook2026` `main`, `04-Project-Deliverables` at `53809dd`
 - Codename: None
 - Status: Released
 - Theme or artifact focus: The map and search; the app on Cloudflare for the first time; the database warmer; the terms page
@@ -92,8 +92,8 @@ git checkout 882ccaa046a013b8eb9fe17b20b99d839a38f019
 pnpm install
 ```
 
-Then [SIP §3](../SIP.md#3-a-developers-machine); add your Mapbox token to see
-the map. The warmer and the hosted database: [SIP §6–§7](../SIP.md#6-the-hosted-database-and-hyperdrive).
+Then [Installation Guide §3](../INSTALLATION-GUIDE.md#3-installation-procedure); add your Mapbox token to see
+the map. The warmer and the hosted database: [Installation Guide §4.3–§4.4](../INSTALLATION-GUIDE.md#43-the-hosted-database-and-hyperdrive).
 
 ## Changes and Traceability
 
@@ -158,18 +158,18 @@ page, including the not-found page (21 Nov).
 
 ## Engineering Evidence
 
-| Evidence                        | Link                                                                                                     | What it demonstrates                                                         |
-| ------------------------------- | -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| Evidence index                  | [STP §7](../STP.md#7-requirements-coverage), [STP §9](../STP.md#9-test-status-at-the-baseline)           | Each requirement's disposition and evidence at the documents' baseline (5.0) |
-| CI at the commit                | [Run 45935207855][ci]                                                                                    | Fixture drift, typecheck, lint, acceptance and tests passed on `882ccaa`     |
-| Landing deploy at the commit    | [Run 45935334191][deploy]                                                                                | The landing page was published again from this commit                        |
-| Test Worker (STP TC-PLT-05)     | [#34](https://github.com/byui-cse397/2026.3FallCSE397PCP_sagasCustomer/issues/34), 21 and 25 Nov         | Passed: the app on Workers reached the hosted database through Hyperdrive    |
-| Warmer (STP TC-PLT-06)          | [#73](https://github.com/byui-cse397/2026.3FallCSE397PCP_sagasCustomer/issues/73), 22 Nov                | Passed: two scheduled runs                                                   |
-| Hosted fixtures (STP TC-DAT-03) | [#34](https://github.com/byui-cse397/2026.3FallCSE397PCP_sagasCustomer/issues/34), 25 Nov                | Passed: 24 rows loaded with Da2's seed                                       |
-| Reviews                         | [Stories](#stories) and [platform, documents and upstream syncs](#platform-documents-and-upstream-syncs) | Who approved each pull request before it merged                              |
-| Customer approvals              | [Customer approvals](#customer-approvals)                                                                | The sponsor's written decisions in this version                              |
-| Other STP manual cases          | Not recorded for this version                                                                            | Nothing: no other manual results were written down at the time               |
-| Unresolved findings             | [Findings and Disposition](#findings-and-disposition)                                                    | What was known to be wrong at the cut                                        |
+| Evidence                     | Link                                                                                                     | What it demonstrates                                                         |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Evidence index               | [Traceability record](../TRACEABILITY.md), [test summary](../MASTER-TEST-PLAN.md#test-summary-at-50)     | Each requirement's disposition and evidence at the documents' baseline (5.0) |
+| CI at the commit             | [Run 45935207855][ci]                                                                                    | Fixture drift, typecheck, lint, acceptance and tests passed on `882ccaa`     |
+| Landing deploy at the commit | [Run 45935334191][deploy]                                                                                | The landing page was published again from this commit                        |
+| Test Worker (TC-PLT-05)      | [#34](https://github.com/byui-cse397/2026.3FallCSE397PCP_sagasCustomer/issues/34), 21 and 25 Nov         | Passed: the app on Workers reached the hosted database through Hyperdrive    |
+| Warmer (TC-PLT-06)           | [#73](https://github.com/byui-cse397/2026.3FallCSE397PCP_sagasCustomer/issues/73), 22 Nov                | Passed: two scheduled runs                                                   |
+| Hosted fixtures (TC-DAT-03)  | [#34](https://github.com/byui-cse397/2026.3FallCSE397PCP_sagasCustomer/issues/34), 25 Nov                | Passed: 24 rows loaded with Da2's seed                                       |
+| Reviews                      | [Stories](#stories) and [platform, documents and upstream syncs](#platform-documents-and-upstream-syncs) | Who approved each pull request before it merged                              |
+| Customer approvals           | [Customer approvals](#customer-approvals)                                                                | The sponsor's written decisions in this version                              |
+| Other manual test cases      | Not recorded for this version                                                                            | Nothing: no other manual results were written down at the time               |
+| Unresolved findings          | [Findings and Disposition](#findings-and-disposition)                                                    | What was known to be wrong at the cut                                        |
 
 ## Known Limitations
 

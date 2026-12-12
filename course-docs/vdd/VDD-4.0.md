@@ -14,7 +14,7 @@ last_updated: 2026-12-11
 - Release version: 4.0
 - Release owner/product: Student project. The Sagas experience layer, built by the BYU–Idaho CSE 397 Experience team for Civum (sponsor Stanton Dobson), in the fork `byui-cse397/2026.3FallCSE397PCP_sagasCustomer`
 - Student-project version: Course version 4.0, course week 13 (cut early)
-- Playbook baseline: Course VDD template 0.2.0 (2026-09-02)
+- Playbook baseline: VDD Template 0.2.0, `CSESWEngrPlaybook2026` `main`, `04-Project-Deliverables` at `53809dd`
 - Codename: None
 - Status: Released (cut early)
 - Theme or artifact focus: Release 1 upstream; the preview online; a page for each place; neighbourhoods; the freight depot; `/contribute`; P12's workflows
@@ -113,8 +113,8 @@ git checkout 05e6603850abfb0be6b0cef166288871a0b9af43
 pnpm install
 ```
 
-Then [SIP §3](../SIP.md#3-a-developers-machine); add your Mapbox token to see
-the map. The preview and the public site: [SIP §8](../SIP.md#8-the-full-app).
+Then [Installation Guide §3](../INSTALLATION-GUIDE.md#3-installation-procedure); add your Mapbox token to see
+the map. The preview and the public site: [Installation Guide §4.5](../INSTALLATION-GUIDE.md#45-the-full-app).
 
 ## Changes and Traceability
 
@@ -219,7 +219,7 @@ page, with translations, transcript parts and link previews.
 
 | Evidence                              | Link                                                                                                        | What it demonstrates                                                                                                                                |
 | ------------------------------------- | ----------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Evidence index                        | [STP §7](../STP.md#7-requirements-coverage), [STP §9](../STP.md#9-test-status-at-the-baseline)              | Each requirement's disposition and evidence at the documents' baseline (5.0)                                                                        |
+| Evidence index                        | [Traceability record](../TRACEABILITY.md), [test summary](../MASTER-TEST-PLAN.md#test-summary-at-50)        | Each requirement's disposition and evidence at the documents' baseline (5.0)                                                                        |
 | CI at the commit                      | [Run 48729307314][ci]                                                                                       | Fixture drift, typecheck, lint, acceptance and tests passed on `05e6603`, 10 Dec 23:33                                                              |
 | Landing deploy at the commit          | [Run 48729577893][deploy-landing]                                                                           | The landing page was published again from this commit                                                                                               |
 | Preview deploy at the commit          | [Run 48729577839][deploy-app] (automatic, 23:36); [run 48731269460][deploy-app-2] (by hand, 23:48)          | Passed twice: HTTP 200 and `noindex` on both addresses, `/dev` 200, all 25 data responses match the fixtures (TC-PLT-10)                            |
@@ -229,7 +229,7 @@ page, with translations, transcript parts and link previews.
 | Workers CPU (TC-NFR-01)               | [#34](https://github.com/byui-cse397/2026.3FallCSE397PCP_sagasCustomer/issues/34), 7 Dec (twice) and 10 Dec | Recorded; the figures are in the findings below                                                                                                     |
 | Reviews                               | [Stories](#stories) and [platform, documents and upstream syncs](#platform-documents-and-upstream-syncs)    | Who approved each pull request before it merged                                                                                                     |
 | Customer approvals                    | [Customer approvals](#customer-approvals)                                                                   | The sponsor's written decisions in this version                                                                                                     |
-| Other STP manual cases                | Not run as a set                                                                                            | Nothing: the version was cut early                                                                                                                  |
+| Other manual test cases               | Not run as a set                                                                                            | Nothing: the version was cut early                                                                                                                  |
 | Unresolved findings                   | [Findings and Disposition](#findings-and-disposition)                                                       | What was known to be wrong at the cut                                                                                                               |
 
 ## Known Limitations
