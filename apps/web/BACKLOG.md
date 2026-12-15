@@ -449,8 +449,9 @@ on it.
 
 ### P12 · Deploy the landing page and the app from upstream (Ema)
 
-**Workstream:** Platform. **Status:** Ready. The workflows are in the fork (#107) and go upstream
-with release 2; the first deploy from upstream is tracked in #106.
+**Workstream:** Platform. **Status:** Done (#107, Civum/sagas#15). The workflows went upstream
+with release 2, the fork handed the landing page over (#106), and the first deploy from
+`Civum/sagas` ran on 12 December (#106).
 
 **Goal.** Your fork belongs to your course and its deploy key ends with the semester, so the public
 site has to deploy from `Civum/sagas` before you finish. Your fork keeps deploying
