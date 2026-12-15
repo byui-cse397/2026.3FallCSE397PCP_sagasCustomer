@@ -391,12 +391,9 @@ and has no summary.
   keeps its last version and stops updating, and the sponsor decides whether
   to keep or delete `sagas-app-preview`. The public site, the landing page and
   the warmer don't depend on the fork.
-- **The fork holds copies of the sponsor's keys.** Its secrets hold the
-  Supabase connection string, with its password, and the R2 key for the test
-  bucket. The fork belongs to the course, so once nobody there needs them, I'd
-  revoke the R2 key and change the database password. If the password changes,
-  update the Hyperdrive configuration `sagas-supabase` at the same time.
-  Otherwise both sites and the warmer lose the database.
+- **If the database password changes,** update the Hyperdrive configuration
+  `sagas-supabase` at the same time. Otherwise both sites and the warmer lose
+  the database.
 - **The preview's map token is mine,** a Mapbox demo-trial token with no
   address limits (Mapbox asked for a payment method to make a restricted one).
   If I delete it, the preview's map area shows the list of places instead. The
