@@ -87,12 +87,6 @@ contrast tests and keep one source of truth for shared values.
 
 #### Completed or implemented
 
-- **De7 — component design:** [`DE7-COMPONENT-DESIGN.md`](./DE7-COMPONENT-DESIGN.md)
-  defines the map pin, site list item, narrative header, memory/source,
-  competing detail versions, and record/contributor states. It includes
-  normal, loading, empty, long-name, and disagreement cases.
-- **De8 — older-reader review:** [`DE8-OLDER-READER-REVIEW.md`](./DE8-OLDER-READER-REVIEW.md)
-  records readability, contrast, touch-target, and labeling review.
 - **De9 — landing page to full app:** done by the sponsor on 12 December
   (`74e2d85`). The landing page's "Explore the map" button opens
   `https://app.sagasproject.org`, and its closing section says a first version
@@ -100,14 +94,13 @@ contrast tests and keep one source of truth for shared values.
   and its approval and fingerprint are in `../landing/src/content.ts`.
   [`DE9-FULL-APP-LINK-DRAFT.md`](./DE9-FULL-APP-LINK-DRAFT.md) was our earlier
   draft.
-- **De12 — contributor terms:** the web-app terms page and footer link are
-  implemented. Terms are read from `docs/TERMS.md` through `packages/terms`.
 - **De13 — brand direction:** [`DE13-BRAND-DESIGN.md`](./DE13-BRAND-DESIGN.md)
   records palette, type, asset rules, engraved map illustration direction,
   and neighbourhood-level privacy. The web app uses matching engraved icons.
 - **M3/M5/M6/M7/M8 and B2 surfaces:** map, list, search, phone layout,
   neighbourhood boundaries, matching icons, and neighbourhood display are in
-  `src/features/map/`.
+  `src/features/map/`. M5, M6 and B2 still need the checks listed under Map
+  and discovery.
 - **Narrative-page surfaces:** sections, linked phrases, source records,
   competing detail readings, translations, and freight-depot states are in
   `src/features/article/`.
@@ -117,6 +110,14 @@ contrast tests and keep one source of truth for shared values.
 Confirm these with the product owner before treating them as permanently
 settled:
 
+- **De7 — component design:** [`DE7-COMPONENT-DESIGN.md`](./DE7-COMPONENT-DESIGN.md)
+  defines the map pin, site list item, narrative header, memory/source,
+  competing detail versions, and record/contributor states. It includes
+  normal, loading, empty, long-name, and disagreement cases. Its status is
+  still "Draft; team review pending".
+- **De8 — older-reader review:** [`DE8-OLDER-READER-REVIEW.md`](./DE8-OLDER-READER-REVIEW.md)
+  records readability, contrast, touch-target, and labeling review. The
+  session with a reader from outside the team, over sixty, is still pending.
 - **De1 — wireframes and tokens:** [`LANDING-PAGE-WIREFRAME.md`](./LANDING-PAGE-WIREFRAME.md)
   and the landing token file exist. The landing tokens are still temporary.
 - **De10 — full-app home:** the decision is in
@@ -130,6 +131,12 @@ settled:
 
 #### Started but not fully finished
 
+- **De12 — contributor terms:** the web-app terms page and footer link are
+  implemented, and the terms are read from `docs/TERMS.md` through
+  `packages/terms`. The landing page doesn't link to them yet. That changes
+  the landing page's words, so it waits for the sponsor's request and approval
+  in [#11](https://github.com/byui-cse397/2026.3FallCSE397PCP_sagasCustomer/issues/11),
+  and goes to `Civum/sagas`.
 - **De4–De6 — landing page passages:** the sponsor approved all three on
   2 November ([#11](https://github.com/byui-cse397/2026.3FallCSE397PCP_sagasCustomer/issues/11#issuecomment-6572631996)),
   and they're in `LANDING-PAGE-COPY.md`, but none is on the page yet.
@@ -228,10 +235,9 @@ engines skip it.
 
 The preview is a Cloudflare Worker deployed by
 `.github/workflows/deploy-app.yml` after CI passes on `main`. It uses fixture
-data and is intended for review at `https://test.sagasproject.org` and
-`https://sagas-app-preview.stanton-5e3.workers.dev`. It deploys from the
-BYU-Idaho fork, so it stops updating when the fork's deploy token ends with the
-semester.
+data and is intended for review at `https://test.sagasproject.org`. It
+deploys from the BYU-Idaho fork, so it stops updating when the fork stops
+deploying at the end of the semester.
 
 The preview has the development sandbox enabled and search engines disabled.
 The other two layer APIs point to mocks unless a person deliberately changes
@@ -315,12 +321,10 @@ Worker has a database secret.
 
 ### Started, and where each one stopped
 
-- **P13 · Upload links for files.** Nothing is built. Only the sponsor's key
-  for the test bucket `sagas-media-test` is saved, in the fork's secrets
-  `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and `R2_ENDPOINT`, with the
-  variables `R2_BUCKET`, `R2_REGION` and `R2_FORCE_PATH_STYLE`. The story and
-  `Civum/sagas` use `S3_` names, so build it with those. The design is in
-  `apps/capture-api/README.md`, "Storage".
+- **P13 · Upload links for files.** Nothing is built. The design is in
+  `apps/capture-api/README.md`, "Storage". Ask the sponsor for a test bucket
+  and its key, and name the settings with the `S3_` prefix that the story and
+  `Civum/sagas` use.
 - **P4's clean-up.** P4 is done, but its temporary test files are still here,
   and my last comment on [#34] promised their removal. The header of the
   fork's `.github/workflows/p4-test-worker.yml` lists everything that one pull request
@@ -388,17 +392,16 @@ and has no summary.
 
 ### Things that aren't written down anywhere else
 
-- **When the semester ends,** the fork's deploy token ends with it. The preview
-  keeps its last version and stops updating, and the sponsor decides whether
-  to keep or delete `sagas-app-preview`. The public site, the landing page and
-  the warmer don't depend on the fork.
-- **If the database password changes,** update the Hyperdrive configuration
-  `sagas-supabase` at the same time. Otherwise both sites and the warmer lose
-  the database.
-- **The preview's map token is mine,** a Mapbox demo-trial token with no
-  address limits (Mapbox asked for a payment method to make a restricted one).
-  If I delete it, the preview's map area shows the list of places instead. The
-  public site uses the sponsor's own token.
+- **When the semester ends,** the fork stops deploying. The preview keeps its
+  last version and stops updating, and the sponsor decides whether to keep or
+  delete `sagas-app-preview`. The public site, the landing page and the warmer
+  don't depend on the fork.
+- **Revoke or rotate deployment credentials when the semester ends.** If a
+  database credential changes, update the Hyperdrive configuration with it at
+  the same time, or both sites and the warmer lose the database.
+- **The map's token.** Without one, the map area shows the list of places, so
+  the site keeps working. Where the Mapbox account allows it, use a public
+  token restricted to the site's addresses.
 - **Both sites read one database.** A reload changes what both serve, so reload
   only when the fixtures on both `main` branches match. Otherwise one site's
   deploy check fails.
