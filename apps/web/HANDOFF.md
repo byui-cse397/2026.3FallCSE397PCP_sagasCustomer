@@ -1,11 +1,12 @@
 # Handoff notes — Sagas experience layer
 
-One section per workstream, each written by the person who owned it on the
-BYU-Idaho team that built the experience layer in fall 2026, for whoever picks
-up the work next (H1 in [`BACKLOG.md`](./BACKLOG.md)). Each says which stories
-were finished, started or left, how to run and deploy that part, and what isn't
-written down anywhere else. A section that says "Not written yet" has no note;
-its stories' status is in the backlog.
+One section per workstream, from the BYU-Idaho team that built the experience
+layer in fall 2026, for whoever picks up the work next (H1 in
+[`BACKLOG.md`](./BACKLOG.md)). Each says which stories were finished, started
+or left, how to run and deploy that part, and what isn't written down anywhere
+else. Design and Platform were written by the people who owned them. The notes
+for Map and discovery, Narrative page and Data were written from the backlog,
+the pull requests and the code.
 
 ## Design
 
@@ -459,12 +460,263 @@ and has no summary.
 
 ## Map and discovery
 
-Not written yet.
+The home page (`/`) is the map and the searchable list of places, and each
+place opens its page at `/sites/<slug>`. The map's code is in
+`src/features/map/`. Which neighbourhood a place is in, where its pin goes and
+what its public name is are worked out in `packages/read-model/src/discovery.ts`
+and `boise.ts`.
+
+### Finished
+
+| Story                                    | Where the work is                                                                                                        |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| M1 · The map and the list                | `MapView.tsx`, `MapDiscovery.tsx` and `MapCanvas.tsx` ([#56])                                                            |
+| M2 · Search by name and by map area      | `MapDiscovery.tsx` and `siteDiscovery.ts` ([#56], [#89], [#90])                                                          |
+| M3 · Site icons                          | The Engraved icons in `public/map/` and `SiteIcon.ts` ([#56], [#90]). The stretch goal, small animations, wasn't started |
+| M4 · A pin opens its site                | `src/app/sites/[slug]/`, `BackToMap.tsx` and `discoveryHistory.ts` ([#89]). This also covers Da7                         |
+| M7 · Keep the map on Boise               | `boiseBounds` in `boise.ts` ([#90])                                                                                      |
+| M8 · Each place inside its neighbourhood | `displayPositions` and `discoverSites` in `discovery.ts` ([#90])                                                         |
+| B1 and B3 · Pins and the list            | Done within M1 and M4                                                                                                    |
+
+The backlog still marks M3 Ready, though its icons are done. Issue [#30] (B1)
+can close; [#67], where the sponsor approved B2 and M3, can close once B2's
+check below is done.
+
+### Started, and where each one stopped
+
+Each of these is built and merged. What's missing is the check named beside
+it.
+
+- **M5 · The map on a phone.** `MapDiscovery.tsx`, `MapSearch.tsx` and
+  `SiteIcon.module.css` ([#101]). Left: its "Done when" itself, someone who
+  hasn't seen the app finding a named place on a real phone without help, and
+  a walkthrough with a screen reader ([Sam's last note on #101][m5-check]).
+- **M6 · Neighbourhood shapes on the map.** `MapCanvas.tsx`, drawing the
+  boundaries from `boise.ts` ([#90]). Left: a check on a physical phone, with
+  and without a Mapbox token (#90, "Remaining acceptance and approval items").
+- **B2 · Address search.** `MapSearch.tsx` ([#56], [#90]), under
+  [decision 0004](./docs/decisions/0004-address-search.md). Keyboard use and
+  automated accessibility scans passed. Left: a check with a real screen
+  reader (#90, the same list).
+
+### Not started
+
+- **B4 · Only load the sites in view.** `listSites()` still returns every
+  place. With real data it needs a bounding box and a spatial index
+  (`packages/read-model/README.md`, "Things that will bite").
+
+### Running it and its tests
+
+- **Setting up:** as in the Design section above. The map needs a public
+  Mapbox token as `NEXT_PUBLIC_MAPBOX_TOKEN` in the root `.env`, which
+  `next.config.mjs` reads. Use your own and never commit it. Without one, the
+  map area shows the list of places, so everything stays reachable.
+- **Tests:** next to the code in `src/features/map/`, `src/app/sites/[slug]/`
+  and `src/app/api/sites/`, run by `pnpm --filter @sagas/web test`. They
+  replace `@sagas/read-model` with the fixtures, so they don't need the
+  database.
+
+### Things that aren't written down anywhere else
+
+- **Pins aren't at a place's real position.** Every place, public or not, is
+  drawn at a fixed position inside its neighbourhood (M8), and the site's API
+  leaves out street addresses and the original coordinates. M6 records the
+  sponsor's rule that public places are shown exactly and homes at
+  neighbourhood level. The contract can't tell the two apart yet, so for now
+  every place gets the treatment for a home.
+- **Two places have public names.** The fixtures' `hays-1114` and `hays-1116`
+  show as Hays Shoe Repair and Hays Bakery, at `/sites/shoe-repair` and
+  `/sites/bakery`, answering the sponsor in [#11]. The names are in
+  `publicSiteOverrides` in `discovery.ts`, and `internalSiteSlug` turns a public
+  slug back into the fixture's. Places that end up with the same public name
+  are numbered: "(1)", "(2)".
+- **Place pages are built ahead of time.** Since [#101], `/sites/[slug]` lists
+  its places at build time (`generateStaticParams`, with
+  `dynamicParams = false`). A place's page shows what the build's database
+  held, and a place that wasn't in it answers 404 until the next deploy.
+  [`README.md`](./README.md), "When the hosted data changes", says the same.
+- **Discovery is cached per loaded snapshot.** `cachedBoiseDiscovery` in
+  `boise.ts` keeps one result per snapshot in a `WeakMap`, so the home page,
+  both site APIs, the place page and `/dev` share it. #101 added it because
+  placing the pins inside the 35 boundaries raised the CPU each request used
+  after #90. Each new Worker instance works it out once. The numbers are on
+  [#34].
+- **Search results are never stored.** Mapbox's Search Box allows them only for
+  temporary use, so nothing caches them. Decision 0004 has the session rules
+  and the free allowance the sponsor approved.
+- **The boundaries need their credit.** Wherever they're shown, credit
+  "Neighbourhood boundaries: City of Boise" (CC BY 4.0).
+  `packages/fixtures/geo/README.md` says how to refresh them.
+- **The shared capture mock still returns the fixtures' real coordinates**
+  (#90, "Separate follow-up items"). The map hides them, but the content
+  layer's mock doesn't, so it needs looking at before real material is public.
+- **The GeoJSON goes through a loader.** `boise.ts` imports the boundary file
+  directly, and `next.config.mjs` has a `*.geojson` rule for Turbopack
+  (`geojson-loader.cjs`) and one for webpack. If the boundaries stop loading
+  after a Next.js upgrade, look there first.
+
+[#30]: https://github.com/byui-cse397/2026.3FallCSE397PCP_sagasCustomer/issues/30
+[#56]: https://github.com/byui-cse397/2026.3FallCSE397PCP_sagasCustomer/pull/56
+[#67]: https://github.com/byui-cse397/2026.3FallCSE397PCP_sagasCustomer/issues/67
+[#89]: https://github.com/byui-cse397/2026.3FallCSE397PCP_sagasCustomer/pull/89
+[#90]: https://github.com/byui-cse397/2026.3FallCSE397PCP_sagasCustomer/pull/90
+[#101]: https://github.com/byui-cse397/2026.3FallCSE397PCP_sagasCustomer/pull/101
+[m5-check]: https://github.com/byui-cse397/2026.3FallCSE397PCP_sagasCustomer/pull/101#issuecomment-7610280453
 
 ## Narrative page
 
-Not written yet.
+A place's narrative page is `src/features/article/`. The public site shows it
+at `/sites/<slug>` (see Map and discovery), at fixture moment t3. `/dev` shows
+any place at any moment from t0 to t3, for example
+`/dev?site=freight-depot&state=t2`.
+
+### Finished
+
+| Story                                                                    | Where the work is                                                                                                                                   |
+| ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| N1 · The corner shop at t3 as a page                                     | `ArticleView.tsx` and `IntegrityBadge.tsx` ([#31])                                                                                                  |
+| N2 · A phrase opens the claims behind it                                 | `PhraseClaims.tsx` and `ClaimView.tsx` ([#33])                                                                                                      |
+| N3 · Step from t0 to t3                                                  | The history control in `/dev` (`src/app/dev/`, [#33])                                                                                               |
+| N4 · Show where a record came from                                       | `ArticleView.tsx`: each record's profile and collection ([#80])                                                                                     |
+| N5 · How a narrative page reads the graph                                | [`NARRATIVE-GRAPH-READING.md`](./NARRATIVE-GRAPH-READING.md) ([#80]). The sponsor counted it done on #80, 30 November; the backlog still says Ready |
+| N6 to N9 · The freight depot, translations, transcripts and link records | `ArticleView.tsx`, `ClaimView.tsx`, `TranslationPanel.tsx`, `SourcePanel.tsx` and `ConfidenceIndicator.tsx` ([#105])                                |
+| P3 · The landing page, with Ema                                          | In the Platform section                                                                                                                             |
+
+### Started, and where each one stopped
+
+- **C2 · Disputes on a detail.** Nobody took it, and its placeholder shows on
+  the public site. `DetailDisputes.tsx` is still the starter's stub: a claim
+  with a disputed detail prints "TODO: 1 contested detail(s), readings with
+  their support". Rendering each place at t3 from the fixtures on 16 December,
+  the freight depot's page showed that line three times and Gaskell's lunch
+  counter's once. It's the first thing to fix; C2 in the backlog says what the
+  component should show.
+- **Reported records and uploads still processing.** [#105] left both open,
+  and the sponsor [decided them on #11][n6-answers] on 11 December. A record
+  with a report that nobody has reviewed stays off the public place page until
+  someone reviews it; it isn't deleted. A record whose upload is still
+  processing stays on the page and says its file is still being prepared,
+  without looking like an error. Neither is built yet, and neither was needed
+  for release 2.
+- **N8's keyboard check** on `/sites/freight-depot` was never recorded: the
+  table in #105 still says "RESULT".
+
+### Not started
+
+- **A timeline for real data.** `VersionTimeline.tsx` is still a stub, and
+  nothing renders it. N3 steps through the four fixture moments in `/dev`, but
+  real data is continuous; the file's comment says what the reader's timeline
+  should do.
+- **The rest of `SourcePanel`.** It shows who gave a claim and links to its
+  record. The TODO in its comment, when they gave it, how they came to know it
+  and a way through to the original submission, is still open.
+
+### Running it and its tests
+
+- **Setting up:** as in the Design section above. `/dev` stays off the public
+  site.
+- **Tests:** next to the code in `src/features/article/` and in
+  `src/app/dev/`, run by `pnpm --filter @sagas/web test`. They render the
+  fixtures directly, so they don't need the database.
+
+### Things that aren't written down anywhere else
+
+- **Addresses are hidden everywhere on a public page.** `publicNarrativeState`
+  in `packages/read-model/src/discovery.ts` hides a place's address in record
+  text and, since #105, in claim text too, and the place page's test checks
+  it. #101 and #105 both changed that function, so a change to it keeps #101's
+  public name and #105's masking.
+- **What a claim shows about its support.** Claims are ordered by the read
+  model's weight, and no numeric score or rank is shown
+  (`NARRATIVE-GRAPH-READING.md`). Each claim shows a confidence label and how
+  many independent records back it (`ConfidenceIndicator.tsx`), except while
+  it waits for a translation. Nothing in the ordering reads translation fields,
+  so a claim never moves down for being translated (#105).
+- **Link records fetch nothing.** A link shows the contributor's own preview
+  title and summary, credited to them, and opens in a new tab. The site never
+  requests the linked page (N9).
+- **Every contributor is invented** while the data is fixtures. The place page
+  says so in a banner, and `SourcePanel` adds "(invented)". Keep both until
+  real data arrives.
+- **Line endings.** Two merges once committed about 120 files with Windows
+  (CRLF) line endings, and #105 put them back. `.gitattributes` forces Unix
+  line endings only for `*.sh` and `*.sql`, so it can happen again from a
+  Windows checkout.
+
+[#31]: https://github.com/byui-cse397/2026.3FallCSE397PCP_sagasCustomer/pull/31
+[#33]: https://github.com/byui-cse397/2026.3FallCSE397PCP_sagasCustomer/pull/33
+[#80]: https://github.com/byui-cse397/2026.3FallCSE397PCP_sagasCustomer/pull/80
+[#105]: https://github.com/byui-cse397/2026.3FallCSE397PCP_sagasCustomer/pull/105
+[n6-answers]: https://github.com/byui-cse397/2026.3FallCSE397PCP_sagasCustomer/issues/11#issuecomment-7640415116
 
 ## Data
 
-Not written yet.
+Every read the site does goes through `packages/read-model`. Locally it reads
+a Postgres database with PostGIS that `apps/ui-api` runs in Docker, on port
+5435; the deployed sites read the hosted database (Platform section).
+
+### Finished
+
+| Story                                         | Where the work is                                                                                                                                                                                        |
+| --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Da1 · The read model against a local database | `packages/read-model/src/index.ts`, the `experience_read_model` table in `apps/ui-api/docker/init/02-read-model.sql`, and [`packages/read-model/README.md`](../../packages/read-model/README.md) ([#20]) |
+| Da2 · A seed script for any database          | `packages/read-model/scripts/seed.ts`, run as `db:seed` ([#45])                                                                                                                                          |
+
+Others finished more of the Data stories. Da4 and Da12 are in the Platform
+section. Da7 came with M4 ([#89]), and Da9 with M8 ([#90]): the map gets the
+boundaries, and each place's neighbourhood, through `@sagas/read-model/boise`.
+The backlog still says Da1 is Ready, and its issue, [#26], is still open.
+
+### Started, and where each one stopped
+
+- **Da8 · A schema for what the site saves.** Its pull request, [#96], is open
+  and holds documents only: `DA8-QUESTIONS-FOR-SPONSOR.md`,
+  `DA8-SCREEN-DATA-INVENTORY.md` and a decision record. The sponsor answered
+  its questions on #96 on 7 December, and most of the answers went into
+  contract 2.9.0. What Da8's "Done when" asks for isn't there yet: a first
+  migration in `apps/ui-api` with a `passovers` table. Before #96 can merge,
+  its decision record needs a new number (it's `0002`, which
+  `0002-full-app-home.md` already has; `0005` is free), and its branch, last
+  pushed on 5 December, conflicts with `main`. Issue [#43] tracks the story.
+- **Da5 and Da6,** partly done by the map and page work, though nobody took
+  them as stories. For the map, one call (`cachedBoiseDiscovery(listSites())`)
+  returns what a pin and a list item need, and `MapDiscovery.tsx` holds the
+  selection and the viewport that the map and the list share, which is what
+  Da5's "Done when" describes. For the page, `getSiteState` returns the
+  snapshot it renders; what's left of Da6 is its state in one place, since
+  which phrase is open lives inside `PhraseClaims.tsx`.
+
+### Not started
+
+- **Da10 · Save each reader's passovers,** and **D3**, which needs it. Both
+  start from Da8's migration.
+- **Da11 · A site as of any time.** The table still holds one snapshot per
+  place per fixture moment; Da11 replaces those with the contributions and
+  their times.
+
+### Running it and its tests
+
+- **The local database:** `pnpm --filter @sagas/ui-api db:up`, then `db:seed`,
+  and restart `pnpm dev:web` after every seed. In the same package, `db:verify`
+  checks the database, `db:psql` opens a prompt, and `db:reset` deletes the
+  Docker volume to start over. The details are in the read model's README,
+  "Running it locally".
+- **The hosted database** is reloaded with the same seed, by a person on their
+  own machine, never by an agent: [`README.md`](./README.md), "Switching it
+  on" (step 1) and "When the hosted data changes".
+- **Tests:** the read model has none of its own. The web tests replace it with
+  the fixtures, and `pnpm acceptance` checks the fixtures it loads.
+
+### Things that aren't written down anywhere else
+
+- **The table is defined twice.** `02-read-model.sql` runs only when the
+  Docker volume is new; on an older volume or the hosted database, `seed.ts`
+  creates or changes the table itself. A change to the table goes in both.
+- **The rows load once, when the server starts.** The read model's README,
+  "What it is today", lists what that means for seeding, builds and restarts.
+
+[#20]: https://github.com/byui-cse397/2026.3FallCSE397PCP_sagasCustomer/pull/20
+[#26]: https://github.com/byui-cse397/2026.3FallCSE397PCP_sagasCustomer/issues/26
+[#43]: https://github.com/byui-cse397/2026.3FallCSE397PCP_sagasCustomer/issues/43
+[#45]: https://github.com/byui-cse397/2026.3FallCSE397PCP_sagasCustomer/pull/45
+[#96]: https://github.com/byui-cse397/2026.3FallCSE397PCP_sagasCustomer/pull/96

@@ -342,15 +342,16 @@ Each run is in the Actions tab, under "Deploy app".
 
 ### When the hosted data changes
 
-`/` is built ahead of time from the build's own database, seeded with the
-commit's fixtures. `/sites/…`, `/dev`, `/api/sites` and `/api/sites/…` read
+`/` and each place's page (`/sites/…`) are built ahead of time from the build's
+own database, seeded with the commit's fixtures, so a place that wasn't in it
+has no page until the next deploy. `/dev`, `/api/sites` and `/api/sites/…` read
 the hosted database when they're requested. `/terms` is built ahead of time
 from `@sagas/terms` and reads no database, and `/api/mock/…` answers from the
 shared mocks. After reloading the hosted database ("Switching it on", step 1),
-run the workflow by hand, so `/` and the rest come from the same fixtures. Each
-run compares the hosted data with the commit's fixtures (see "Checking a
-deploy"), so a skipped or stale reload shows up as a failed run, not as a
-quietly different site.
+run the workflow by hand, so the pages built ahead of time and the rest come
+from the same fixtures. Each run compares the hosted data with the commit's
+fixtures (see "Checking a deploy"), so a skipped or stale reload shows up as a
+failed run, not as a quietly different site.
 
 The preview and the public site read the same hosted database. A reload changes
 both, so reload it once both repositories have the new fixtures. Until then, the
