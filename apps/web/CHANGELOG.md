@@ -16,6 +16,10 @@ conflict on a later pull.
 - What works now, in a sentence a visitor would understand. (#pull request number, who)
 ```
 
+## 2026-12-12
+
+- The full app is public at https://app.sagasproject.org, deployed from `Civum/sagas` on every merge, with fixture data only. (#107, Ema)
+
 ## 2026-12-11
 
 - On the preview, the footer links to the contributing screens at `/contribute`; the public site leaves them off, under a setting of their own, until the sponsor has reread the terms. (#114, Ema)
